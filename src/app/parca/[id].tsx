@@ -13,7 +13,7 @@ import { geriDon } from '@/lib/gezinti';
 import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategoriBul } from '@/lib/kategoriler';
-import { mevsimMetni } from '@/lib/ozet';
+import { mevsimMetni, para } from '@/lib/ozet';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
 export default function ParcaDetay() {
@@ -92,6 +92,10 @@ export default function ParcaDetay() {
   ];
   if (parca.kalip) satirlar.push([t.alan.kalip, secenekAdi(KALIPLAR, parca.kalip, dil)]);
   if (parca.marka) satirlar.push([t.alan.marka, parca.marka]);
+  if (parca.fiyat) {
+    satirlar.push([t.alan.fiyat, para(parca.fiyat, dil)]);
+    satirlar.push([t.alan.giyimBasi, para(parca.fiyat / Math.max(1, parca.giyilmeSayisi), dil)]);
+  }
 
   return (
     <View style={st.ekran}>

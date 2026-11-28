@@ -24,13 +24,15 @@ export interface Parca {
   sicaklik: Puan;
   kalip?: string;
   marka?: string;
+  fiyat?: number; // TL, giyim başı maliyet için
   durum: 'dolapta' | 'temizlemede';
   giyilmeSayisi: number;
   sonGiyilme?: string; // ISO tarih
+  giyilmeGecmisi?: string[]; // giyildiği günler, 'YYYY-AA-GG' (yerel)
   eklenme: string; // ISO tarih
 }
 
-export type YeniParca = Omit<Parca, 'id' | 'durum' | 'giyilmeSayisi' | 'eklenme' | 'sonGiyilme' | 'fotoOrijinal'> & {
+export type YeniParca = Omit<Parca, 'id' | 'durum' | 'giyilmeSayisi' | 'eklenme' | 'sonGiyilme' | 'giyilmeGecmisi' | 'fotoOrijinal'> & {
   fotoKesik?: string; // arka planı silinmiş hali (varsa kartta bu gösterilir)
 };
 
@@ -121,7 +123,13 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
         kaydet((eski) =>
           eski.map((x) => {
             if (x.id !== id || ayniGun(x.sonGiyilme)) return x;
-            return { ...x, giyilmeSayisi: x.giyilmeSayisi + 1, sonGiyilme: new Date().toISOString() };
+            const simdi = new Date();
+            return {
+              ...x,
+              giyilmeSayisi: x.giyilmeSayisi + 1,
+              sonGiyilme: simdi.toISOString(),
+              giyilmeGecmisi: [...new Set([...giyimGunleri(x), gunAnahtari(simdi)])], // aynı gün bir kez
+            };
           }),
         ),
       arkaPlaniUygula: async (id, kesikUri) => {
@@ -141,6 +149,18 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
   );
 
   return <Baglam.Provider value={deger}>{children}</Baglam.Provider>;
+}
+
+/** Yerel saate göre gün anahtarı: 'YYYY-AA-GG' */
+export function gunAnahtari(t: Date): string {
+  const iki = (n: number) => String(n).padStart(2, '0');
+  return `${t.getFullYear()}-${iki(t.getMonth() + 1)}-${iki(t.getDate())}`;
+}
+
+/** Parçanın giyildiği günler (geçmiş tutulmadan önce giyilenler için son giyilme günü). */
+export function giyimGunleri(p: Pick<Parca, 'giyilmeGecmisi' | 'sonGiyilme'>): string[] {
+  if (p.giyilmeGecmisi) return p.giyilmeGecmisi;
+  return p.sonGiyilme ? [gunAnahtari(new Date(p.sonGiyilme))] : [];
 }
 
 export function ayniGun(iso?: string): boolean {

@@ -41,6 +41,7 @@ export default function KokDuzen() {
               <Stack.Screen name="parca/[id]" />
               <Stack.Screen name="kombin-kur" options={{ presentation: 'modal' }} />
               <Stack.Screen name="kombin/[id]" />
+              <Stack.Screen name="analiz" />
               <Stack.Screen name="hosgeldin" options={{ gestureEnabled: false, animation: 'fade' }} />
             </Stack>
             </KombinSaglayici>

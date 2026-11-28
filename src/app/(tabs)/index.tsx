@@ -115,7 +115,15 @@ export default function Gardirop() {
         <View style={{ gap: 6 }}>
           <Etiket boyut={11}>{selam(t)}</Etiket>
           <Text style={st.baslik}>{t.gardirop.baslik}</Text>
-          <Text style={st.sayac}>{t.gardirop.sayac(parcalar.length, doluKategoriler.length)}</Text>
+          <View style={st.sayacSatir}>
+            <Text style={st.sayac}>{t.gardirop.sayac(parcalar.length, doluKategoriler.length)}</Text>
+            {parcalar.length ? (
+              <Pressable accessibilityRole="link" onPress={() => router.push('/analiz')} hitSlop={10} style={st.analizBag}>
+                <Etiket renk={renk.vurgu} boyut={10}>{t.analiz.etiket}</Etiket>
+                <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={11} renk={renk.vurgu} kalinlik={1.8} /></View>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
         {aramaAcik ? (
           <TextInput
@@ -251,6 +259,8 @@ const st = StyleSheet.create({
   logo: { fontFamily: yazi.serifKalin, fontSize: 20, letterSpacing: 6.4, color: renk.vurgu },
   baslik: { fontFamily: yazi.serif, fontSize: 46, lineHeight: 50, color: renk.metin, letterSpacing: -0.4 },
   sayac: { fontFamily: yazi.govde, fontSize: 13, color: renk.ikincil },
+  sayacSatir: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  analizBag: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   arama: {
     height: 44,
     borderBottomWidth: 1,

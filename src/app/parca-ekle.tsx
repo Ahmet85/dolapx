@@ -17,7 +17,7 @@ import { fotoAdresi } from '@/lib/fotoDepo';
 import { DESENLER, KALIPLAR, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop, type Puan } from '@/lib/gardirop';
 import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
-import { mevsimMetni } from '@/lib/ozet';
+import { fiyatOku, mevsimMetni } from '@/lib/ozet';
 import { useProfil } from '@/lib/profil';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
@@ -51,6 +51,7 @@ function ParcaEkle({ id }: { id?: string }) {
   const [sicaklik, setSicaklik] = useState<Puan>(mevcut?.sicaklik ?? 3);
   const [kalip, setKalip] = useState<string | undefined>(mevcut?.kalip);
   const [marka, setMarka] = useState(mevcut?.marka ?? '');
+  const [fiyat, setFiyat] = useState(mevcut?.fiyat ? String(mevcut.fiyat) : '');
   const [acik, setAcik] = useState<Alan | null>(mevcut ? null : 'kategori');
   const [kaydediliyor, setKaydediliyor] = useState(false);
   // Arka plan silme: 'calisiyor' → 'hazir' (kesik var) ya da 'olmadi'
@@ -117,6 +118,7 @@ function ParcaEkle({ id }: { id?: string }) {
           sicaklik,
           kalip,
           marka: marka.trim() || undefined,
+          fiyat: fiyatOku(fiyat),
         });
         geriDon();
         return;
@@ -136,6 +138,7 @@ function ParcaEkle({ id }: { id?: string }) {
         sicaklik,
         kalip,
         marka: marka.trim() || undefined,
+        fiyat: fiyatOku(fiyat),
       });
       geriDon();
     } catch (e) {
@@ -335,6 +338,19 @@ function ParcaEkle({ id }: { id?: string }) {
                 placeholderTextColor={renk.bosNokta}
                 style={[st.deger, st.markaGirdi]}
                 accessibilityLabel={t.alan.marka}
+              />
+            </View>
+
+            <View style={st.satir}>
+              <Etiket>{t.alan.fiyat}</Etiket>
+              <TextInput
+                value={fiyat}
+                onChangeText={setFiyat}
+                placeholder="₺ —"
+                placeholderTextColor={renk.bosNokta}
+                keyboardType="numeric"
+                style={[st.deger, st.markaGirdi]}
+                accessibilityLabel={t.alan.fiyat}
               />
             </View>
           </View>
