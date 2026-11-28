@@ -1,5 +1,6 @@
 // Alt menü: Gardırop / Stil / Kombinler / Profil — taslaktaki altın noktalı lüks çubuk.
 import { Tabs } from 'expo-router';
+import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Simge, type SimgeAdi } from '@/components/Simge';
@@ -8,13 +9,8 @@ import { renk, yazi } from '@/theme';
 
 const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', kombinler: 'kalp', profil: 'kisi' };
 
-type Sekme = { key: string; name: string };
-type AltCubukProps = {
-  state: { index: number; routes: Sekme[] };
-  navigation: { emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean }; navigate: (name: string) => void };
-};
-
-function AltCubuk({ state, navigation }: AltCubukProps) {
+// SDK 58: sekme çubuğu `emitter` ve `navigateToTab` alır (eski `navigation` yok).
+function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { t, buyuk } = useDil();
   const alt = useSafeAreaInsets().bottom;
   const adlar: Record<string, string> = { index: t.sekme.gardirop, stil: t.sekme.stil, kombinler: t.sekme.kombinler, profil: t.sekme.profil };
@@ -31,8 +27,8 @@ function AltCubuk({ state, navigation }: AltCubukProps) {
             accessibilityState={{ selected: aktif }}
             accessibilityLabel={adlar[r.name]}
             onPress={() => {
-              const e = navigation.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
-              if (!aktif && !e.defaultPrevented) navigation.navigate(r.name);
+              const e = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
+              if (!aktif && !e.defaultPrevented) navigateToTab(r.key);
             }}
             style={st.oge}
           >
@@ -50,7 +46,7 @@ export default function SekmeDuzeni() {
   return (
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: renk.zemin } }}
-      tabBar={(p) => <AltCubuk {...(p as unknown as AltCubukProps)} />}
+      tabBar={(p) => <AltCubuk {...p} />}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="stil" />
