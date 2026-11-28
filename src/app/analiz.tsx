@@ -194,6 +194,14 @@ export default function Analiz() {
                         <Simge ad="stil" boyut={12} renk={renk.vurgu} kalinlik={1.6} />
                         <Etiket renk={renk.vurgu} boyut={9}>{t.analiz.kombinYap}</Etiket>
                       </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: p.id } })}
+                        style={({ pressed }) => [st.kombinYap, { opacity: pressed ? 0.7 : 1 }]}
+                      >
+                        <Simge ad="etiket" boyut={12} renk={renk.ikincil} kalinlik={1.6} />
+                        <Etiket boyut={9}>{t.ilan.satKisa}</Etiket>
+                      </Pressable>
                     </View>
                   ))}
                 </ScrollView>

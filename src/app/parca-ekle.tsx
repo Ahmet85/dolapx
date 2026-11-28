@@ -3,7 +3,7 @@
 // ?id=<parça> ile açılırsa aynı form mevcut parçayı düzenler (fotoğraf değişmez).
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -19,19 +19,22 @@ import { useGardirop, type Puan } from '@/lib/gardirop';
 import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
 import { fiyatOku, mevsimMetni } from '@/lib/ozet';
 import { useProfil } from '@/lib/profil';
+import { renkTahmin } from '@/lib/renkBul';
+import { VARSAYILANLAR } from '@/lib/varsayilanlar';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
 type Alan = 'kategori' | 'altKategori' | 'renk' | 'ikinciRenk' | 'desen' | 'kumas' | 'mevsim' | 'kalip';
 
 // Düzenlemede form, parçalar depodan yüklendikten sonra kurulur (doğrudan adresle açılınca da dolu gelsin).
 export default function ParcaEkleEkrani() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, n } = useLocalSearchParams<{ id?: string; n?: string }>();
   const { hazir } = useGardirop();
   if (id && !hazir) return <View style={st.ekran} />;
-  return <ParcaEkle key={id ?? 'yeni'} id={id} />;
+  // n: "Kaydet ve yenisini ekle" sonrası formu sıfırlamak için
+  return <ParcaEkle key={id ?? `yeni-${n ?? ''}`} id={id} oncekiEklendi={!!n} />;
 }
 
-function ParcaEkle({ id }: { id?: string }) {
+function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean }) {
   const { t, dil } = useDil();
   const { ekle, guncelle, parcalar } = useGardirop();
   const mevcut = parcalar.find((p) => p.id === id);
@@ -63,6 +66,23 @@ function ParcaEkle({ id }: { id?: string }) {
   useEffect(() => arkaPlanHazirla(), []);
 
   const islemNo = useRef(0); // eski fotoğrafın geç gelen sonucu yenisini ezmesin
+  // Kullanıcının elle değiştirdiği alanlar: otomatik tahmin ve tür varsayılanları bunlara dokunmaz
+  const dokunulan = useRef(new Set<string>());
+  const dokun = (alan: string) => dokunulan.current.add(alan);
+  const [renkTahmini, setRenkTahmini] = useState(false);
+
+  function turSec(altId: string) {
+    setAltKategori(altId);
+    if (!mevcut) {
+      const v = VARSAYILANLAR[altId] ?? {};
+      const d = dokunulan.current;
+      if (!d.has('resmiyet')) setResmiyet(v.resmiyet ?? 3);
+      if (!d.has('sicaklik')) setSicaklik(v.sicaklik ?? 3);
+      if (!d.has('mevsim')) setMevsimler(v.mevsimler ?? []);
+      if (!d.has('kumas')) setKumas(v.kumas);
+    }
+    setAcik(anaRenk ? null : 'renk');
+  }
 
   function fotoSec(uri: string | null) {
     const no = ++islemNo.current;
@@ -79,6 +99,17 @@ function ParcaEkle({ id }: { id?: string }) {
         if (no !== islemNo.current) return;
         setKesik(sonuc);
         setKesikDurum(sonuc ? 'hazir' : 'olmadi');
+        // Arka planı silinmiş fotoğraftan renk tahmini (yalnız kullanıcı renk seçmediyse)
+        if (sonuc && !mevcut)
+          renkTahmin(sonuc)
+            .then((r) => {
+              if (!r?.ana || no !== islemNo.current || dokunulan.current.has('renk')) return;
+              setAnaRenk(r.ana);
+              setIkinciRenk(r.ikinci);
+              setRenkTahmini(true);
+              setAcik((a) => (a === 'renk' ? null : a));
+            })
+            .catch(() => {});
       })
       .catch(() => no === islemNo.current && setKesikDurum('olmadi'));
   }
@@ -99,7 +130,7 @@ function ParcaEkle({ id }: { id?: string }) {
     if (!sonuc.canceled && sonuc.assets[0]) fotoSec(sonuc.assets[0].uri);
   }
 
-  async function kaydet() {
+  async function kaydet(yenisi = false) {
     if (!foto || !kategori || !altKategori) return;
     setKaydediliyor(true);
     try {
@@ -140,7 +171,8 @@ function ParcaEkle({ id }: { id?: string }) {
         marka: marka.trim() || undefined,
         fiyat: fiyatOku(fiyat),
       });
-      geriDon();
+      if (yenisi) router.setParams({ n: String(Date.now()) }); // form sıfırlanır, ekran açık kalır
+      else geriDon();
     } catch (e) {
       setKaydediliyor(false);
       Alert.alert(String(e));
@@ -148,6 +180,7 @@ function ParcaEkle({ id }: { id?: string }) {
   }
 
   const ac = (a: Alan) => setAcik(acik === a ? null : a);
+  const kaydedilemez = !kategori || !altKategori || kaydediliyor || kesikDurum === 'calisiyor';
 
   // ——— 1. adım: fotoğraf yok ———
   if (!foto) {
@@ -162,6 +195,12 @@ function ParcaEkle({ id }: { id?: string }) {
         </View>
         <View style={[st.alt, { paddingBottom: bottom + 24 }]}>
           <Text style={st.baslik}>{t.ekle.baslik}</Text>
+          {oncekiEklendi ? (
+            <View style={st.degerSatir}>
+              <Simge ad="tik" boyut={14} renk={renk.vurgu} kalinlik={2} />
+              <Etiket renk={renk.vurgu}>{t.ekle.eklendi}</Etiket>
+            </View>
+          ) : null}
           <Text style={st.aciklama}>{t.ekle.altBaslik}</Text>
           <View style={{ marginTop: 'auto', gap: 12 }}>
             <Buton yazi={t.ekle.kamera} onPress={() => fotoAl('kamera')} simge={<Simge ad="kamera" boyut={18} renk={renk.zemin} kalinlik={1.6} />} />
@@ -263,14 +302,19 @@ function ParcaEkle({ id }: { id?: string }) {
                 deger={altKategori && <Text style={st.deger}>{altKategoriBul(secKategori.id, altKategori)?.ad[dil]}</Text>}
               >
                 {secKategori.alt.map((a) => (
-                  <Cip key={a.id} yazi={a.ad[dil]} secili={a.id === altKategori} onPress={() => { setAltKategori(a.id); setAcik('renk'); }} />
+                  <Cip key={a.id} yazi={a.ad[dil]} secili={a.id === altKategori} onPress={() => turSec(a.id)} />
                 ))}
               </Satir>
             ) : null}
 
-            <Satir baslik={t.alan.renk} acik={acik === 'renk'} onPress={() => ac('renk')} deger={renkSatiri(anaRenk)}>
+            <Satir
+              baslik={renkTahmini ? `${t.alan.renk} · ${t.ekle.tahmin}` : t.alan.renk}
+              acik={acik === 'renk'}
+              onPress={() => ac('renk')}
+              deger={renkSatiri(anaRenk)}
+            >
               {RENKLER.map((r) => (
-                <Cip key={r.id} yazi={r.ad[dil]} renkNoktasi={r.hex} secili={r.id === anaRenk} onPress={() => { setAnaRenk(r.id); setAcik(null); }} />
+                <Cip key={r.id} yazi={r.ad[dil]} renkNoktasi={r.hex} secili={r.id === anaRenk} onPress={() => { dokun('renk'); setRenkTahmini(false); setAnaRenk(r.id); setAcik(null); }} />
               ))}
             </Satir>
 
@@ -288,7 +332,7 @@ function ParcaEkle({ id }: { id?: string }) {
               deger={<Text style={st.deger}>{[secenekAdi(KUMASLAR, kumas, dil), secenekAdi(DESENLER, desen, dil)].filter(Boolean).join(' · ')}</Text>}
             >
               {KUMASLAR.map((k) => (
-                <Cip key={k.id} yazi={k.ad[dil]} secili={k.id === kumas} onPress={() => setKumas(k.id)} />
+                <Cip key={k.id} yazi={k.ad[dil]} secili={k.id === kumas} onPress={() => { dokun('kumas'); setKumas(k.id); }} />
               ))}
               <View style={st.ayirac} />
               {DESENLER.map((d) => (
@@ -302,7 +346,7 @@ function ParcaEkle({ id }: { id?: string }) {
                   key={m.id}
                   yazi={m.ad[dil]}
                   secili={mevsimler.includes(m.id)}
-                  onPress={() => setMevsimler((o) => (o.includes(m.id) ? o.filter((x) => x !== m.id) : [...o, m.id]))}
+                  onPress={() => { dokun('mevsim'); setMevsimler((o) => (o.includes(m.id) ? o.filter((x) => x !== m.id) : [...o, m.id])); }}
                 />
               ))}
             </Satir>
@@ -311,7 +355,7 @@ function ParcaEkle({ id }: { id?: string }) {
               <Etiket>{t.alan.resmiyet}</Etiket>
               <View style={st.degerSatir}>
                 <Text style={st.puanAd}>{t.alan.resmiyetAd[resmiyet - 1]}</Text>
-                <PuanNoktalari deger={resmiyet} onChange={setResmiyet} etiket={`${t.alan.resmiyet}: ${t.alan.puan(resmiyet)}`} />
+                <PuanNoktalari deger={resmiyet} onChange={(x) => { dokun('resmiyet'); setResmiyet(x); }} etiket={`${t.alan.resmiyet}: ${t.alan.puan(resmiyet)}`} />
               </View>
             </View>
 
@@ -319,7 +363,7 @@ function ParcaEkle({ id }: { id?: string }) {
               <Etiket>{t.alan.sicaklik}</Etiket>
               <View style={st.degerSatir}>
                 <Text style={st.puanAd}>{t.alan.sicaklikAd[sicaklik - 1]}</Text>
-                <PuanNoktalari deger={sicaklik} onChange={setSicaklik} etiket={`${t.alan.sicaklik}: ${t.alan.puan(sicaklik)}`} />
+                <PuanNoktalari deger={sicaklik} onChange={(x) => { dokun('sicaklik'); setSicaklik(x); }} etiket={`${t.alan.sicaklik}: ${t.alan.puan(sicaklik)}`} />
               </View>
             </View>
 
@@ -358,8 +402,12 @@ function ParcaEkle({ id }: { id?: string }) {
       </ScrollView>
 
       <View style={[st.butonlar, { paddingBottom: bottom + 16 }]}>
-        <Buton yazi={t.ekle.vazgec} tur="ikincil" onPress={() => geriDon()} style={{ flex: 1 }} />
-        <Buton yazi={mevcut ? t.duzenle.kaydet : t.ekle.kaydet} onPress={kaydet} devreDisi={!kategori || !altKategori || kaydediliyor || kesikDurum === 'calisiyor'} style={{ flex: 1.5 }} />
+        {mevcut ? (
+          <Buton yazi={t.ekle.vazgec} tur="ikincil" onPress={() => geriDon()} style={{ flex: 1 }} />
+        ) : (
+          <Buton yazi={t.ekle.yenisi} tur="ikincil" onPress={() => kaydet(true)} devreDisi={kaydedilemez} style={{ flex: 1 }} />
+        )}
+        <Buton yazi={mevcut ? t.duzenle.kaydet : t.ekle.kaydet} onPress={() => kaydet()} devreDisi={kaydedilemez} style={{ flex: 1.2 }} />
       </View>
     </KeyboardAvoidingView>
   );

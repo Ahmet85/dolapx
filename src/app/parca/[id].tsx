@@ -19,11 +19,12 @@ import { renk, urunGolgesi, yazi } from '@/theme';
 export default function ParcaDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, dil } = useDil();
-  const { parcalar, guncelle, sil, bugunGiydim, arkaPlaniUygula, orijinaleDon } = useGardirop();
+  const { parcalar, guncelle, sil, bugunGiydim, arkaPlaniUygula, orijinaleDon, hazir } = useGardirop();
   const [isleniyor, setIsleniyor] = useState(false);
   const { top, bottom } = useSafeAreaInsets();
   const p = parcalar.find((x) => x.id === id);
 
+  if (!p && !hazir) return <View style={st.ekran} />; // depo yüklenirken "bulunamadı" yanıp sönmesin
   if (!p) {
     return (
       <View style={[st.ekran, { paddingTop: top + 60, alignItems: 'center' }]}>
@@ -162,6 +163,12 @@ export default function ParcaDetay() {
               tur="ikincil"
               onPress={() => router.push({ pathname: '/parca-ekle', params: { id: parca.id } })}
               simge={<Simge ad="kalem" boyut={16} kalinlik={1.4} />}
+            />
+            <Buton
+              yazi={t.ilan.sat}
+              tur="ikincil"
+              onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: parca.id } })}
+              simge={<Simge ad="etiket" boyut={16} kalinlik={1.4} />}
             />
           </View>
         </View>
