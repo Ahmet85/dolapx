@@ -1,0 +1,127 @@
+// Gardırop'un başında "günün kombini": şehrin havasına ve tarzına göre, gün boyu aynı kalan tek öneri.
+// Seçim cihazda saklanır; "Başka" bir sonrakine geçer, "Bunu giyeceğim" parçaları bugün giyildi yapar.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useDil } from '@/i18n';
+import { giyimGunleri, gunAnahtari, useGardirop, type Parca } from '@/lib/gardirop';
+import { useHava } from '@/lib/hava';
+import { useKombinler } from '@/lib/kombinler';
+import { useProfil, type TarzTercihi } from '@/lib/profil';
+import { mevsimHavasi, roleGoreSirala, rolu, tarzYap, type HavaId } from '@/lib/tarz';
+import { renk, yazi } from '@/theme';
+import { KombinKolaj } from './KombinKolaj';
+import { Etiket } from './Ortak';
+import { Simge } from './Simge';
+
+const ANAHTAR = 'dolapx.gunun';
+
+interface Kayit {
+  gun: string;
+  ids: string[];
+  gosterilen: string[]; // bugün gösterilen kombin anahtarları ("Başka" tekrar etmesin)
+}
+
+function gunTohumu(gun: string) {
+  return [...gun].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+}
+
+function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], begenilmeyen: string[], onceki: string[]): Kayit {
+  const istek = (haric: string[]) =>
+    tarzYap(parcalar, { etkinlik: 'gunluk', hava, tarzlar, reddedilen: new Set(begenilmeyen), haric: new Set(haric), tohum: gunTohumu(gun) + haric.length, adet: 1 });
+  let r = istek(onceki);
+  if (!r.kombinler.length && onceki.length) r = istek([]); // hepsi gösterildiyse baştan
+  const k = r.kombinler[0];
+  return { gun, ids: k ? k.ogeler.map((o) => o.parca.id) : [], gosterilen: k ? [...onceki, k.anahtar] : onceki };
+}
+
+export function GununKombini() {
+  const { t } = useDil();
+  const { parcalar, hazir, bugunGiydim } = useGardirop();
+  const { sehir, tarzlar, hazir: profilHazir } = useProfil();
+  const { begenilmeyen, hazir: kombinHazir } = useKombinler();
+  const hava = useHava(sehir);
+  const [gun] = useState(() => gunAnahtari(new Date()));
+  const [kayit, setKayit] = useState<Kayit | null>(null);
+  const havaId = hava.durum?.oneri ?? mevsimHavasi();
+
+  useEffect(() => {
+    const gecerli = kayit?.gun === gun && kayit.ids.every((id) => parcalar.some((p) => p.id === id)); // parça silindiyse yeniden kur
+    if (gecerli || !hazir || !profilHazir || !kombinHazir || hava.yukleniyor || parcalar.length === 0) return;
+    let iptal = false;
+    AsyncStorage.getItem(ANAHTAR)
+      .catch(() => null)
+      .then((v) => {
+        if (iptal) return;
+        const o = v ? (JSON.parse(v) as Kayit) : null;
+        if (o && o.gun === gun && o.ids.length && o.ids.every((id) => parcalar.some((p) => p.id === id))) return setKayit(o);
+        const yeni = kur(parcalar, gun, havaId, tarzlar, begenilmeyen, []);
+        setKayit(yeni);
+        AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
+      });
+    return () => {
+      iptal = true;
+    };
+  }, [kayit, gun, hazir, profilHazir, kombinHazir, hava.yukleniyor, parcalar, havaId, tarzlar, begenilmeyen]);
+
+  const ogeler = roleGoreSirala(
+    (kayit?.ids ?? []).flatMap((id) => {
+      const p = parcalar.find((x) => x.id === id);
+      return p ? [{ parca: p, rol: rolu(p) }] : [];
+    }),
+  );
+  if (ogeler.length < 2) return null;
+
+  const giyildi = ogeler.every((o) => giyimGunleri(o.parca).includes(gun));
+  const baska = () => {
+    const yeni = kur(parcalar, gun, havaId, tarzlar, begenilmeyen, kayit?.gosterilen ?? []);
+    setKayit(yeni);
+    AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
+  };
+  const d = hava.durum;
+  const bilgi = sehir && d ? `${sehir.ad} · ${d.sicaklik}° · ${t.stil.havaKisa[havaId]}` : `${t.gunun.havaYok} · ${t.stil.havaKisa[havaId]}`;
+
+  return (
+    <View style={st.kart}>
+      <KombinKolaj ogeler={ogeler} yukseklik={190} style={st.kolaj} />
+      <View style={st.sag}>
+        <View style={{ gap: 4 }}>
+          <Etiket renk={renk.vurgu} boyut={10}>{t.gunun.etiket}</Etiket>
+          <Text style={st.bilgi} numberOfLines={2}>{bilgi}</Text>
+        </View>
+        <View style={{ gap: 3 }}>
+          {ogeler.slice(0, 4).map((o) => (
+            <Text key={o.parca.id} style={st.parca} numberOfLines={1}>{o.parca.ad}</Text>
+          ))}
+        </View>
+        <View style={{ gap: 10 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: giyildi }}
+            disabled={giyildi}
+            onPress={() => ogeler.forEach((o) => bugunGiydim(o.parca.id))}
+            style={({ pressed }) => [st.bag, { opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Simge ad="tik" boyut={13} renk={giyildi ? renk.soluk : renk.vurgu} kalinlik={2} />
+            <Etiket renk={giyildi ? renk.soluk : renk.vurgu} boyut={10}>{giyildi ? t.gunun.giyildi : t.gunun.giyecegim}</Etiket>
+          </Pressable>
+          {!giyildi ? (
+            <Pressable accessibilityRole="button" onPress={baska} style={({ pressed }) => [st.bag, { opacity: pressed ? 0.7 : 1 }]}>
+              <Simge ad="yenile" boyut={13} renk={renk.ikincil} kalinlik={1.6} />
+              <Etiket boyut={10}>{t.gunun.baska}</Etiket>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  kart: { flexDirection: 'row', gap: 16, paddingBottom: 20, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
+  kolaj: { width: 150 },
+  sag: { flex: 1, justifyContent: 'space-between', paddingVertical: 4 },
+  bilgi: { fontFamily: yazi.serif, fontSize: 20, lineHeight: 24, color: renk.metin },
+  parca: { fontFamily: yazi.govde, fontSize: 12, color: renk.ikincil },
+  bag: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

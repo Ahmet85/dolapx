@@ -8,12 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { eksikleriBul } from '@/lib/eksik';
 import { RENKLER } from '@/lib/etiketler';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { giyimGunleri, gunAnahtari, useGardirop, type Parca } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { kategoriBul } from '@/lib/kategoriler';
 import { para } from '@/lib/ozet';
+import { useProfil } from '@/lib/profil';
 import { kose, renk, urunGolgesi, yazi } from '@/theme';
 
 const GUN = 86400000;
@@ -21,6 +23,8 @@ const GUN = 86400000;
 export default function Analiz() {
   const { t, dil } = useDil();
   const { parcalar } = useGardirop();
+  const { tarzlar } = useProfil();
+  const eksik = useMemo(() => eksikleriBul(parcalar, tarzlar), [parcalar, tarzlar]);
   const { top, bottom } = useSafeAreaInsets();
   const [ay, setAy] = useState(() => {
     const d = new Date();
@@ -199,6 +203,30 @@ export default function Analiz() {
             )}
           </Bolum>
 
+          <Bolum baslik={t.eksik.baslik}>
+            {eksik.idler.length || eksik.etkinlikler.length ? (
+              <>
+                <Text style={st.metin}>{t.eksik.metin}</Text>
+                {eksik.idler.map((id) => (
+                  <View key={id} style={st.eksik}>
+                    <View style={st.eksikSimge}>
+                      <Simge ad="arti" boyut={14} renk={renk.vurgu} kalinlik={1.6} />
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={st.eksikAd}>{t.eksik.ad[id]}</Text>
+                      <Text style={st.kucuk}>{t.eksik.neden[id]}</Text>
+                    </View>
+                  </View>
+                ))}
+                {eksik.etkinlikler.length ? (
+                  <Text style={st.uyari}>{t.eksik.etkinlik(eksik.etkinlikler.map((e) => t.stil.etkinlikAd[e]).join(', '))}</Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={st.metin}>{t.eksik.yok}</Text>
+            )}
+          </Bolum>
+
           <Bolum baslik={t.analiz.takvim}>
             <View style={st.ayBaslik}>
               <YuvarlakButon etiket={t.analiz.oncekiAy} onPress={() => ayaGit(-1)}>
@@ -309,6 +337,10 @@ const st = StyleSheet.create({
   karo: { flex: 1, maxWidth: 120, gap: 4 },
   karoFoto: { width: '100%', height: 110, borderRadius: kose.kart, backgroundColor: renk.yuzey, ...urunGolgesi(4, 6, 0.4) },
   karoAd: { fontFamily: yazi.serif, fontSize: 16, color: renk.metin },
+  eksik: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  eksikSimge: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
+  eksikAd: { fontFamily: yazi.serif, fontSize: 19, color: renk.metin },
+  uyari: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil, borderLeftWidth: 2, borderLeftColor: renk.vurgu, paddingLeft: 12 },
   kombinYap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   ayBaslik: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ayAd: { fontFamily: yazi.serif, fontSize: 24, color: renk.metin },

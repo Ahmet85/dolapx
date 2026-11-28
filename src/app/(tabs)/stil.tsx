@@ -15,17 +15,8 @@ import { useGardirop } from '@/lib/gardirop';
 import { useHava } from '@/lib/hava';
 import { useKombinler } from '@/lib/kombinler';
 import { useProfil } from '@/lib/profil';
-import { ETKINLIKLER, HAVA_IDLERI, tarzYap, type EtkinlikId, type HavaId, type Kombin, type Neden, type Uyari } from '@/lib/tarz';
+import { ETKINLIKLER, HAVA_IDLERI, mevsimHavasi, tarzYap, type EtkinlikId, type HavaId, type Kombin, type Neden, type Uyari } from '@/lib/tarz';
 import { renk, urunGolgesi, yazi } from '@/theme';
-
-// Mevsime göre ilk açılıştaki hava tahmini (kullanıcı değiştirebilir)
-function mevsimHavasi(): HavaId {
-  const ay = new Date().getMonth(); // 0 = Ocak
-  if (ay <= 1 || ay === 11) return 'soguk';
-  if (ay <= 3 || ay >= 9) return 'serin';
-  if (ay === 4 || ay === 8) return 'ilik';
-  return 'sicak';
-}
 
 interface Sonuc {
   kombinler: Kombin[];
@@ -140,6 +131,13 @@ export default function Stil() {
           <Etiket renk={renk.vurgu}>{t.stil.etiket}</Etiket>
         </View>
         <Text style={st.baslik}>{t.stil.baslik}</Text>
+        {!bos ? (
+          <Pressable accessibilityRole="link" onPress={() => router.push('/valiz')} hitSlop={6} style={st.valiz}>
+            <Text style={st.havaYazi}>{t.valiz.giris}</Text>
+            <Etiket renk={renk.vurgu} boyut={10}>{t.valiz.girisBag}</Etiket>
+            <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={11} renk={renk.vurgu} kalinlik={1.8} /></View>
+          </Pressable>
+        ) : null}
       </View>
 
       {bos ? (
@@ -288,6 +286,7 @@ const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
   icerik: { paddingHorizontal: 24, paddingBottom: 48, gap: 26 },
   satir: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  valiz: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   baslik: { fontFamily: yazi.serif, fontSize: 44, lineHeight: 48, color: renk.metin, letterSpacing: -0.4 },
   cipler: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sabit: {

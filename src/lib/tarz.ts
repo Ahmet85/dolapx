@@ -67,6 +67,15 @@ const HAVALAR: Record<HavaId, HavaKurali> = {
 };
 export const HAVA_IDLERI = Object.keys(HAVALAR) as HavaId[];
 
+/** Şehir/hava bilgisi yokken mevsime göre hava tahmini. */
+export function mevsimHavasi(t: Date = new Date()): HavaId {
+  const ay = t.getMonth(); // 0 = Ocak
+  if (ay <= 1 || ay === 11) return 'soguk';
+  if (ay <= 3 || ay >= 9) return 'serin';
+  if (ay === 4 || ay === 8) return 'ilik';
+  return 'sicak';
+}
+
 const ACIK_AYAKKABI = ['sandalet', 'terlik'];
 const SPORCU = ['spor', 'spor-ayakkabi', 'esofman', 'sweatshirt', 'tayt', 'spor-ustu', 'spor-sortu'];
 const NOTR = new Set([...NOTR_RENKLER, 'altin', 'gumus']);
