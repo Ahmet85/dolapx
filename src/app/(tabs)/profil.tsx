@@ -1,8 +1,9 @@
-// Profil: dil ve gardırop (cinsiyet) seçimi. Apple ile giriş ve tarz/şehir Supabase ile gelecek.
+// Profil: dil, gardırop (cinsiyet), tarz ve şehir. Apple ile giriş Supabase ile gelecek.
 import Constants from 'expo-constants';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cip, Etiket } from '@/components/Ortak';
+import { SehirSecici, TarzSecici } from '@/components/ProfilSecicileri';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
 import { useProfil } from '@/lib/profil';
@@ -10,7 +11,7 @@ import { renk, yazi } from '@/theme';
 
 export default function Profil() {
   const { t, dil, dilDegistir } = useDil();
-  const { cinsiyet, cinsiyetSec } = useProfil();
+  const { cinsiyet, cinsiyetSec, tarzlar, sehir, guncelle } = useProfil();
   const ust = useSafeAreaInsets().top;
 
   return (
@@ -35,6 +36,22 @@ export default function Profil() {
         </View>
         <Text style={st.not}>{t.profil.cinsiyetNot}</Text>
       </View>
+
+      <View style={st.bolum}>
+        <Etiket>{t.profil.tarz}</Etiket>
+        <TarzSecici secili={tarzlar} onDegis={(x) => guncelle({ tarzlar: x })} />
+        <Text style={st.not}>{t.profil.tarzNot}</Text>
+      </View>
+
+      <View style={st.bolum}>
+        <Etiket>{t.profil.sehir}</Etiket>
+        <SehirSecici secili={sehir} onSec={(x) => guncelle({ sehir: x })} />
+        <Text style={st.not}>{t.profil.sehirNot}</Text>
+      </View>
+
+      <Pressable accessibilityRole="button" onPress={() => guncelle({ kurulumBitti: false })} hitSlop={8}>
+        <Text style={[st.not, { color: renk.vurgu }]}>{t.profil.kurulum}</Text>
+      </Pressable>
 
       <Text style={st.surum}>{t.profil.surum} {Constants.expoConfig?.version ?? '1.0.0'}</Text>
     </ScrollView>

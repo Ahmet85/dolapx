@@ -12,7 +12,9 @@ import { useDil } from '@/i18n';
 import { DESENLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
+import { useHava } from '@/lib/hava';
 import { useKombinler } from '@/lib/kombinler';
+import { useProfil } from '@/lib/profil';
 import { ETKINLIKLER, HAVA_IDLERI, tarzYap, type EtkinlikId, type HavaId, type Kombin, type Neden, type Uyari } from '@/lib/tarz';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
@@ -37,9 +39,13 @@ export default function Stil() {
   const { kaydet, begenme, begenilmeyen, giydim } = useKombinler();
   const { parca: sabitParam } = useLocalSearchParams<{ parca?: string }>();
   const ust = useSafeAreaInsets().top;
+  const { sehir, tarzlar } = useProfil();
+  const havaBilgisi = useHava(sehir);
 
   const [etkinlik, setEtkinlik] = useState<EtkinlikId>('gunluk');
-  const [hava, setHava] = useState<HavaId>(mevsimHavasi);
+  const [havaSecim, setHavaSecim] = useState<HavaId | null>(null); // null: otomatik
+  const otomatikHava = havaBilgisi.durum?.oneri ?? null;
+  const hava: HavaId = havaSecim ?? otomatikHava ?? mevsimHavasi();
   const [sabitId, setSabitId] = useState<string | undefined>(sabitParam || undefined);
   const [sonParam, setSonParam] = useState(sabitParam);
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
@@ -70,6 +76,7 @@ export default function Stil() {
       sabitId: sabit?.id,
       reddedilen: new Set(begenilmeyen),
       haric: yeniden ? gosterilen : undefined,
+      tarzlar,
     });
     const anahtarlar = new Set(yeniden ? gosterilen : []);
     r.kombinler.forEach((k) => anahtarlar.add(k.anahtar));
@@ -82,6 +89,8 @@ export default function Stil() {
     switch (n.tur) {
       case 'resmiyet':
         return t.stil.neden.resmiyet(t.stil.etkinlikAd[etkinlik]);
+      case 'tarz':
+        return t.tarz.uygun(t.tarz.ad[n.tarz]);
       case 'hava':
         return t.stil.neden.hava(t.stil.havaKisa[hava]);
       case 'notr':
@@ -173,9 +182,24 @@ export default function Stil() {
 
           <View style={{ gap: 12 }}>
             <Etiket>{t.stil.hava}</Etiket>
+            {!sehir ? (
+              <Pressable accessibilityRole="link" onPress={() => router.navigate('/profil')} hitSlop={6}>
+                <Text style={[st.havaYazi, { color: renk.vurgu }]}>{t.hava.sehirEkle}</Text>
+              </Pressable>
+            ) : havaBilgisi.durum ? (
+              <Text style={st.havaYazi}>
+                {t.hava.ozet(sehir.ad, havaBilgisi.durum.sicaklik, havaBilgisi.durum.enDusuk, havaBilgisi.durum.enYuksek)}
+                {havaBilgisi.durum.yagisIhtimali >= 30 ? ` · ${t.hava.yagis(havaBilgisi.durum.yagisIhtimali)}` : ''}
+              </Text>
+            ) : (
+              <Text style={st.havaYazi}>{havaBilgisi.yukleniyor ? t.hava.yukleniyor : t.hava.alinamadi}</Text>
+            )}
             <View style={st.cipler}>
+              {otomatikHava ? (
+                <Cip yazi={t.hava.otomatik} secili={havaSecim === null} onPress={() => { setHavaSecim(null); sifirla(); }} />
+              ) : null}
               {HAVA_IDLERI.map((h) => (
-                <Cip key={h} yazi={t.stil.havaAd[h]} secili={h === hava} onPress={() => { setHava(h); sifirla(); }} />
+                <Cip key={h} yazi={t.stil.havaAd[h]} secili={h === hava} onPress={() => { setHavaSecim(h); sifirla(); }} />
               ))}
             </View>
           </View>
@@ -277,6 +301,7 @@ const st = StyleSheet.create({
   },
   sabitFoto: { width: 52, height: 52, ...urunGolgesi(4, 6, 0.5) },
   sabitAd: { fontFamily: yazi.serif, fontSize: 22, color: renk.metin },
+  havaYazi: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
   uyari: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil, borderLeftWidth: 2, borderLeftColor: renk.vurgu, paddingLeft: 12 },
   kart: { gap: 14 },
   neden: { flexDirection: 'row', alignItems: 'center', gap: 10 },

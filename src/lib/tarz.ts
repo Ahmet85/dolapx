@@ -2,6 +2,7 @@
 // Yapay zekâ bağlanınca seçim ve açıklama ona bırakılabilir; bu motor yine ön eleme yapar.
 import { NOTR_RENKLER } from './etiketler';
 import type { Parca } from './gardirop';
+import type { TarzTercihi } from './profil';
 
 // Bir parçanın kombindeki yeri
 export type Rol = 'ust' | 'alt' | 'tek' | 'takim' | 'dis' | 'ayakkabi' | 'canta' | 'bas' | 'atki' | 'taki' | 'aksesuar';
@@ -77,6 +78,7 @@ export interface KombinOgesi {
 
 export type Neden =
   | { tur: 'resmiyet' }
+  | { tur: 'tarz'; tarz: TarzTercihi }
   | { tur: 'hava' }
   | { tur: 'notr' }
   | { tur: 'vurgu'; renk: string }
@@ -100,6 +102,7 @@ export interface TarzIstegi {
   reddedilen: ReadonlySet<string>; // 👎 alan kombin anahtarları
   haric?: ReadonlySet<string>; // ekranda zaten gösterilenler (yeniden karıştırınca)
   tohum?: number; // verilmezse her çağrıda farklı öneriler
+  tarzlar?: TarzTercihi[]; // profildeki tarz tercihleri: uyan parçalar öne çıkar
   adet?: number;
 }
 
@@ -120,6 +123,35 @@ function tohumlu(t: number) {
     x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Parçanın bir tarza yatkınlığı (0 nötr, artı: o tarza uygun). */
+function tarzPuani(p: Parca, tarz: TarzTercihi): number {
+  const notr = !p.renk || NOTR.has(p.renk);
+  const duz = !p.desen || p.desen === 'duz';
+  const sporcu = p.kategori === 'spor' || SPORCU.includes(p.altKategori);
+  const tur = (liste: string[]) => liste.includes(p.altKategori);
+  switch (tarz) {
+    case 'klasik':
+      return (p.resmiyet >= 3 && p.resmiyet <= 4 ? 0.4 : 0) + (notr ? 0.2 : 0) + (sporcu ? -0.3 : 0) +
+        (tur(['blazer', 'kaban', 'trenckot', 'gomlek', 'loafer', 'klasik']) ? 0.3 : 0);
+    case 'minimal':
+      return (duz ? 0.3 : -0.3) + (notr ? 0.3 : 0);
+    case 'sportif':
+      return (sporcu ? 0.6 : 0) + (p.resmiyet <= 2 ? 0.2 : 0);
+    case 'bohem':
+      return (['cicekli', 'desenli', 'puantiyeli'].includes(p.desen ?? '') ? 0.5 : 0) +
+        (['keten', 'viskon'].includes(p.kumas ?? '') ? 0.3 : 0) + (tur(['etek', 'elbise', 'sal', 'fular']) ? 0.2 : 0);
+    case 'sokak':
+      return (['oversize', 'bol'].includes(p.kalip ?? '') ? 0.4 : 0) + (tur(['jean', 'sweatshirt', 'spor-ayakkabi', 'bot', 'kasket', 'sirt']) ? 0.4 : 0);
+    case 'sik':
+      return (p.resmiyet >= 4 ? 0.4 : 0) + (tur(['loafer', 'topuklu', 'blazer', 'clutch', 'el', 'kolye', 'kupe']) ? 0.4 : 0) +
+        (['ipek', 'kasmir', 'kadife'].includes(p.kumas ?? '') ? 0.3 : 0);
+  }
+}
+
+function tarzOrtalamasi(p: Parca, tarzlar: TarzTercihi[]): number {
+  return tarzlar.length ? tarzlar.reduce((t, x) => t + tarzPuani(p, x), 0) / tarzlar.length : 0;
 }
 
 /** Parçanın bu etkinlik ve havaya uygunluk puanı; null: önerilmez. */
@@ -157,6 +189,7 @@ function uygunluk(p: Parca, rol: Rol, hedefResmiyet: number, istek: TarzIstegi, 
   const sporcu = p.kategori === 'spor' || SPORCU.includes(p.altKategori);
   if (istek.etkinlik === 'spor' && sporcu) puan += 1.5;
   if (istek.etkinlik !== 'spor' && istek.etkinlik !== 'seyahat' && istek.etkinlik !== 'gunluk' && sporcu) puan -= 1;
+  puan += tarzOrtalamasi(p, istek.tarzlar ?? []);
 
   return puan;
 }
@@ -296,7 +329,7 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
 
   const kombinler = secilen.map((a) => {
     const ogeler = aksesuarEkle(a.ogeler, adaylar, istek, sabit, sabitRol, rastgele);
-    return { anahtar: a.anahtar, ogeler: roleGoreSirala(ogeler), nedenler: nedenler(ogeler, h) };
+    return { anahtar: a.anahtar, ogeler: roleGoreSirala(ogeler), nedenler: nedenler(ogeler, h, istek.tarzlar ?? []) };
   });
   return { kombinler, uyarilar };
 }
@@ -333,8 +366,16 @@ function aksesuarEkle(
   return ogeler;
 }
 
-function nedenler(ogeler: KombinOgesi[], h: HavaKurali): Neden[] {
+function nedenler(ogeler: KombinOgesi[], h: HavaKurali, tarzlar: TarzTercihi[]): Neden[] {
   const liste: Neden[] = [{ tur: 'resmiyet' }];
+  // Kombine en çok yakışan tercih edilen tarz
+  const ana = ogeler.filter((o) => ANA_ROLLER.includes(o.rol));
+  let enIyi: { tarz: TarzTercihi; puan: number } | null = null;
+  for (const tarz of tarzlar) {
+    const puan = ana.reduce((t, o) => t + tarzPuani(o.parca, tarz), 0) / Math.max(1, ana.length);
+    if (puan > 0.25 && (!enIyi || puan > enIyi.puan)) enIyi = { tarz, puan };
+  }
+  if (enIyi) liste.push({ tur: 'tarz', tarz: enIyi.tarz });
   const v = vurguRenkleri(ogeler);
   if (v.length === 0) liste.push({ tur: 'notr' });
   else if (v.length === 1) liste.push({ tur: 'vurgu', renk: v[0] });

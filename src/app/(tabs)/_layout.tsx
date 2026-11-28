@@ -1,10 +1,11 @@
 // Alt menü: Gardırop / Stil / Kombinler / Profil — taslaktaki altın noktalı lüks çubuk.
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Simge, type SimgeAdi } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { useProfil } from '@/lib/profil';
 import { renk, yazi } from '@/theme';
 
 const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', kombinler: 'kalp', profil: 'kisi' };
@@ -43,6 +44,9 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function SekmeDuzeni() {
+  const { hazir, kurulumBitti } = useProfil();
+  if (!hazir) return <View style={{ flex: 1, backgroundColor: renk.zemin }} />;
+  if (!kurulumBitti) return <Redirect href="/hosgeldin" />;
   return (
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: renk.zemin } }}
