@@ -1,11 +1,14 @@
 // Parça detayı: vitrin fotoğrafı, etiketler, bugün giydim, temizlemede, sil.
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Buton, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { arkaPlanDestekleniyor, arkaPlaniKaldir } from '@/lib/arkaPlan';
+import { fotoAdresi } from '@/lib/fotoDepo';
 import { geriDon } from '@/lib/gezinti';
 import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
@@ -16,7 +19,8 @@ import { renk, urunGolgesi, yazi } from '@/theme';
 export default function ParcaDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, dil } = useDil();
-  const { parcalar, guncelle, sil, bugunGiydim } = useGardirop();
+  const { parcalar, guncelle, sil, bugunGiydim, arkaPlaniUygula, orijinaleDon } = useGardirop();
+  const [isleniyor, setIsleniyor] = useState(false);
   const { top, bottom } = useSafeAreaInsets();
   const p = parcalar.find((x) => x.id === id);
 
@@ -31,6 +35,24 @@ export default function ParcaDetay() {
   const parca = p;
   const giyildi = ayniGun(parca.sonGiyilme);
   const temizlemede = parca.durum === 'temizlemede';
+
+  function uyar(metin: string) {
+    if (Platform.OS === 'web') window.alert(metin);
+    else Alert.alert(metin);
+  }
+
+  async function arkaPlaniSil() {
+    setIsleniyor(true);
+    try {
+      const kesik = await arkaPlaniKaldir(fotoAdresi(parca.foto));
+      if (kesik) await arkaPlaniUygula(parca.id, kesik);
+      else uyar(t.detay.arkaPlanOlmadi);
+    } catch {
+      uyar(t.detay.arkaPlanOlmadi);
+    } finally {
+      setIsleniyor(false);
+    }
+  }
 
   function silSor() {
     const yap = () => {
@@ -76,11 +98,11 @@ export default function ParcaDetay() {
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={[st.sahne, { height: 400 + top }]}>
           <Spot merkez="#2E2925" kenar="#161412" cy="52%" />
-          <Image source={{ uri: parca.foto }} style={[st.foto, { marginTop: top + 30 }]} contentFit="contain" />
-          <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.geri, { top: top + 4 }]}>
+          <Image source={{ uri: fotoAdresi(parca.foto) }} style={[st.foto, { marginTop: top + 30 }]} contentFit="contain" />
+          <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, st.sol, { top: top + 4 }]}>
             <Simge ad="geri" boyut={18} kalinlik={1.5} />
           </YuvarlakButon>
-          <YuvarlakButon etiket={t.detay.sil} onPress={silSor} style={[st.geri, { top: top + 4, left: undefined, right: 20 }]}>
+          <YuvarlakButon etiket={t.detay.sil} onPress={silSor} style={[st.yuvarlak, st.sag, { top: top + 4 }]}>
             <Simge ad="cop" boyut={18} kalinlik={1.4} />
           </YuvarlakButon>
         </View>
@@ -114,6 +136,17 @@ export default function ParcaDetay() {
               onPress={() => guncelle(parca.id, { durum: temizlemede ? 'dolapta' : 'temizlemede' })}
               simge={<Simge ad="damla" boyut={16} kalinlik={1.4} />}
             />
+            {parca.fotoOrijinal ? (
+              <Buton yazi={t.detay.orijinaleDon} tur="ikincil" onPress={() => orijinaleDon(parca.id)} simge={<Simge ad="galeri" boyut={16} kalinlik={1.4} />} />
+            ) : arkaPlanDestekleniyor ? (
+              <Buton
+                yazi={isleniyor ? t.detay.arkaPlanKaldiriliyor : t.detay.arkaPlanKaldir}
+                tur="ikincil"
+                onPress={arkaPlaniSil}
+                devreDisi={isleniyor}
+                simge={isleniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="yildiz" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
+              />
+            ) : null}
             <Text style={st.yakinda}>{t.detay.kombinYakinda}</Text>
           </View>
         </View>
@@ -126,7 +159,9 @@ const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
   sahne: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   foto: { width: '74%', height: 300, ...urunGolgesi(22, 26, 0.6) },
-  geri: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  yuvarlak: { position: 'absolute', borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  sol: { left: 20 },
+  sag: { right: 20 },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },
   ad: { fontFamily: yazi.serif, fontSize: 38, lineHeight: 42, color: renk.metin },
   liste: { borderTopWidth: 1, borderTopColor: renk.cizgi },
