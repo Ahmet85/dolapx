@@ -1,0 +1,96 @@
+// Kaydedilen kombinler ve 👎 alanlar (şimdilik cihazda; Supabase gelince `outfits` tablosuna taşınacak).
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ayniGun, type Parca } from './gardirop';
+import { roleGoreSirala, rolu, type EtkinlikId, type KombinOgesi } from './tarz';
+
+export interface KayitliKombin {
+  id: string;
+  parcaIdler: string[];
+  ad?: string;
+  etkinlik?: EtkinlikId;
+  kaynak: 'tarz' | 'elle';
+  eklenme: string;
+  giyilmeSayisi: number;
+  sonGiyilme?: string;
+}
+
+interface Depo {
+  kombinler: KayitliKombin[];
+  begenilmeyen: string[]; // kombin anahtarları
+}
+
+interface KombinBaglami extends Depo {
+  hazir: boolean;
+  kaydet: (k: Omit<KayitliKombin, 'id' | 'eklenme' | 'giyilmeSayisi'>) => KayitliKombin;
+  guncelle: (id: string, degisiklik: Partial<Omit<KayitliKombin, 'id'>>) => void;
+  sil: (id: string) => void;
+  giydim: (id: string) => void;
+  begenme: (anahtar: string) => void;
+}
+
+const ANAHTAR = 'dolapx.kombinler';
+const Baglam = createContext<KombinBaglami | null>(null);
+
+export function KombinSaglayici({ children }: { children: ReactNode }) {
+  const [depo, setDepo] = useState<Depo>({ kombinler: [], begenilmeyen: [] });
+  const [hazir, setHazir] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(ANAHTAR)
+      .then((v) => v && setDepo({ kombinler: [], begenilmeyen: [], ...JSON.parse(v) }))
+      .catch(() => {})
+      .finally(() => setHazir(true));
+  }, []);
+
+  const deger = useMemo<KombinBaglami>(() => {
+    const yaz = (degistir: (d: Depo) => Depo) =>
+      setDepo((eski) => {
+        const yeni = degistir(eski);
+        AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
+        return yeni;
+      });
+    return {
+      ...depo,
+      hazir,
+      kaydet: (k) => {
+        const kombin: KayitliKombin = {
+          ...k,
+          id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+          eklenme: new Date().toISOString(),
+          giyilmeSayisi: 0,
+        };
+        yaz((d) => ({ ...d, kombinler: [kombin, ...d.kombinler] }));
+        return kombin;
+      },
+      guncelle: (id, degisiklik) => yaz((d) => ({ ...d, kombinler: d.kombinler.map((k) => (k.id === id ? { ...k, ...degisiklik } : k)) })),
+      sil: (id) => yaz((d) => ({ ...d, kombinler: d.kombinler.filter((k) => k.id !== id) })),
+      giydim: (id) =>
+        yaz((d) => ({
+          ...d,
+          kombinler: d.kombinler.map((k) =>
+            k.id !== id || ayniGun(k.sonGiyilme) ? k : { ...k, giyilmeSayisi: k.giyilmeSayisi + 1, sonGiyilme: new Date().toISOString() },
+          ),
+        })),
+      begenme: (anahtar) => yaz((d) => (d.begenilmeyen.includes(anahtar) ? d : { ...d, begenilmeyen: [...d.begenilmeyen, anahtar] })),
+    };
+  }, [depo, hazir]);
+
+  return <Baglam.Provider value={deger}>{children}</Baglam.Provider>;
+}
+
+/** Kayıtlı kombinin hâlâ gardıropta olan parçaları, rolleriyle ve kombin sırasıyla. */
+export function kombinOgeleri(k: Pick<KayitliKombin, 'parcaIdler'>, parcalar: Parca[]): KombinOgesi[] {
+  return roleGoreSirala(
+    k.parcaIdler
+      .map((id) => parcalar.find((p) => p.id === id))
+      .filter((p): p is Parca => !!p)
+      .map((parca) => ({ parca, rol: rolu(parca) })),
+  );
+}
+
+export function useKombinler(): KombinBaglami {
+  const b = useContext(Baglam);
+  if (!b) throw new Error('useKombinler, KombinSaglayici içinde kullanılmalı');
+  return b;
+}

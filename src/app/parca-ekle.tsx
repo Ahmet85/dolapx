@@ -1,7 +1,9 @@
 // Parça ekle: fotoğraf çek / galeriden seç → (arka plan silme, yapay zekâ etiketleme: sunucu gelince)
 // → kullanıcı etiketleri onaylar/düzeltir → dolaba ekle.
+// ?id=<parça> ile açılırsa aynı form mevcut parçayı düzenler (fotoğraf değişmez).
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { useLocalSearchParams } from 'expo-router';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -11,6 +13,7 @@ import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { geriDon } from '@/lib/gezinti';
 import { arkaPlanDestekleniyor, arkaPlanHazirla, arkaPlaniKaldir } from '@/lib/arkaPlan';
+import { fotoAdresi } from '@/lib/fotoDepo';
 import { DESENLER, KALIPLAR, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop, type Puan } from '@/lib/gardirop';
 import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
@@ -20,26 +23,35 @@ import { renk, urunGolgesi, yazi } from '@/theme';
 
 type Alan = 'kategori' | 'altKategori' | 'renk' | 'ikinciRenk' | 'desen' | 'kumas' | 'mevsim' | 'kalip';
 
-export default function ParcaEkle() {
+// Düzenlemede form, parçalar depodan yüklendikten sonra kurulur (doğrudan adresle açılınca da dolu gelsin).
+export default function ParcaEkleEkrani() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { hazir } = useGardirop();
+  if (id && !hazir) return <View style={st.ekran} />;
+  return <ParcaEkle key={id ?? 'yeni'} id={id} />;
+}
+
+function ParcaEkle({ id }: { id?: string }) {
   const { t, dil } = useDil();
-  const { ekle } = useGardirop();
+  const { ekle, guncelle, parcalar } = useGardirop();
+  const mevcut = parcalar.find((p) => p.id === id);
   const { cinsiyet } = useProfil();
   const { top, bottom } = useSafeAreaInsets();
 
-  const [foto, setFoto] = useState<string | null>(null);
-  const [ad, setAd] = useState('');
-  const [kategori, setKategori] = useState<string>();
-  const [altKategori, setAltKategori] = useState<string>();
-  const [anaRenk, setAnaRenk] = useState<string>();
-  const [ikinciRenk, setIkinciRenk] = useState<string>();
-  const [desen, setDesen] = useState<string>('duz');
-  const [kumas, setKumas] = useState<string>();
-  const [mevsimler, setMevsimler] = useState<string[]>([]);
-  const [resmiyet, setResmiyet] = useState<Puan>(3);
-  const [sicaklik, setSicaklik] = useState<Puan>(3);
-  const [kalip, setKalip] = useState<string>();
-  const [marka, setMarka] = useState('');
-  const [acik, setAcik] = useState<Alan | null>('kategori');
+  const [foto, setFoto] = useState<string | null>(mevcut ? fotoAdresi(mevcut.foto) : null);
+  const [ad, setAd] = useState(mevcut?.ad ?? '');
+  const [kategori, setKategori] = useState<string | undefined>(mevcut?.kategori);
+  const [altKategori, setAltKategori] = useState<string | undefined>(mevcut?.altKategori);
+  const [anaRenk, setAnaRenk] = useState<string | undefined>(mevcut?.renk);
+  const [ikinciRenk, setIkinciRenk] = useState<string | undefined>(mevcut?.ikinciRenk);
+  const [desen, setDesen] = useState<string>(mevcut?.desen ?? 'duz');
+  const [kumas, setKumas] = useState<string | undefined>(mevcut?.kumas);
+  const [mevsimler, setMevsimler] = useState<string[]>(mevcut?.mevsimler ?? []);
+  const [resmiyet, setResmiyet] = useState<Puan>(mevcut?.resmiyet ?? 3);
+  const [sicaklik, setSicaklik] = useState<Puan>(mevcut?.sicaklik ?? 3);
+  const [kalip, setKalip] = useState<string | undefined>(mevcut?.kalip);
+  const [marka, setMarka] = useState(mevcut?.marka ?? '');
+  const [acik, setAcik] = useState<Alan | null>(mevcut ? null : 'kategori');
   const [kaydediliyor, setKaydediliyor] = useState(false);
   // Arka plan silme: 'calisiyor' → 'hazir' (kesik var) ya da 'olmadi'
   const [kesik, setKesik] = useState<string | null>(null);
@@ -91,6 +103,24 @@ export default function ParcaEkle() {
     setKaydediliyor(true);
     try {
       const otomatikAd = [secenekAdi(RENKLER, anaRenk, dil), altKategoriBul(kategori, altKategori)?.ad[dil]].filter(Boolean).join(' ');
+      if (mevcut) {
+        guncelle(mevcut.id, {
+          ad: ad.trim() || otomatikAd,
+          kategori,
+          altKategori,
+          renk: anaRenk,
+          ikinciRenk,
+          desen,
+          kumas,
+          mevsimler,
+          resmiyet,
+          sicaklik,
+          kalip,
+          marka: marka.trim() || undefined,
+        });
+        geriDon();
+        return;
+      }
       await ekle({
         foto,
         fotoKesik: kesik && kesikKullan ? kesik : undefined,
@@ -157,7 +187,7 @@ export default function ParcaEkle() {
           <Spot merkez="#2E2925" kenar="#161412" cy="52%" />
           <Image source={{ uri: gosterilen ?? undefined }} style={[st.foto, { marginTop: top + 30 }]} contentFit="contain" transition={250} />
           <GeriButon ust={top} />
-          {kesikDurum === 'hazir' && !kesikKullan ? null : (
+          {mevcut || (kesikDurum === 'hazir' && !kesikKullan) ? null : (
           <View style={[st.rozet, { top: top + 14 }]}>
             {kesikDurum === 'calisiyor' ? <ActivityIndicator size="small" color={renk.vurgu} /> : null}
             {kesikDurum === 'hazir' && kesikKullan ? <Simge ad="tik" boyut={12} renk={renk.vurgu} kalinlik={2} /> : null}
@@ -177,9 +207,15 @@ export default function ParcaEkle() {
               <Etiket renk={renk.vurgu} boyut={10}>{kesikKullan ? t.ekle.orijinaliGoster : t.ekle.kesigiGoster}</Etiket>
             </Pressable>
           ) : null}
-          <Pressable accessibilityRole="button" onPress={() => fotoSec(null)} style={st.fotoDegistir} hitSlop={8}>
-            <Etiket renk={renk.vurgu} boyut={10}>{t.ekle.fotoDegistir}</Etiket>
-          </Pressable>
+          {mevcut ? (
+            <View style={[st.rozet, { top: top + 14 }]}>
+              <Etiket renk={renk.vurgu} boyut={9}>{t.duzenle.baslik}</Etiket>
+            </View>
+          ) : (
+            <Pressable accessibilityRole="button" onPress={() => fotoSec(null)} style={st.fotoDegistir} hitSlop={8}>
+              <Etiket renk={renk.vurgu} boyut={10}>{t.ekle.fotoDegistir}</Etiket>
+            </Pressable>
+          )}
         </View>
 
         <View style={st.form}>
@@ -307,7 +343,7 @@ export default function ParcaEkle() {
 
       <View style={[st.butonlar, { paddingBottom: bottom + 16 }]}>
         <Buton yazi={t.ekle.vazgec} tur="ikincil" onPress={() => geriDon()} style={{ flex: 1 }} />
-        <Buton yazi={t.ekle.kaydet} onPress={kaydet} devreDisi={!kategori || !altKategori || kaydediliyor || kesikDurum === 'calisiyor'} style={{ flex: 1.5 }} />
+        <Buton yazi={mevcut ? t.duzenle.kaydet : t.ekle.kaydet} onPress={kaydet} devreDisi={!kategori || !altKategori || kaydediliyor || kesikDurum === 'calisiyor'} style={{ flex: 1.5 }} />
       </View>
     </KeyboardAvoidingView>
   );

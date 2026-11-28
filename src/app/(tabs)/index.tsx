@@ -1,14 +1,14 @@
-// Gardırop: selam, başlık, kategori sekmeleri, vitrin kartları ızgarası, arama ve + butonu.
+// Gardırop: selam, başlık, kategori sekmeleri, vitrin kartları ızgarası, arama, filtre ve + butonu.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { VitrinKart } from '@/components/VitrinKart';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
-import { DESENLER, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
+import { DESENLER, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
 import { useProfil } from '@/lib/profil';
@@ -21,6 +21,9 @@ function selam(t: ReturnType<typeof useDil>['t']): string {
   if (s >= 18 && s < 23) return t.selam.aksam;
   return t.selam.gece;
 }
+
+type Siralama = 'yeni' | 'azGiyilen' | 'cokGiyilen' | 'unutulan';
+const SIRALAMALAR: Siralama[] = ['yeni', 'azGiyilen', 'cokGiyilen', 'unutulan'];
 
 // Türkçe büyük/küçük harfe duyarsız arama.
 function kucult(m: string) {
@@ -35,6 +38,23 @@ export default function Gardirop() {
   const [secili, setSecili] = useState<string>('tumu');
   const [aramaAcik, setAramaAcik] = useState(false);
   const [arama, setArama] = useState('');
+  const [filtreAcik, setFiltreAcik] = useState(false);
+  const [renkF, setRenkF] = useState<string[]>([]);
+  const [mevsimF, setMevsimF] = useState<string[]>([]);
+  const [resmiyetF, setResmiyetF] = useState<number[]>([]);
+  const [durumF, setDurumF] = useState<'hepsi' | 'dolapta' | 'temizlemede'>('hepsi');
+  const [siralama, setSiralama] = useState<Siralama>('yeni');
+  const aktifFiltre = renkF.length + mevsimF.length + resmiyetF.length + (durumF !== 'hepsi' ? 1 : 0) + (siralama !== 'yeni' ? 1 : 0);
+  const filtreTemizle = () => {
+    setRenkF([]);
+    setMevsimF([]);
+    setResmiyetF([]);
+    setDurumF('hepsi');
+    setSiralama('yeni');
+  };
+  const degistir = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
+  // Yalnızca gardıropta bulunan renkler filtrede görünür
+  const varOlanRenkler = useMemo(() => RENKLER.filter((r) => parcalar.some((p) => p.renk === r.id || p.ikinciRenk === r.id)), [parcalar]);
 
   const kategoriler = useMemo(() => kategorileriSirala(cinsiyet), [cinsiyet]);
   // Yalnızca içinde parça olan kategoriler sekmede görünür.
@@ -46,8 +66,12 @@ export default function Gardirop() {
 
   const gorunen = useMemo(() => {
     const q = kucult(arama.trim());
-    return parcalar.filter((p) => {
+    const liste = parcalar.filter((p) => {
       if (aktif !== 'tumu' && p.kategori !== aktif) return false;
+      if (renkF.length && !renkF.some((r) => r === p.renk || r === p.ikinciRenk)) return false;
+      if (mevsimF.length && p.mevsimler.length > 0 && p.mevsimler.length < 4 && !mevsimF.some((m) => p.mevsimler.includes(m))) return false;
+      if (resmiyetF.length && !resmiyetF.includes(p.resmiyet)) return false;
+      if (durumF !== 'hepsi' && p.durum !== durumF) return false;
       if (!q) return true;
       const alt = altKategoriBul(p.kategori, p.altKategori)?.ad[dil] ?? '';
       const metin = [p.ad, p.marka, alt, secenekAdi(RENKLER, p.renk, dil), secenekAdi(RENKLER, p.ikinciRenk, dil), secenekAdi(KUMASLAR, p.kumas, dil), secenekAdi(DESENLER, p.desen, dil)]
@@ -55,7 +79,12 @@ export default function Gardirop() {
         .join(' ');
       return kucult(metin).includes(q);
     });
-  }, [parcalar, aktif, arama, dil]);
+    const zaman = (iso?: string) => (iso ? Date.parse(iso) : 0);
+    if (siralama === 'azGiyilen') liste.sort((a, b) => a.giyilmeSayisi - b.giyilmeSayisi);
+    else if (siralama === 'cokGiyilen') liste.sort((a, b) => b.giyilmeSayisi - a.giyilmeSayisi);
+    else if (siralama === 'unutulan') liste.sort((a, b) => zaman(a.sonGiyilme) - zaman(b.sonGiyilme));
+    return liste;
+  }, [parcalar, aktif, arama, dil, renkF, mevsimF, resmiyetF, durumF, siralama]);
 
   const sekmeler = [{ id: 'tumu', ad: t.gardirop.tumu }, ...doluKategoriler.map((k) => ({ id: k.id, ad: k.kisa[dil] }))];
   const bos = hazir && parcalar.length === 0;
@@ -66,6 +95,11 @@ export default function Gardirop() {
         <View style={st.ustSatir}>
           <Text style={st.logo}>{APP_NAME.toUpperCase()}</Text>
           {!bos ? (
+            <View style={st.ustButonlar}>
+            <YuvarlakButon etiket={t.filtre.baslik} onPress={() => setFiltreAcik(!filtreAcik)} style={filtreAcik ? { borderColor: renk.vurgu } : undefined}>
+              <Simge ad="filtre" boyut={18} renk={filtreAcik || aktifFiltre ? renk.vurgu : undefined} />
+              {aktifFiltre ? <View style={st.rozetNokta} /> : null}
+            </YuvarlakButon>
             <YuvarlakButon
               etiket={t.gardirop.ara}
               onPress={() => {
@@ -75,6 +109,7 @@ export default function Gardirop() {
             >
               <Simge ad={aramaAcik ? 'kapat' : 'ara'} boyut={18} />
             </YuvarlakButon>
+            </View>
           ) : null}
         </View>
         <View style={{ gap: 6 }}>
@@ -93,6 +128,45 @@ export default function Gardirop() {
             returnKeyType="search"
             accessibilityLabel={t.gardirop.ara}
           />
+        ) : null}
+        {filtreAcik && !bos ? (
+          <View style={st.filtre}>
+            {varOlanRenkler.length ? (
+              <FiltreSatiri baslik={t.filtre.renk}>
+                {varOlanRenkler.map((r) => (
+                  <Cip key={r.id} yazi={r.ad[dil]} renkNoktasi={r.hex} secili={renkF.includes(r.id)} onPress={() => setRenkF(degistir(renkF, r.id))} />
+                ))}
+              </FiltreSatiri>
+            ) : null}
+            <FiltreSatiri baslik={t.filtre.mevsim}>
+              {MEVSIMLER.map((m) => (
+                <Cip key={m.id} yazi={m.ad[dil]} secili={mevsimF.includes(m.id)} onPress={() => setMevsimF(degistir(mevsimF, m.id))} />
+              ))}
+            </FiltreSatiri>
+            <FiltreSatiri baslik={t.filtre.resmiyet}>
+              {t.alan.resmiyetAd.map((ad, i) => (
+                <Cip key={ad} yazi={ad} secili={resmiyetF.includes(i + 1)} onPress={() => setResmiyetF(degistir(resmiyetF, i + 1))} />
+              ))}
+            </FiltreSatiri>
+            <FiltreSatiri baslik={t.filtre.durum}>
+              {(['dolapta', 'temizlemede'] as const).map((d) => (
+                <Cip key={d} yazi={t.filtre[d]} secili={durumF === d} onPress={() => setDurumF(durumF === d ? 'hepsi' : d)} />
+              ))}
+            </FiltreSatiri>
+            <FiltreSatiri baslik={t.filtre.sirala}>
+              {SIRALAMALAR.map((s) => (
+                <Cip key={s} yazi={t.filtre.siralama[s]} secili={siralama === s} onPress={() => setSiralama(s)} />
+              ))}
+            </FiltreSatiri>
+            <View style={st.filtreAlt}>
+              <Text style={st.sayac}>{t.filtre.sonuc(gorunen.length)}</Text>
+              {aktifFiltre ? (
+                <Pressable accessibilityRole="button" onPress={filtreTemizle} hitSlop={8}>
+                  <Etiket renk={renk.vurgu}>{t.filtre.temizle}</Etiket>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
         ) : null}
       </View>
 
@@ -155,9 +229,24 @@ export default function Gardirop() {
   );
 }
 
+function FiltreSatiri({ baslik, children }: { baslik: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Etiket>{baslik}</Etiket>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 24 }}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
   ust: { paddingHorizontal: 24, gap: 22 },
+  ustButonlar: { flexDirection: 'row', gap: 10 },
+  rozetNokta: { position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: renk.vurgu },
+  filtre: { gap: 16, paddingTop: 4 },
+  filtreAlt: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   ustSatir: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   logo: { fontFamily: yazi.serifKalin, fontSize: 20, letterSpacing: 6.4, color: renk.vurgu },
   baslik: { fontFamily: yazi.serif, fontSize: 46, lineHeight: 50, color: renk.metin, letterSpacing: -0.4 },

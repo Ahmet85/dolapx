@@ -1,6 +1,6 @@
 // Parça detayı: vitrin fotoğrafı, etiketler, bugün giydim, temizlemede, sil.
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -147,7 +147,18 @@ export default function ParcaDetay() {
                 simge={isleniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="yildiz" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
               />
             ) : null}
-            <Text style={st.yakinda}>{t.detay.kombinYakinda}</Text>
+            <Buton
+              yazi={t.detay.bunlaKombin}
+              tur="ikincil"
+              onPress={() => router.navigate({ pathname: '/stil', params: { parca: parca.id } })}
+              simge={<Simge ad="stil" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
+            />
+            <Buton
+              yazi={t.detay.duzenle}
+              tur="ikincil"
+              onPress={() => router.push({ pathname: '/parca-ekle', params: { id: parca.id } })}
+              simge={<Simge ad="kalem" boyut={16} kalinlik={1.4} />}
+            />
           </View>
         </View>
       </ScrollView>
@@ -170,5 +181,4 @@ const st = StyleSheet.create({
   deger: { fontFamily: yazi.govde, fontSize: 14, color: renk.metin, flexShrink: 1, textAlign: 'right' },
   renkNokta: { width: 12, height: 12, borderRadius: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
   bilgi: { fontFamily: yazi.govde, fontSize: 14, color: renk.ikincil },
-  yakinda: { fontFamily: yazi.govde, fontSize: 12, color: renk.soluk, textAlign: 'center', marginTop: 4 },
 });

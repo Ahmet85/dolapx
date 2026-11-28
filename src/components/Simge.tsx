@@ -3,7 +3,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 export type SimgeAdi =
   | 'ara' | 'arti' | 'geri' | 'tik' | 'yildiz' | 'aski' | 'stil' | 'kalp' | 'kisi'
-  | 'kamera' | 'galeri' | 'kapat' | 'cop' | 'damla';
+  | 'kamera' | 'galeri' | 'kapat' | 'cop' | 'damla' | 'kalem' | 'filtre' | 'yenile' | 'kalpDolu';
 
 export function Simge({ ad, boyut = 22, renk = '#F3EEE6', kalinlik = 1.4 }: {
   ad: SimgeAdi;
@@ -28,6 +28,10 @@ export function Simge({ ad, boyut = 22, renk = '#F3EEE6', kalinlik = 1.4 }: {
       {ad === 'galeri' && (<><Path d="M4 5h16v14H4z" {...ortak} /><Path d="M4 16l5-5 4 4 2-2 5 5" {...ortak} /><Circle cx={15.5} cy={9} r={1.5} {...ortak} /></>)}
       {ad === 'cop' && <Path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" {...ortak} />}
       {ad === 'damla' && <Path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" {...ortak} />}
+      {ad === 'kalem' && <Path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" {...ortak} />}
+      {ad === 'filtre' && (<><Path d="M4 7h16M7 12h10M10 17h4" {...ortak} /></>)}
+      {ad === 'yenile' && (<><Path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5" {...ortak} /><Path d="M5 3v4h4M19 21v-4h-4" {...ortak} /></>)}
+      {ad === 'kalpDolu' && <Path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z" {...ortak} fill={renk} />}
     </Svg>
   );
 }
