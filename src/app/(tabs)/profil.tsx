@@ -13,7 +13,7 @@ import { renk, yazi } from '@/theme';
 
 export default function Profil() {
   const { t, dil, dilDegistir } = useDil();
-  const { cinsiyet, cinsiyetSec, tarzlar, sehir, guncelle } = useProfil();
+  const { cinsiyet, cinsiyetSec, tarzlar, sehir, tesettur, guncelle } = useProfil();
   const ust = useSafeAreaInsets().top;
 
   return (
@@ -37,6 +37,15 @@ export default function Profil() {
           <Cip yazi={t.profil.belirtme} secili={cinsiyet === null} onPress={() => cinsiyetSec(null)} />
         </View>
         <Text style={st.not}>{t.profil.cinsiyetNot}</Text>
+      </View>
+
+      <View style={st.bolum}>
+        <Etiket>{t.profil.tesettur}</Etiket>
+        <View style={st.cipler}>
+          <Cip yazi={t.profil.kapali} secili={!tesettur} onPress={() => guncelle({ tesettur: false })} />
+          <Cip yazi={t.profil.acik} secili={tesettur} onPress={() => guncelle({ tesettur: true })} />
+        </View>
+        <Text style={st.not}>{t.profil.tesetturNot}</Text>
       </View>
 
       <View style={st.bolum}>

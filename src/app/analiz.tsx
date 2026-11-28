@@ -23,8 +23,8 @@ const GUN = 86400000;
 export default function Analiz() {
   const { t, dil } = useDil();
   const { parcalar } = useGardirop();
-  const { tarzlar } = useProfil();
-  const eksik = useMemo(() => eksikleriBul(parcalar, tarzlar), [parcalar, tarzlar]);
+  const { tarzlar, tesettur } = useProfil();
+  const eksik = useMemo(() => eksikleriBul(parcalar, tarzlar, tesettur), [parcalar, tarzlar, tesettur]);
   const { top, bottom } = useSafeAreaInsets();
   const [ay, setAy] = useState(() => {
     const d = new Date();

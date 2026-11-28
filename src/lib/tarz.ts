@@ -26,6 +26,12 @@ export function rolu(p: Pick<Parca, 'kategori' | 'altKategori'>): Rol {
       return 'bas';
     case 'spor':
       return p.altKategori === 'spor-ustu' ? 'ust' : 'alt';
+    case 'tesettur':
+      if (ORTULER.includes(p.altKategori)) return 'bas';
+      if (p.altKategori === 'tunik') return 'ust';
+      if (p.altKategori === 'abaya') return 'tek';
+      if (p.altKategori === 'ferace' || p.altKategori === 'kap') return 'dis';
+      return 'aksesuar'; // bone
     default:
       return 'aksesuar';
   }
@@ -37,17 +43,46 @@ export function roleGoreSirala<T extends { rol: Rol }>(liste: T[]): T[] {
   return [...liste].sort((a, b) => ROL_SIRASI.indexOf(a.rol) - ROL_SIRASI.indexOf(b.rol));
 }
 
-export type EtkinlikId = 'gunluk' | 'is' | 'aksam' | 'randevu' | 'dugun' | 'spor' | 'seyahat';
-// resmiyet: etkinliğin hedef resmiyeti (1 spor … 5 resmi)
-export const ETKINLIKLER: { id: EtkinlikId; resmiyet: number }[] = [
+/** Başörtüsü olarak sayılan parçalar (tesettür modunda her kombine biri eklenir). */
+export const ORTULER = ['esarp', 'sal-ortu'];
+
+export type EtkinlikId =
+  | 'gunluk' | 'is' | 'aksam' | 'randevu' | 'dugun' | 'spor' | 'seyahat'
+  | 'kina' | 'nisan' | 'bayram' | 'taziye' | 'mulakat' | 'mezuniyet' | 'sunnet';
+
+export interface Etkinlik {
+  id: EtkinlikId;
+  resmiyet: number; // hedef resmiyet (1 spor … 5 resmi)
+  ozel?: boolean; // "Özel günler" grubunda görünür
+  koyu?: boolean; // yalnız koyu renkler, sade desenler, takı yok (taziye / mevlit)
+  sade?: boolean; // en fazla bir vurgu rengi, gösterişli desen yok (iş görüşmesi)
+  beyazYok?: boolean; // beyaz/krem elbise gelinin rengi: önerilmez
+  renkli?: string[]; // bu renkler öne çıkar (kınada kırmızı tonlar)
+  yeniOnde?: boolean; // az giyilenler öne çıkar (bayramlık)
+}
+export const ETKINLIKLER: Etkinlik[] = [
   { id: 'gunluk', resmiyet: 2 },
   { id: 'is', resmiyet: 4 },
   { id: 'aksam', resmiyet: 4 },
   { id: 'randevu', resmiyet: 3 },
-  { id: 'dugun', resmiyet: 5 },
+  { id: 'dugun', resmiyet: 5, beyazYok: true },
   { id: 'spor', resmiyet: 1 },
   { id: 'seyahat', resmiyet: 2 },
+  { id: 'kina', resmiyet: 4, ozel: true, beyazYok: true, renkli: ['kirmizi', 'bordo', 'mor', 'pembe', 'altin'] },
+  { id: 'nisan', resmiyet: 4, ozel: true, beyazYok: true },
+  { id: 'bayram', resmiyet: 3, ozel: true, yeniOnde: true },
+  { id: 'taziye', resmiyet: 3, ozel: true, koyu: true },
+  { id: 'mulakat', resmiyet: 4, ozel: true, sade: true },
+  { id: 'mezuniyet', resmiyet: 4, ozel: true },
+  { id: 'sunnet', resmiyet: 3, ozel: true },
 ];
+export const etkinlikBul = (id: EtkinlikId): Etkinlik => ETKINLIKLER.find((e) => e.id === id) ?? ETKINLIKLER[0];
+
+// Taziyede uygun koyu tonlar; gösterişli desenler
+const KOYU_RENKLER = new Set(['siyah', 'lacivert', 'antrasit', 'gri', 'kahve']);
+const GOSTERISLI_DESEN = ['cicekli', 'hayvan', 'kamuflaj', 'puantiyeli', 'desenli'];
+// Tesettürde önerilmeyen parçalar
+const TESETTURE_UYMAZ = ['sort', 'atlet', 'spor-sortu', 'terlik', 'tayt'];
 
 export type HavaId = 'sicak' | 'ilik' | 'serin' | 'soguk' | 'yagmur';
 type Aralik = [enAz: number, enCok: number, ideal: number];
@@ -94,7 +129,9 @@ export type Neden =
   | { tur: 'renkler'; sayi: number }
   | { tur: 'desen'; desen: string }
   | { tur: 'dis'; ad: string }
-  | { tur: 'yeni'; ad: string };
+  | { tur: 'yeni'; ad: string }
+  | { tur: 'kural' } // etkinliğin özel kuralı (taziye: koyu tonlar, kına: kırmızı…)
+  | { tur: 'ortu'; ad: string };
 
 export interface Kombin {
   anahtar: string; // ana parçalara göre; 👎 ve tekrar kontrolünde kullanılır
@@ -102,7 +139,7 @@ export interface Kombin {
   nedenler: Neden[];
 }
 
-export type Uyari = 'iskeletYok' | 'ayakkabiYok' | 'disYok' | 'gevsetildi';
+export type Uyari = 'iskeletYok' | 'ayakkabiYok' | 'disYok' | 'gevsetildi' | 'ortuYok';
 
 export interface TarzIstegi {
   etkinlik: EtkinlikId;
@@ -113,6 +150,7 @@ export interface TarzIstegi {
   tohum?: number; // verilmezse her çağrıda farklı öneriler
   tarzlar?: TarzTercihi[]; // profildeki tarz tercihleri: uyan parçalar öne çıkar
   adet?: number;
+  tesettur?: boolean; // profilde tesettür modu: uzun/bol parçalar, her kombine başörtüsü
 }
 
 export function kombinAnahtari(ogeler: { parca: { id: string }; rol: Rol }[]): string {
@@ -167,11 +205,27 @@ function tarzOrtalamasi(p: Parca, tarzlar: TarzTercihi[]): number {
 function uygunluk(p: Parca, rol: Rol, hedefResmiyet: number, istek: TarzIstegi, tolerans: number): number | null {
   if (p.durum === 'temizlemede') return null;
   const h = HAVALAR[istek.hava];
+  const e = etkinlikBul(istek.etkinlik);
+  const ortu = rol === 'bas' && ORTULER.includes(p.altKategori);
+  if (ortu && !istek.tesettur) return null; // başörtüsü yalnız tesettür modunda kombine girer
+  if (istek.tesettur) {
+    if (TESETTURE_UYMAZ.includes(p.altKategori)) return null;
+    if (rol === 'bas' && !ortu) return null; // şapka/bere başörtüsünün yerine geçmez
+    if (rol === 'atki') return null;
+  }
+  if (e.koyu) {
+    if (p.renk && !KOYU_RENKLER.has(p.renk) && rol !== 'aksesuar') return null;
+    if (p.ikinciRenk && !KOYU_RENKLER.has(p.ikinciRenk) && rol !== 'aksesuar') return null;
+    if (p.desen && GOSTERISLI_DESEN.includes(p.desen)) return null;
+    if (rol === 'taki') return null;
+  }
+  if (e.sade && p.desen && GOSTERISLI_DESEN.includes(p.desen)) return null;
+  if (e.beyazYok && rol === 'tek' && (p.renk === 'beyaz' || p.renk === 'krem')) return null;
   const anaMi = ANA_ROLLER.includes(rol);
   let puan = 0;
 
   const rFark = Math.abs(p.resmiyet - hedefResmiyet);
-  if (rFark > (anaMi ? tolerans : tolerans + 1)) return null;
+  if (rFark > (anaMi ? tolerans : ortu ? tolerans + 2 : tolerans + 1)) return null;
   puan -= rFark * 0.8;
 
   const aralik = GOVDE.includes(rol) ? h.govde : rol === 'dis' ? h.dis : rol === 'ayakkabi' ? h.ayakkabi : null;
@@ -200,6 +254,16 @@ function uygunluk(p: Parca, rol: Rol, hedefResmiyet: number, istek: TarzIstegi, 
   if (istek.etkinlik !== 'spor' && istek.etkinlik !== 'seyahat' && istek.etkinlik !== 'gunluk' && sporcu) puan -= 1;
   puan += tarzOrtalamasi(p, istek.tarzlar ?? []);
 
+  if (e.renkli && (e.renkli.includes(p.renk ?? '') || e.renkli.includes(p.ikinciRenk ?? ''))) puan += 0.8;
+  if (e.yeniOnde) puan += p.giyilmeSayisi === 0 ? 0.6 : p.giyilmeSayisi < 3 ? 0.3 : 0;
+  if (e.sade && p.renk && NOTR.has(p.renk)) puan += 0.2;
+  if (istek.tesettur) {
+    if (p.kalip === 'dar') puan -= 0.6;
+    else if (p.kalip === 'bol' || p.kalip === 'oversize') puan += 0.3;
+    if (['tunik', 'ferace', 'kap', 'abaya'].includes(p.altKategori)) puan += 0.5;
+    if (p.altKategori === 'tisort' || p.altKategori === 'spor-ustu') puan -= 0.5;
+  }
+
   return puan;
 }
 
@@ -217,9 +281,9 @@ function desenliler(ogeler: KombinOgesi[]): string[] {
 }
 
 /** Renk ve desen kurallarına uyuyorsa uyum puanı, uymuyorsa null. */
-function uyum(ogeler: KombinOgesi[]): number | null {
+function uyum(ogeler: KombinOgesi[], enCokVurgu = 3): number | null {
   const v = vurguRenkleri(ogeler).length;
-  if (v > 3) return null;
+  if (v > enCokVurgu) return null;
   const d = desenliler(ogeler).length;
   if (d > 1) return null;
   let puan = [0.4, 0.7, 0.2, -0.4][v] + (d === 1 ? 0.3 : 0);
@@ -262,9 +326,12 @@ export function tarzYap(parcalar: Parca[], istek: TarzIstegi): TarzSonucu {
 
 function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonucu {
   const rastgele = tohumlu(istek.tohum ?? Date.now());
-  const hedef = ETKINLIKLER.find((e) => e.id === istek.etkinlik)?.resmiyet ?? 3;
+  const etk = etkinlikBul(istek.etkinlik);
+  const hedef = etk.resmiyet;
+  const enCokVurgu = etk.sade ? 1 : 3;
   const h = HAVALAR[istek.hava];
   const uyarilar: Uyari[] = [];
+  if (istek.tesettur && !parcalar.some((p) => rolu(p) === 'bas' && ORTULER.includes(p.altKategori))) uyarilar.push('ortuYok');
   const sabit = parcalar.find((p) => p.id === istek.sabitId);
   const sabitRol = sabit ? rolu(sabit) : null;
 
@@ -316,7 +383,7 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
           puan += d.puan;
         }
         if (sabit && ANA_ROLLER.includes(sabitRol!) && !ogeler.some((o) => o.parca.id === sabit.id)) continue;
-        const u = uyum(ogeler);
+        const u = uyum(ogeler, enCokVurgu);
         if (u === null) continue;
         const anahtar = kombinAnahtari(ogeler);
         if (istek.reddedilen.has(anahtar) || istek.haric?.has(anahtar)) continue;
@@ -337,8 +404,8 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
   }
 
   const kombinler = secilen.map((a) => {
-    const ogeler = aksesuarEkle(a.ogeler, adaylar, istek, sabit, sabitRol, rastgele);
-    return { anahtar: a.anahtar, ogeler: roleGoreSirala(ogeler), nedenler: nedenler(ogeler, h, istek.tarzlar ?? []) };
+    const ogeler = aksesuarEkle(a.ogeler, adaylar, istek, sabit, sabitRol, rastgele, enCokVurgu);
+    return { anahtar: a.anahtar, ogeler: roleGoreSirala(ogeler), nedenler: nedenler(ogeler, h, istek) };
   });
   return { kombinler, uyarilar };
 }
@@ -350,12 +417,20 @@ function aksesuarEkle(
   sabit: Parca | undefined,
   sabitRol: Rol | null,
   rastgele: () => number,
+  enCokVurgu: number,
 ): KombinOgesi[] {
   const ogeler = [...temel];
+  const uyar = (parca: Parca, rol: Rol) => uyum([...ogeler, { parca, rol }], enCokVurgu) !== null;
   const dene = (parca: Parca, rol: Rol, zorla = false) => {
-    const yeni = [...ogeler, { parca, rol }];
-    if (zorla || uyum(yeni) !== null) ogeler.push({ parca, rol });
+    if (zorla || uyar(parca, rol)) ogeler.push({ parca, rol });
   };
+  // Tesettür: başörtüsü kombinin parçası; renk/desen uyan ilk adayı, yoksa en iyisini koy
+  if (istek.tesettur && !ogeler.some((o) => o.rol === 'bas')) {
+    const ortuler = (adaylar.get('bas') ?? []).filter((x) => ORTULER.includes(x.parca.altKategori));
+    const sira = ortuler.length > 1 && rastgele() < 0.4 ? [ortuler[1], ortuler[0], ...ortuler.slice(2)] : ortuler;
+    const uyan = sira.find((x) => uyar(x.parca, 'bas')) ?? sira[0];
+    if (uyan) ogeler.push({ parca: uyan.parca, rol: 'bas' });
+  }
   if (sabit && sabitRol && AKSESUAR_ROLLERI.includes(sabitRol)) dene(sabit, sabitRol, true);
   const sayi = () => ogeler.filter((o) => AKSESUAR_ROLLERI.includes(o.rol)).length;
   const sec = (rol: Rol) => {
@@ -375,8 +450,12 @@ function aksesuarEkle(
   return ogeler;
 }
 
-function nedenler(ogeler: KombinOgesi[], h: HavaKurali, tarzlar: TarzTercihi[]): Neden[] {
+function nedenler(ogeler: KombinOgesi[], h: HavaKurali, istek: TarzIstegi): Neden[] {
+  const tarzlar = istek.tarzlar ?? [];
+  const e = etkinlikBul(istek.etkinlik);
   const liste: Neden[] = [{ tur: 'resmiyet' }];
+  const renkliVar = !!e.renkli && ogeler.some((o) => e.renkli!.includes(o.parca.renk ?? '') || e.renkli!.includes(o.parca.ikinciRenk ?? ''));
+  if (e.koyu || e.sade || e.beyazYok || e.yeniOnde || renkliVar) liste.push({ tur: 'kural' });
   // Kombine en çok yakışan tercih edilen tarz
   const ana = ogeler.filter((o) => ANA_ROLLER.includes(o.rol));
   let enIyi: { tarz: TarzTercihi; puan: number } | null = null;
@@ -396,5 +475,7 @@ function nedenler(ogeler: KombinOgesi[], h: HavaKurali, tarzlar: TarzTercihi[]):
   else liste.push({ tur: 'hava' });
   const yeni = ogeler.find((o) => ANA_ROLLER.includes(o.rol) && o.parca.giyilmeSayisi === 0);
   if (yeni) liste.push({ tur: 'yeni', ad: yeni.parca.ad });
+  const ortu = ogeler.find((o) => o.rol === 'bas' && ORTULER.includes(o.parca.altKategori));
+  if (ortu) liste.push({ tur: 'ortu', ad: ortu.parca.ad });
   return liste;
 }

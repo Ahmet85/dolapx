@@ -13,7 +13,7 @@ import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop, type Parca } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { useProfil } from '@/lib/profil';
-import { AKSESUAR_ROLLERI, ETKINLIKLER, HAVA_IDLERI, mevsimHavasi, roleGoreSirala, rolu, type EtkinlikId, type HavaId } from '@/lib/tarz';
+import { AKSESUAR_ROLLERI, ETKINLIKLER, ORTULER, HAVA_IDLERI, mevsimHavasi, roleGoreSirala, rolu, type EtkinlikId, type HavaId } from '@/lib/tarz';
 import { valizHazirla, type ValizPlani } from '@/lib/valiz';
 import { kose, renk, urunGolgesi, yazi } from '@/theme';
 
@@ -32,7 +32,7 @@ interface Depo {
 export default function Valiz() {
   const { t, dil, buyuk } = useDil();
   const { parcalar } = useGardirop();
-  const { tarzlar } = useProfil();
+  const { tarzlar, tesettur } = useProfil();
   const { top, bottom } = useSafeAreaInsets();
   const [d, setD] = useState<Depo>(() => ({ gun: 4, hava: mevsimHavasi(), etkinlikler: ['gunluk'], tohum: 1, plan: null, toplanan: [] }));
   const kaydirma = useRef<ScrollViewInstance>(null);
@@ -53,7 +53,7 @@ export default function Valiz() {
   }
 
   function hazirla(tohum: number) {
-    const plan = valizHazirla(parcalar, { gun: d.gun, hava: d.hava, etkinlikler: d.etkinlikler, tarzlar, tohum });
+    const plan = valizHazirla(parcalar, { gun: d.gun, hava: d.hava, etkinlikler: d.etkinlikler, tarzlar, tesettur, tohum });
     degis({ plan, tohum, toplanan: [] });
     planaKaydir.current = true;
   }
@@ -67,6 +67,7 @@ export default function Valiz() {
   // Valiz listesi rol gruplarına ayrılır; aksesuarlar tek grupta
   const grupAdi = (p: Parca) => {
     const r = rolu(p);
+    if (ORTULER.includes(p.altKategori)) return 'ortu';
     return AKSESUAR_ROLLERI.includes(r) ? 'aksesuar' : r;
   };
   const gruplar: { ad: string; parcalar: Parca[] }[] = [];
@@ -114,7 +115,7 @@ export default function Valiz() {
         <Etiket>{t.valiz.etkinlikler}</Etiket>
         <Text style={st.kucuk}>{t.valiz.etkinlikNot}</Text>
         <View style={st.cipler}>
-          {ETKINLIKLER.map((e) => {
+          {[...ETKINLIKLER.filter((e) => !e.ozel), ...ETKINLIKLER.filter((e) => e.ozel)].map((e) => {
             const sec = d.etkinlikler.includes(e.id);
             return (
               <Cip

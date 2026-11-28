@@ -16,6 +16,7 @@ export interface Kategori {
   ad: Ad;
   kisa: Ad; // sekmelerde görünen kısa ad
   cinsiyet?: Cinsiyet;
+  tesettur?: boolean; // tesettür modunda öne çıkar, kapalıyken sona düşer
   alt: AltKategori[];
 }
 
@@ -56,6 +57,18 @@ export const KATEGORILER: Kategori[] = [
     alt: [
       { id: 'takim-elbise', ad: a('Takım elbise', 'Suit'), cinsiyet: 'erkek' },
       { id: 'dopiyes', ad: a('Döpiyes', 'Two-piece'), cinsiyet: 'kadin' },
+    ],
+  },
+  {
+    id: 'tesettur', ad: a('Tesettür', 'Modest wear'), kisa: a('Tesettür', 'Modest'), tesettur: true,
+    alt: [
+      { id: 'esarp', ad: a('Eşarp', 'Headscarf') },
+      { id: 'sal-ortu', ad: a('Şal (başörtüsü)', 'Hijab shawl') },
+      { id: 'bone', ad: a('Bone', 'Underscarf') },
+      { id: 'tunik', ad: a('Tunik', 'Tunic') },
+      { id: 'ferace', ad: a('Ferace', 'Ferace coat') },
+      { id: 'kap', ad: a('Kap', 'Cape coat') },
+      { id: 'abaya', ad: a('Abaya', 'Abaya') },
     ],
   },
   {
@@ -147,8 +160,14 @@ function sirala<T extends { cinsiyet?: Cinsiyet }>(liste: T[], cinsiyet: Cinsiye
   return [...uygun, ...diger];
 }
 
-export function kategorileriSirala(cinsiyet: Cinsiyet | null): Kategori[] {
-  return sirala(KATEGORILER, cinsiyet).map((k) => ({ ...k, alt: sirala(k.alt, cinsiyet) }));
+export function kategorileriSirala(cinsiyet: Cinsiyet | null, tesettur = false): Kategori[] {
+  let liste = sirala(KATEGORILER, cinsiyet);
+  // Tesettür modunda tesettür kategorisi üst giyimden hemen sonra, kapalıyken en sonda
+  const tes = liste.filter((k) => k.tesettur);
+  liste = liste.filter((k) => !k.tesettur);
+  if (tesettur) liste.splice(Math.min(1, liste.length), 0, ...tes);
+  else liste.push(...tes);
+  return liste.map((k) => ({ ...k, alt: sirala(k.alt, cinsiyet) }));
 }
 
 export function kategoriBul(id: string): Kategori | undefined {

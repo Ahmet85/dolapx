@@ -35,7 +35,7 @@ function ParcaEkle({ id }: { id?: string }) {
   const { t, dil } = useDil();
   const { ekle, guncelle, parcalar } = useGardirop();
   const mevcut = parcalar.find((p) => p.id === id);
-  const { cinsiyet } = useProfil();
+  const { cinsiyet, tesettur } = useProfil();
   const { top, bottom } = useSafeAreaInsets();
 
   const [foto, setFoto] = useState<string | null>(mevcut ? fotoAdresi(mevcut.foto) : null);
@@ -84,7 +84,7 @@ function ParcaEkle({ id }: { id?: string }) {
   }
   const gosterilen = kesik && kesikKullan ? kesik : foto;
 
-  const kategoriler = useMemo(() => kategorileriSirala(cinsiyet), [cinsiyet]);
+  const kategoriler = useMemo(() => kategorileriSirala(cinsiyet, tesettur), [cinsiyet, tesettur]);
   const secKategori = kategoriler.find((k) => k.id === kategori);
 
   async function fotoAl(kaynak: 'kamera' | 'galeri') {

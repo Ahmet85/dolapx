@@ -34,7 +34,7 @@ function kucult(m: string) {
 export default function Gardirop() {
   const { t, dil, buyuk } = useDil();
   const { parcalar, hazir } = useGardirop();
-  const { cinsiyet } = useProfil();
+  const { cinsiyet, tesettur } = useProfil();
   const ust = useSafeAreaInsets().top;
   const [secili, setSecili] = useState<string>('tumu');
   const [aramaAcik, setAramaAcik] = useState(false);
@@ -57,7 +57,7 @@ export default function Gardirop() {
   // Yalnızca gardıropta bulunan renkler filtrede görünür
   const varOlanRenkler = useMemo(() => RENKLER.filter((r) => parcalar.some((p) => p.renk === r.id || p.ikinciRenk === r.id)), [parcalar]);
 
-  const kategoriler = useMemo(() => kategorileriSirala(cinsiyet), [cinsiyet]);
+  const kategoriler = useMemo(() => kategorileriSirala(cinsiyet, tesettur), [cinsiyet, tesettur]);
   // Yalnızca içinde parça olan kategoriler sekmede görünür.
   const doluKategoriler = useMemo(
     () => kategoriler.filter((k) => parcalar.some((p) => p.kategori === k.id)),

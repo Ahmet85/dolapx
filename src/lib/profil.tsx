@@ -19,10 +19,11 @@ export interface Profil {
   cinsiyet: Cinsiyet | null;
   tarzlar: TarzTercihi[];
   sehir: Sehir | null;
+  tesettur: boolean; // tesettür modu: uzun/bol parçalar, kombinlere başörtüsü
   kurulumBitti: boolean; // ilk açılış akışı tamamlandı mı
 }
 
-const BOS: Profil = { cinsiyet: null, tarzlar: [], sehir: null, kurulumBitti: false };
+const BOS: Profil = { cinsiyet: null, tarzlar: [], sehir: null, tesettur: false, kurulumBitti: false };
 
 interface ProfilBaglami extends Profil {
   hazir: boolean;

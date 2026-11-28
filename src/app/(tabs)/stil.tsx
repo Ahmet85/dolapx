@@ -30,7 +30,7 @@ export default function Stil() {
   const { kaydet, begenme, begenilmeyen, giydim } = useKombinler();
   const { parca: sabitParam } = useLocalSearchParams<{ parca?: string }>();
   const ust = useSafeAreaInsets().top;
-  const { sehir, tarzlar } = useProfil();
+  const { sehir, tarzlar, tesettur } = useProfil();
   const havaBilgisi = useHava(sehir);
 
   const [etkinlik, setEtkinlik] = useState<EtkinlikId>('gunluk');
@@ -68,6 +68,7 @@ export default function Stil() {
       reddedilen: new Set(begenilmeyen),
       haric: yeniden ? gosterilen : undefined,
       tarzlar,
+      tesettur,
     });
     const anahtarlar = new Set(yeniden ? gosterilen : []);
     r.kombinler.forEach((k) => anahtarlar.add(k.anahtar));
@@ -96,6 +97,10 @@ export default function Stil() {
         return t.stil.neden.dis(n.ad);
       case 'yeni':
         return t.stil.neden.yeni(n.ad);
+      case 'kural':
+        return t.stil.neden.kural[etkinlik] ?? '';
+      case 'ortu':
+        return t.stil.neden.ortu(n.ad);
     }
   }
 
@@ -172,7 +177,13 @@ export default function Stil() {
           <View style={{ gap: 12 }}>
             <Etiket>{t.stil.etkinlik}</Etiket>
             <View style={st.cipler}>
-              {ETKINLIKLER.map((e) => (
+              {ETKINLIKLER.filter((e) => !e.ozel).map((e) => (
+                <Cip key={e.id} yazi={t.stil.etkinlikAd[e.id]} secili={e.id === etkinlik} onPress={() => { setEtkinlik(e.id); sifirla(); }} />
+              ))}
+            </View>
+            <Text style={st.grupAd}>{t.stil.ozelGunler}</Text>
+            <View style={st.cipler}>
+              {ETKINLIKLER.filter((e) => e.ozel).map((e) => (
                 <Cip key={e.id} yazi={t.stil.etkinlikAd[e.id]} secili={e.id === etkinlik} onPress={() => { setEtkinlik(e.id); sifirla(); }} />
               ))}
             </View>
@@ -289,6 +300,7 @@ const st = StyleSheet.create({
   valiz: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   baslik: { fontFamily: yazi.serif, fontSize: 44, lineHeight: 48, color: renk.metin, letterSpacing: -0.4 },
   cipler: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  grupAd: { fontFamily: yazi.govde, fontSize: 12, color: renk.ikincil, marginTop: 2 },
   sabit: {
     flexDirection: 'row',
     alignItems: 'center',

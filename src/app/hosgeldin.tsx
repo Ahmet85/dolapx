@@ -87,6 +87,20 @@ export default function Hosgeldin() {
                 );
               })}
             </View>
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: profil.tesettur }}
+              onPress={() => profil.guncelle({ tesettur: !profil.tesettur })}
+              style={({ pressed }) => [st.anahtar, profil.tesettur && st.secenekSecili, { opacity: pressed ? 0.8 : 1 }]}
+            >
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={[st.anahtarAd, profil.tesettur && { color: renk.vurgu }]}>{t.profil.tesettur}</Text>
+                <Text style={st.anahtarNot}>{t.profil.tesetturNot}</Text>
+              </View>
+              <View style={[st.kutu, profil.tesettur && { backgroundColor: renk.vurgu, borderColor: renk.vurgu }]}>
+                {profil.tesettur ? <Simge ad="tik" boyut={12} renk={renk.zemin} kalinlik={2.2} /> : null}
+              </View>
+            </Pressable>
           </>
         ) : null}
 
@@ -143,5 +157,18 @@ const st = StyleSheet.create({
   },
   secenekSecili: { borderColor: renk.vurgu, backgroundColor: 'rgba(201,169,110,0.08)' },
   secenekAd: { fontFamily: yazi.serif, fontSize: 26, color: renk.metin },
+  anahtar: {
+    marginTop: 8,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    borderWidth: 1,
+    borderColor: renk.cizgi,
+    borderRadius: kose.kart,
+  },
+  anahtarAd: { fontFamily: yazi.govdeOrta, fontSize: 15, color: renk.metin },
+  anahtarNot: { fontFamily: yazi.govde, fontSize: 12, lineHeight: 17, color: renk.ikincil },
+  kutu: { width: 22, height: 22, borderRadius: 4, borderWidth: 1, borderColor: renk.cizgiAcik, alignItems: 'center', justifyContent: 'center' },
   butonlar: { flexDirection: 'row', gap: 12, paddingHorizontal: 24, paddingTop: 12, borderTopWidth: 1, borderTopColor: renk.cizgi },
 });

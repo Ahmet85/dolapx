@@ -26,9 +26,9 @@ function gunTohumu(gun: string) {
   return [...gun].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 }
 
-function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], begenilmeyen: string[], onceki: string[]): Kayit {
+function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], tesettur: boolean, begenilmeyen: string[], onceki: string[]): Kayit {
   const istek = (haric: string[]) =>
-    tarzYap(parcalar, { etkinlik: 'gunluk', hava, tarzlar, reddedilen: new Set(begenilmeyen), haric: new Set(haric), tohum: gunTohumu(gun) + haric.length, adet: 1 });
+    tarzYap(parcalar, { etkinlik: 'gunluk', hava, tarzlar, tesettur, reddedilen: new Set(begenilmeyen), haric: new Set(haric), tohum: gunTohumu(gun) + haric.length, adet: 1 });
   let r = istek(onceki);
   if (!r.kombinler.length && onceki.length) r = istek([]); // hepsi gösterildiyse baştan
   const k = r.kombinler[0];
@@ -38,7 +38,7 @@ function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[
 export function GununKombini() {
   const { t } = useDil();
   const { parcalar, hazir, bugunGiydim } = useGardirop();
-  const { sehir, tarzlar, hazir: profilHazir } = useProfil();
+  const { sehir, tarzlar, tesettur, hazir: profilHazir } = useProfil();
   const { begenilmeyen, hazir: kombinHazir } = useKombinler();
   const hava = useHava(sehir);
   const [gun] = useState(() => gunAnahtari(new Date()));
@@ -55,14 +55,14 @@ export function GununKombini() {
         if (iptal) return;
         const o = v ? (JSON.parse(v) as Kayit) : null;
         if (o && o.gun === gun && o.ids.length && o.ids.every((id) => parcalar.some((p) => p.id === id))) return setKayit(o);
-        const yeni = kur(parcalar, gun, havaId, tarzlar, begenilmeyen, []);
+        const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, []);
         setKayit(yeni);
         AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
       });
     return () => {
       iptal = true;
     };
-  }, [kayit, gun, hazir, profilHazir, kombinHazir, hava.yukleniyor, parcalar, havaId, tarzlar, begenilmeyen]);
+  }, [kayit, gun, hazir, profilHazir, kombinHazir, hava.yukleniyor, parcalar, havaId, tarzlar, tesettur, begenilmeyen]);
 
   const ogeler = roleGoreSirala(
     (kayit?.ids ?? []).flatMap((id) => {
@@ -74,7 +74,7 @@ export function GununKombini() {
 
   const giyildi = ogeler.every((o) => giyimGunleri(o.parca).includes(gun));
   const baska = () => {
-    const yeni = kur(parcalar, gun, havaId, tarzlar, begenilmeyen, kayit?.gosterilen ?? []);
+    const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, kayit?.gosterilen ?? []);
     setKayit(yeni);
     AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
   };

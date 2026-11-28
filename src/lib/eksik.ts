@@ -4,9 +4,9 @@ import type { Parca } from './gardirop';
 import type { TarzTercihi } from './profil';
 import { ETKINLIKLER, mevsimHavasi, rolu, tarzYap, type EtkinlikId } from './tarz';
 
-export type EksikId = 'ayakkabi' | 'dis' | 'altAz' | 'ustAz' | 'sik' | 'notrAlt' | 'notrUst' | 'kalin' | 'ince';
+export type EksikId = 'ortu' | 'ayakkabi' | 'dis' | 'altAz' | 'ustAz' | 'sik' | 'notrAlt' | 'notrUst' | 'kalin' | 'ince';
 
-export function eksikleriBul(parcalar: Parca[], tarzlar: TarzTercihi[]): { idler: EksikId[]; etkinlikler: EtkinlikId[] } {
+export function eksikleriBul(parcalar: Parca[], tarzlar: TarzTercihi[], tesettur = false): { idler: EksikId[]; etkinlikler: EtkinlikId[] } {
   const rol = (r: string) => parcalar.filter((p) => rolu(p) === r);
   const ust = rol('ust');
   const alt = rol('alt');
@@ -15,6 +15,7 @@ export function eksikleriBul(parcalar: Parca[], tarzlar: TarzTercihi[]): { idler
   if (govde.length < 2) return { idler: [], etkinlikler: [] }; // yorum için çok az parça
 
   const idler: EksikId[] = [];
+  if (tesettur && !parcalar.some((p) => p.kategori === 'tesettur' && ['esarp', 'sal-ortu'].includes(p.altKategori))) idler.push('ortu');
   if (rol('ayakkabi').length === 0) idler.push('ayakkabi');
   if (dis.length === 0) idler.push('dis');
   if (ust.length > alt.length * 2) idler.push('altAz');
@@ -26,8 +27,9 @@ export function eksikleriBul(parcalar: Parca[], tarzlar: TarzTercihi[]): { idler
   if (!govde.some((p) => p.sicaklik <= 2 && rolu(p) !== 'alt')) idler.push('ince');
 
   const hava = mevsimHavasi();
-  const etkinlikler = ETKINLIKLER.map((e) => e.id).filter(
-    (id) => tarzYap(parcalar, { etkinlik: id, hava, tarzlar, reddedilen: new Set(), tohum: 1, adet: 1 }).kombinler.length === 0,
+  // Özel günler (kına, taziye…) her gardıropta olmayabilir; yalnız genel etkinliklere bakılır
+  const etkinlikler = ETKINLIKLER.filter((e) => !e.ozel).map((e) => e.id).filter(
+    (id) => tarzYap(parcalar, { etkinlik: id, hava, tarzlar, tesettur, reddedilen: new Set(), tohum: 1, adet: 1 }).kombinler.length === 0,
   );
   return { idler: idler.slice(0, 4), etkinlikler };
 }

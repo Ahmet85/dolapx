@@ -1,7 +1,7 @@
 // Valiz modu: her gün için bir kombin; parçaları mümkün olduğunca tekrar kullanarak valizi küçük tutar.
 import type { Parca } from './gardirop';
 import type { TarzTercihi } from './profil';
-import { ANA_ROLLER, roleGoreSirala, rolu, tarzYap, type EtkinlikId, type HavaId, type Rol } from './tarz';
+import { ANA_ROLLER, ORTULER, roleGoreSirala, rolu, tarzYap, type EtkinlikId, type HavaId, type Rol } from './tarz';
 
 export interface ValizIstegi {
   gun: number;
@@ -9,6 +9,7 @@ export interface ValizIstegi {
   etkinlikler: EtkinlikId[]; // ilki her gün; sonrakiler (düğün, iş…) birer güne yayılır
   tarzlar: TarzTercihi[];
   tohum: number;
+  tesettur?: boolean;
 }
 
 export interface ValizPlani {
@@ -22,10 +23,11 @@ export function valizHazirla(parcalar: Parca[], istek: ValizIstegi): ValizPlani 
   // Her etkinlik için çok sayıda aday kombin (aksesuarlar valizi şişirmesin diye çıkarılır)
   const adaylar = new Map<EtkinlikId, string[][]>();
   for (const e of new Set(istek.etkinlikler)) {
-    const r = tarzYap(parcalar, { etkinlik: e, hava: istek.hava, tarzlar: istek.tarzlar, reddedilen: new Set(), tohum: istek.tohum, adet: 30 });
+    const r = tarzYap(parcalar, { etkinlik: e, hava: istek.hava, tarzlar: istek.tarzlar, tesettur: istek.tesettur, reddedilen: new Set(), tohum: istek.tohum, adet: 30 });
     adaylar.set(
       e,
-      r.kombinler.map((k) => k.ogeler.filter((o) => ANA_ROLLER.includes(o.rol)).map((o) => o.parca.id)),
+      // başörtüsü aksesuar sayılmaz, valize girer
+      r.kombinler.map((k) => k.ogeler.filter((o) => ANA_ROLLER.includes(o.rol) || ORTULER.includes(o.parca.altKategori)).map((o) => o.parca.id)),
     );
   }
 
