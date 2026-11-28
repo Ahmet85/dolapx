@@ -1,0 +1,46 @@
+import {
+  CormorantGaramond_500Medium,
+  CormorantGaramond_500Medium_Italic,
+  CormorantGaramond_600SemiBold,
+} from '@expo-google-fonts/cormorant-garamond';
+import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DilSaglayici } from '@/i18n';
+import { GardiropSaglayici } from '@/lib/gardirop';
+import { ProfilSaglayici } from '@/lib/profil';
+import { renk } from '@/theme';
+
+export default function KokDuzen() {
+  const [yuklendi] = useFonts({
+    CormorantGaramond_500Medium,
+    CormorantGaramond_500Medium_Italic,
+    CormorantGaramond_600SemiBold,
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+  });
+
+  if (!yuklendi) return <View style={{ flex: 1, backgroundColor: renk.zemin }} />;
+
+  return (
+    <SafeAreaProvider>
+      <DilSaglayici>
+        <ProfilSaglayici>
+          <GardiropSaglayici>
+            <StatusBar style="light" />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: renk.zemin } }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="parca-ekle" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="parca/[id]" />
+            </Stack>
+          </GardiropSaglayici>
+        </ProfilSaglayici>
+      </DilSaglayici>
+    </SafeAreaProvider>
+  );
+}

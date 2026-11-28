@@ -1,0 +1,197 @@
+// Gardırop: selam, başlık, kategori sekmeleri, vitrin kartları ızgarası, arama ve + butonu.
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { Simge } from '@/components/Simge';
+import { VitrinKart } from '@/components/VitrinKart';
+import { APP_NAME } from '@/config';
+import { useDil } from '@/i18n';
+import { DESENLER, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
+import { useGardirop } from '@/lib/gardirop';
+import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
+import { useProfil } from '@/lib/profil';
+import { renk, yazi } from '@/theme';
+
+function selam(t: ReturnType<typeof useDil>['t']): string {
+  const s = new Date().getHours();
+  if (s >= 5 && s < 12) return t.selam.sabah;
+  if (s >= 12 && s < 18) return t.selam.oglen;
+  if (s >= 18 && s < 23) return t.selam.aksam;
+  return t.selam.gece;
+}
+
+// Türkçe büyük/küçük harfe duyarsız arama.
+function kucult(m: string) {
+  return m.replace(/I/g, 'ı').replace(/İ/g, 'i').toLowerCase();
+}
+
+export default function Gardirop() {
+  const { t, dil, buyuk } = useDil();
+  const { parcalar, hazir } = useGardirop();
+  const { cinsiyet } = useProfil();
+  const ust = useSafeAreaInsets().top;
+  const [secili, setSecili] = useState<string>('tumu');
+  const [aramaAcik, setAramaAcik] = useState(false);
+  const [arama, setArama] = useState('');
+
+  const kategoriler = useMemo(() => kategorileriSirala(cinsiyet), [cinsiyet]);
+  // Yalnızca içinde parça olan kategoriler sekmede görünür.
+  const doluKategoriler = useMemo(
+    () => kategoriler.filter((k) => parcalar.some((p) => p.kategori === k.id)),
+    [kategoriler, parcalar],
+  );
+  const aktif = secili === 'tumu' || doluKategoriler.some((k) => k.id === secili) ? secili : 'tumu';
+
+  const gorunen = useMemo(() => {
+    const q = kucult(arama.trim());
+    return parcalar.filter((p) => {
+      if (aktif !== 'tumu' && p.kategori !== aktif) return false;
+      if (!q) return true;
+      const alt = altKategoriBul(p.kategori, p.altKategori)?.ad[dil] ?? '';
+      const metin = [p.ad, p.marka, alt, secenekAdi(RENKLER, p.renk, dil), secenekAdi(RENKLER, p.ikinciRenk, dil), secenekAdi(KUMASLAR, p.kumas, dil), secenekAdi(DESENLER, p.desen, dil)]
+        .filter(Boolean)
+        .join(' ');
+      return kucult(metin).includes(q);
+    });
+  }, [parcalar, aktif, arama, dil]);
+
+  const sekmeler = [{ id: 'tumu', ad: t.gardirop.tumu }, ...doluKategoriler.map((k) => ({ id: k.id, ad: k.kisa[dil] }))];
+  const bos = hazir && parcalar.length === 0;
+
+  return (
+    <View style={st.ekran}>
+      <View style={[st.ust, { paddingTop: ust + 16 }]}>
+        <View style={st.ustSatir}>
+          <Text style={st.logo}>{APP_NAME.toUpperCase()}</Text>
+          {!bos ? (
+            <YuvarlakButon
+              etiket={t.gardirop.ara}
+              onPress={() => {
+                if (aramaAcik) setArama('');
+                setAramaAcik(!aramaAcik);
+              }}
+            >
+              <Simge ad={aramaAcik ? 'kapat' : 'ara'} boyut={18} />
+            </YuvarlakButon>
+          ) : null}
+        </View>
+        <View style={{ gap: 6 }}>
+          <Etiket boyut={11}>{selam(t)}</Etiket>
+          <Text style={st.baslik}>{t.gardirop.baslik}</Text>
+          <Text style={st.sayac}>{t.gardirop.sayac(parcalar.length, doluKategoriler.length)}</Text>
+        </View>
+        {aramaAcik ? (
+          <TextInput
+            autoFocus
+            value={arama}
+            onChangeText={setArama}
+            placeholder={t.gardirop.araYer}
+            placeholderTextColor={renk.soluk}
+            style={st.arama}
+            returnKeyType="search"
+            accessibilityLabel={t.gardirop.ara}
+          />
+        ) : null}
+      </View>
+
+      {bos ? (
+        <View style={st.bos}>
+          <Simge ad="aski" boyut={44} renk={renk.vurgu} kalinlik={1} />
+          <Text style={st.bosBaslik}>{t.gardirop.bosBaslik}</Text>
+          <Text style={st.bosMetin}>{t.gardirop.bosMetin}</Text>
+          <Buton yazi={t.gardirop.bosButon} onPress={() => router.push('/parca-ekle')} style={{ alignSelf: 'stretch', marginTop: 12 }} />
+        </View>
+      ) : (
+        <>
+          <View style={st.sekmeCizgi}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.sekmeler} accessibilityRole="tablist">
+              {sekmeler.map((k) => {
+                const sec = k.id === aktif;
+                return (
+                  <Pressable
+                    key={k.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: sec }}
+                    onPress={() => setSecili(k.id)}
+                    style={[st.sekme, { borderBottomColor: sec ? renk.vurgu : 'transparent' }]}
+                  >
+                    <Text style={[st.sekmeYazi, { color: sec ? renk.metin : renk.soluk }]}>{buyuk(k.ad)}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+          <FlatList
+            data={gorunen}
+            keyExtractor={(p) => p.id}
+            numColumns={2}
+            columnWrapperStyle={{ gap: 14 }}
+            contentContainerStyle={st.izgara}
+            renderItem={({ item, index }) => (
+              <>
+                <VitrinKart parca={item} onPress={() => router.push({ pathname: '/parca/[id]', params: { id: item.id } })} />
+                {/* Tek kalan son kart tüm satırı kaplamasın */}
+                {index === gorunen.length - 1 && gorunen.length % 2 === 1 ? <View style={{ flex: 1 }} /> : null}
+              </>
+            )}
+            ListEmptyComponent={<Text style={st.sonucYok}>{t.gardirop.sonucYok}</Text>}
+          />
+        </>
+      )}
+
+      {!bos ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.gardirop.ekle}
+          onPress={() => router.push('/parca-ekle')}
+          style={({ pressed }) => [st.ekle, { opacity: pressed ? 0.85 : 1 }]}
+        >
+          <Simge ad="arti" renk={renk.zemin} kalinlik={1.6} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  ekran: { flex: 1, backgroundColor: renk.zemin },
+  ust: { paddingHorizontal: 24, gap: 22 },
+  ustSatir: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  logo: { fontFamily: yazi.serifKalin, fontSize: 20, letterSpacing: 6.4, color: renk.vurgu },
+  baslik: { fontFamily: yazi.serif, fontSize: 46, lineHeight: 50, color: renk.metin, letterSpacing: -0.4 },
+  sayac: { fontFamily: yazi.govde, fontSize: 13, color: renk.ikincil },
+  arama: {
+    height: 44,
+    borderBottomWidth: 1,
+    borderBottomColor: renk.cizgiAcik,
+    color: renk.metin,
+    fontFamily: yazi.govde,
+    fontSize: 15,
+  },
+  sekmeCizgi: { borderBottomWidth: 1, borderBottomColor: renk.cizgi, marginTop: 24 },
+  sekmeler: { paddingHorizontal: 24, gap: 22 },
+  sekme: { height: 44, justifyContent: 'center', borderBottomWidth: 1, marginBottom: -1 },
+  sekmeYazi: { fontFamily: yazi.govdeYari, fontSize: 12, letterSpacing: 1.7 },
+  izgara: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 120, gap: 20 },
+  sonucYok: { fontFamily: yazi.govde, fontSize: 14, color: renk.ikincil, textAlign: 'center', marginTop: 40 },
+  ekle: {
+    position: 'absolute',
+    right: 24,
+    bottom: 24,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: renk.vurgu,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: renk.vurgu,
+    shadowOpacity: 0.25,
+    shadowRadius: 15,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  bos: { flex: 1, paddingHorizontal: 32, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 60 },
+  bosBaslik: { fontFamily: yazi.serifItalik, fontSize: 30, color: renk.metin, textAlign: 'center', marginTop: 8 },
+  bosMetin: { fontFamily: yazi.govde, fontSize: 14, lineHeight: 21, color: renk.ikincil, textAlign: 'center' },
+});

@@ -1,0 +1,139 @@
+// Parça detayı: vitrin fotoğrafı, etiketler, bugün giydim, temizlemede, sil.
+import { Image } from 'expo-image';
+import { useLocalSearchParams } from 'expo-router';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Buton, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/components/Ortak';
+import { Simge } from '@/components/Simge';
+import { useDil } from '@/i18n';
+import { geriDon } from '@/lib/gezinti';
+import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
+import { ayniGun, useGardirop } from '@/lib/gardirop';
+import { altKategoriBul, kategoriBul } from '@/lib/kategoriler';
+import { mevsimMetni } from '@/lib/ozet';
+import { renk, urunGolgesi, yazi } from '@/theme';
+
+export default function ParcaDetay() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, dil } = useDil();
+  const { parcalar, guncelle, sil, bugunGiydim } = useGardirop();
+  const { top, bottom } = useSafeAreaInsets();
+  const p = parcalar.find((x) => x.id === id);
+
+  if (!p) {
+    return (
+      <View style={[st.ekran, { paddingTop: top + 60, alignItems: 'center' }]}>
+        <Text style={st.bilgi}>{t.detay.bulunamadi}</Text>
+      </View>
+    );
+  }
+
+  const parca = p;
+  const giyildi = ayniGun(parca.sonGiyilme);
+  const temizlemede = parca.durum === 'temizlemede';
+
+  function silSor() {
+    const yap = () => {
+      sil(parca.id);
+      geriDon();
+    };
+    if (Platform.OS === 'web') {
+      if (window.confirm(t.detay.silSoru)) yap();
+      return;
+    }
+    Alert.alert(t.detay.sil, t.detay.silSoru, [
+      { text: t.detay.vazgec, style: 'cancel' },
+      { text: t.detay.silEvet, style: 'destructive', onPress: yap },
+    ]);
+  }
+
+  const renkler = [parca.renk, parca.ikinciRenk].map((r) => RENKLER.find((x) => x.id === r)).filter((x) => !!x);
+  const satirlar: [string, React.ReactNode][] = [
+    [t.alan.kategori, `${kategoriBul(parca.kategori)?.ad[dil] ?? ''} · ${altKategoriBul(parca.kategori, parca.altKategori)?.ad[dil] ?? ''}`],
+    [
+      t.alan.renk,
+      renkler.length ? (
+        <View style={st.degerSatir}>
+          {renkler.map((r) => (
+            <View key={r.id} style={st.degerSatir}>
+              <View style={[st.renkNokta, { backgroundColor: r.hex }]} />
+              <Text style={st.deger}>{r.ad[dil]}</Text>
+            </View>
+          ))}
+        </View>
+      ) : '—',
+    ],
+    [t.alan.kumas + ' · ' + t.alan.desen, [secenekAdi(KUMASLAR, parca.kumas, dil), secenekAdi(DESENLER, parca.desen, dil)].filter(Boolean).join(' · ') || '—'],
+    [t.alan.mevsim, mevsimMetni(parca.mevsimler, dil, t)],
+    [t.alan.resmiyet, <PuanNoktalari key="r" deger={parca.resmiyet} etiket={t.alan.puan(parca.resmiyet)} />],
+    [t.alan.sicaklik, <PuanNoktalari key="s" deger={parca.sicaklik} etiket={t.alan.puan(parca.sicaklik)} />],
+  ];
+  if (parca.kalip) satirlar.push([t.alan.kalip, secenekAdi(KALIPLAR, parca.kalip, dil)]);
+  if (parca.marka) satirlar.push([t.alan.marka, parca.marka]);
+
+  return (
+    <View style={st.ekran}>
+      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+        <View style={[st.sahne, { height: 400 + top }]}>
+          <Spot merkez="#2E2925" kenar="#161412" cy="52%" />
+          <Image source={{ uri: parca.foto }} style={[st.foto, { marginTop: top + 30 }]} contentFit="contain" />
+          <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.geri, { top: top + 4 }]}>
+            <Simge ad="geri" boyut={18} kalinlik={1.5} />
+          </YuvarlakButon>
+          <YuvarlakButon etiket={t.detay.sil} onPress={silSor} style={[st.geri, { top: top + 4, left: undefined, right: 20 }]}>
+            <Simge ad="cop" boyut={18} kalinlik={1.4} />
+          </YuvarlakButon>
+        </View>
+
+        <View style={st.icerik}>
+          <View style={{ gap: 6 }}>
+            <Etiket renk={renk.vurgu}>{t.detay.giyilme(parca.giyilmeSayisi)}</Etiket>
+            <Text style={st.ad}>{parca.ad}</Text>
+            {temizlemede ? <Etiket>{t.detay.temizlemede}</Etiket> : null}
+          </View>
+
+          <View style={st.liste}>
+            {satirlar.map(([b, d]) => (
+              <View key={b} style={st.satir}>
+                <Etiket>{b}</Etiket>
+                {typeof d === 'string' ? <Text style={st.deger}>{d}</Text> : d}
+              </View>
+            ))}
+          </View>
+
+          <View style={{ gap: 12 }}>
+            <Buton
+              yazi={giyildi ? t.detay.giydimTamam : t.detay.giydim}
+              onPress={() => bugunGiydim(parca.id)}
+              devreDisi={giyildi}
+              simge={<Simge ad="tik" boyut={16} renk={renk.zemin} kalinlik={2} />}
+            />
+            <Buton
+              yazi={temizlemede ? t.detay.temizlemedenAl : t.detay.temizlemede}
+              tur="ikincil"
+              onPress={() => guncelle(parca.id, { durum: temizlemede ? 'dolapta' : 'temizlemede' })}
+              simge={<Simge ad="damla" boyut={16} kalinlik={1.4} />}
+            />
+            <Text style={st.yakinda}>{t.detay.kombinYakinda}</Text>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  ekran: { flex: 1, backgroundColor: renk.zemin },
+  sahne: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  foto: { width: '74%', height: 300, ...urunGolgesi(22, 26, 0.6) },
+  geri: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },
+  ad: { fontFamily: yazi.serif, fontSize: 38, lineHeight: 42, color: renk.metin },
+  liste: { borderTopWidth: 1, borderTopColor: renk.cizgi },
+  satir: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
+  degerSatir: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  deger: { fontFamily: yazi.govde, fontSize: 14, color: renk.metin, flexShrink: 1, textAlign: 'right' },
+  renkNokta: { width: 12, height: 12, borderRadius: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
+  bilgi: { fontFamily: yazi.govde, fontSize: 14, color: renk.ikincil },
+  yakinda: { fontFamily: yazi.govde, fontSize: 12, color: renk.soluk, textAlign: 'center', marginTop: 4 },
+});

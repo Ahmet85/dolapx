@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "DolapX",
+    "slug": "dolapx",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.ahmet85.dolapx"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0F0E0D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "DolapX",
+      "shortName": "DolapX",
+      "lang": "tr",
+      "themeColor": "#0F0E0D",
+      "backgroundColor": "#0F0E0D"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DolapX, parçalarını gardırobuna eklemek için fotoğraflarına erişir.",
+          "cameraPermission": "DolapX, parçalarının fotoğrafını çekmek için kameranı kullanır."
+        }
+      ]
+    ],
+    "scheme": "dolapx",
+    "experiments": {
+      "typedRoutes": true,
+      "baseUrl": "/dolapx"
+    }
+  }
+}

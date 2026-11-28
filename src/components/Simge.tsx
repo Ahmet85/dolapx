@@ -1,0 +1,33 @@
+// İnce çizgili simgeler (taslaktaki SVG'ler).
+import Svg, { Circle, Path } from 'react-native-svg';
+
+export type SimgeAdi =
+  | 'ara' | 'arti' | 'geri' | 'tik' | 'yildiz' | 'aski' | 'stil' | 'kalp' | 'kisi'
+  | 'kamera' | 'galeri' | 'kapat' | 'cop' | 'damla';
+
+export function Simge({ ad, boyut = 22, renk = '#F3EEE6', kalinlik = 1.4 }: {
+  ad: SimgeAdi;
+  boyut?: number;
+  renk?: string;
+  kalinlik?: number;
+}) {
+  const ortak = { stroke: renk, strokeWidth: kalinlik, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <Svg width={boyut} height={boyut} viewBox="0 0 24 24">
+      {ad === 'ara' && (<><Circle cx={11} cy={11} r={7} {...ortak} /><Path d="M20 20l-4-4" {...ortak} /></>)}
+      {ad === 'arti' && <Path d="M12 4v16M4 12h16" {...ortak} />}
+      {ad === 'geri' && <Path d="M15 5l-7 7 7 7" {...ortak} />}
+      {ad === 'tik' && <Path d="M5 12l5 5L20 7" {...ortak} />}
+      {ad === 'kapat' && <Path d="M6 6l12 12M18 6L6 18" {...ortak} />}
+      {ad === 'yildiz' && <Path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" {...ortak} />}
+      {ad === 'aski' && <Path d="M10 6a2 2 0 1 1 2 2c-.6 0-1 .4-1 1v1.5L20.5 17a1 1 0 0 1-.6 1.8H4.1a1 1 0 0 1-.6-1.8L11 10.5" {...ortak} />}
+      {ad === 'stil' && (<><Path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" {...ortak} /><Path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" {...ortak} /></>)}
+      {ad === 'kalp' && <Path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z" {...ortak} />}
+      {ad === 'kisi' && (<><Circle cx={12} cy={8} r={4} {...ortak} /><Path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" {...ortak} /></>)}
+      {ad === 'kamera' && (<><Path d="M4 8h3l2-3h6l2 3h3v11H4z" {...ortak} /><Circle cx={12} cy={13} r={3.5} {...ortak} /></>)}
+      {ad === 'galeri' && (<><Path d="M4 5h16v14H4z" {...ortak} /><Path d="M4 16l5-5 4 4 2-2 5 5" {...ortak} /><Circle cx={15.5} cy={9} r={1.5} {...ortak} /></>)}
+      {ad === 'cop' && <Path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" {...ortak} />}
+      {ad === 'damla' && <Path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" {...ortak} />}
+    </Svg>
+  );
+}

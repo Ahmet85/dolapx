@@ -1,0 +1,323 @@
+// Parça ekle: fotoğraf çek / galeriden seç → (arka plan silme, yapay zekâ etiketleme: sunucu gelince)
+// → kullanıcı etiketleri onaylar/düzeltir → dolaba ekle.
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+
+import { useMemo, useState, type ReactNode } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Buton, Cip, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/components/Ortak';
+import { Simge } from '@/components/Simge';
+import { useDil } from '@/i18n';
+import { geriDon } from '@/lib/gezinti';
+import { DESENLER, KALIPLAR, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiketler';
+import { useGardirop, type Puan } from '@/lib/gardirop';
+import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
+import { mevsimMetni } from '@/lib/ozet';
+import { useProfil } from '@/lib/profil';
+import { renk, urunGolgesi, yazi } from '@/theme';
+
+type Alan = 'kategori' | 'altKategori' | 'renk' | 'ikinciRenk' | 'desen' | 'kumas' | 'mevsim' | 'kalip';
+
+export default function ParcaEkle() {
+  const { t, dil } = useDil();
+  const { ekle } = useGardirop();
+  const { cinsiyet } = useProfil();
+  const { top, bottom } = useSafeAreaInsets();
+
+  const [foto, setFoto] = useState<string | null>(null);
+  const [ad, setAd] = useState('');
+  const [kategori, setKategori] = useState<string>();
+  const [altKategori, setAltKategori] = useState<string>();
+  const [anaRenk, setAnaRenk] = useState<string>();
+  const [ikinciRenk, setIkinciRenk] = useState<string>();
+  const [desen, setDesen] = useState<string>('duz');
+  const [kumas, setKumas] = useState<string>();
+  const [mevsimler, setMevsimler] = useState<string[]>([]);
+  const [resmiyet, setResmiyet] = useState<Puan>(3);
+  const [sicaklik, setSicaklik] = useState<Puan>(3);
+  const [kalip, setKalip] = useState<string>();
+  const [marka, setMarka] = useState('');
+  const [acik, setAcik] = useState<Alan | null>('kategori');
+  const [kaydediliyor, setKaydediliyor] = useState(false);
+
+  const kategoriler = useMemo(() => kategorileriSirala(cinsiyet), [cinsiyet]);
+  const secKategori = kategoriler.find((k) => k.id === kategori);
+
+  async function fotoAl(kaynak: 'kamera' | 'galeri') {
+    const izin =
+      kaynak === 'kamera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!izin.granted) {
+      Alert.alert(t.ekle.izinYok);
+      return;
+    }
+    const secenek: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.85 };
+    const sonuc = kaynak === 'kamera' ? await ImagePicker.launchCameraAsync(secenek) : await ImagePicker.launchImageLibraryAsync(secenek);
+    if (!sonuc.canceled && sonuc.assets[0]) setFoto(sonuc.assets[0].uri);
+  }
+
+  async function kaydet() {
+    if (!foto || !kategori || !altKategori) return;
+    setKaydediliyor(true);
+    try {
+      const otomatikAd = [secenekAdi(RENKLER, anaRenk, dil), altKategoriBul(kategori, altKategori)?.ad[dil]].filter(Boolean).join(' ');
+      await ekle({
+        foto,
+        ad: ad.trim() || otomatikAd,
+        kategori,
+        altKategori,
+        renk: anaRenk,
+        ikinciRenk,
+        desen,
+        kumas,
+        mevsimler,
+        resmiyet,
+        sicaklik,
+        kalip,
+        marka: marka.trim() || undefined,
+      });
+      geriDon();
+    } catch (e) {
+      setKaydediliyor(false);
+      Alert.alert(String(e));
+    }
+  }
+
+  const ac = (a: Alan) => setAcik(acik === a ? null : a);
+
+  // ——— 1. adım: fotoğraf yok ———
+  if (!foto) {
+    return (
+      <View style={st.ekran}>
+        <View style={[st.sahne, { height: 380 + top }]}>
+          <Spot merkez="#2E2925" kenar="#161412" cy="55%" />
+          <View style={{ marginTop: top + 30, opacity: 0.9 }}>
+            <Simge ad="aski" boyut={96} renk={renk.vurgu} kalinlik={0.8} />
+          </View>
+          <GeriButon ust={top} />
+        </View>
+        <View style={[st.alt, { paddingBottom: bottom + 24 }]}>
+          <Text style={st.baslik}>{t.ekle.baslik}</Text>
+          <Text style={st.aciklama}>{t.ekle.altBaslik}</Text>
+          <View style={{ marginTop: 'auto', gap: 12 }}>
+            <Buton yazi={t.ekle.kamera} onPress={() => fotoAl('kamera')} simge={<Simge ad="kamera" boyut={18} renk={renk.zemin} kalinlik={1.6} />} />
+            <Buton yazi={t.ekle.galeri} tur="ikincil" onPress={() => fotoAl('galeri')} simge={<Simge ad="galeri" boyut={18} kalinlik={1.4} />} />
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // ——— 2. adım: etiketleri onayla / düzelt ———
+  const renkSatiri = (id?: string) => {
+    const r = RENKLER.find((x) => x.id === id);
+    return r ? (
+      <View style={st.degerSatir}>
+        <View style={[st.renkNokta, { backgroundColor: r.hex }]} />
+        <Text style={st.deger}>{r.ad[dil]}</Text>
+      </View>
+    ) : null;
+  };
+
+  return (
+    <KeyboardAvoidingView style={st.ekran} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
+        <View style={[st.sahne, { height: 380 + top }]}>
+          <Spot merkez="#2E2925" kenar="#161412" cy="52%" />
+          <Image source={{ uri: foto }} style={[st.foto, { marginTop: top + 30 }]} contentFit="contain" transition={250} />
+          <GeriButon ust={top} />
+          <View style={[st.rozet, { top: top + 14 }]}>
+            <Etiket renk={renk.ikincil} boyut={9}>{t.ekle.arkaPlanSonra}</Etiket>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => setFoto(null)} style={st.fotoDegistir} hitSlop={8}>
+            <Etiket renk={renk.vurgu} boyut={10}>{t.ekle.fotoDegistir}</Etiket>
+          </Pressable>
+        </View>
+
+        <View style={st.form}>
+          <View style={{ gap: 6 }}>
+            <View style={st.degerSatir}>
+              <Simge ad="yildiz" boyut={13} renk={renk.vurgu} kalinlik={1.6} />
+              <Etiket renk={renk.vurgu}>{t.ekle.yzSonra}</Etiket>
+            </View>
+            <TextInput
+              value={ad}
+              onChangeText={setAd}
+              placeholder={t.ekle.adYer}
+              placeholderTextColor={renk.bosNokta}
+              style={st.adGirdi}
+              multiline
+              accessibilityLabel={t.ekle.adYer}
+            />
+            <Text style={st.not}>{t.ekle.yzNot}</Text>
+          </View>
+
+          <View style={st.liste}>
+            <Satir baslik={t.alan.kategori} acik={acik === 'kategori'} onPress={() => ac('kategori')} deger={secKategori && <Text style={st.deger}>{secKategori.ad[dil]}</Text>}>
+              {kategoriler.map((k) => (
+                <Cip
+                  key={k.id}
+                  yazi={k.ad[dil]}
+                  secili={k.id === kategori}
+                  onPress={() => {
+                    if (k.id !== kategori) setAltKategori(undefined);
+                    setKategori(k.id);
+                    setAcik('altKategori');
+                  }}
+                />
+              ))}
+            </Satir>
+
+            {secKategori ? (
+              <Satir
+                baslik={t.alan.altKategori}
+                acik={acik === 'altKategori'}
+                onPress={() => ac('altKategori')}
+                deger={altKategori && <Text style={st.deger}>{altKategoriBul(secKategori.id, altKategori)?.ad[dil]}</Text>}
+              >
+                {secKategori.alt.map((a) => (
+                  <Cip key={a.id} yazi={a.ad[dil]} secili={a.id === altKategori} onPress={() => { setAltKategori(a.id); setAcik('renk'); }} />
+                ))}
+              </Satir>
+            ) : null}
+
+            <Satir baslik={t.alan.renk} acik={acik === 'renk'} onPress={() => ac('renk')} deger={renkSatiri(anaRenk)}>
+              {RENKLER.map((r) => (
+                <Cip key={r.id} yazi={r.ad[dil]} renkNoktasi={r.hex} secili={r.id === anaRenk} onPress={() => { setAnaRenk(r.id); setAcik(null); }} />
+              ))}
+            </Satir>
+
+            <Satir baslik={t.alan.ikinciRenk} acik={acik === 'ikinciRenk'} onPress={() => ac('ikinciRenk')} deger={renkSatiri(ikinciRenk)}>
+              <Cip yazi={t.alan.yok} secili={!ikinciRenk} onPress={() => { setIkinciRenk(undefined); setAcik(null); }} />
+              {RENKLER.filter((r) => r.id !== anaRenk).map((r) => (
+                <Cip key={r.id} yazi={r.ad[dil]} renkNoktasi={r.hex} secili={r.id === ikinciRenk} onPress={() => { setIkinciRenk(r.id); setAcik(null); }} />
+              ))}
+            </Satir>
+
+            <Satir
+              baslik={t.alan.kumas + ' · ' + t.alan.desen}
+              acik={acik === 'kumas'}
+              onPress={() => ac('kumas')}
+              deger={<Text style={st.deger}>{[secenekAdi(KUMASLAR, kumas, dil), secenekAdi(DESENLER, desen, dil)].filter(Boolean).join(' · ')}</Text>}
+            >
+              {KUMASLAR.map((k) => (
+                <Cip key={k.id} yazi={k.ad[dil]} secili={k.id === kumas} onPress={() => setKumas(k.id)} />
+              ))}
+              <View style={st.ayirac} />
+              {DESENLER.map((d) => (
+                <Cip key={d.id} yazi={d.ad[dil]} secili={d.id === desen} onPress={() => setDesen(d.id)} />
+              ))}
+            </Satir>
+
+            <Satir baslik={t.alan.mevsim} acik={acik === 'mevsim'} onPress={() => ac('mevsim')} deger={<Text style={st.deger}>{mevsimMetni(mevsimler, dil, t)}</Text>}>
+              {MEVSIMLER.map((m) => (
+                <Cip
+                  key={m.id}
+                  yazi={m.ad[dil]}
+                  secili={mevsimler.includes(m.id)}
+                  onPress={() => setMevsimler((o) => (o.includes(m.id) ? o.filter((x) => x !== m.id) : [...o, m.id]))}
+                />
+              ))}
+            </Satir>
+
+            <View style={st.satir}>
+              <Etiket>{t.alan.resmiyet}</Etiket>
+              <View style={st.degerSatir}>
+                <Text style={st.puanAd}>{t.alan.resmiyetAd[resmiyet - 1]}</Text>
+                <PuanNoktalari deger={resmiyet} onChange={setResmiyet} etiket={`${t.alan.resmiyet}: ${t.alan.puan(resmiyet)}`} />
+              </View>
+            </View>
+
+            <View style={st.satir}>
+              <Etiket>{t.alan.sicaklik}</Etiket>
+              <View style={st.degerSatir}>
+                <Text style={st.puanAd}>{t.alan.sicaklikAd[sicaklik - 1]}</Text>
+                <PuanNoktalari deger={sicaklik} onChange={setSicaklik} etiket={`${t.alan.sicaklik}: ${t.alan.puan(sicaklik)}`} />
+              </View>
+            </View>
+
+            <Satir baslik={t.alan.kalip} acik={acik === 'kalip'} onPress={() => ac('kalip')} deger={kalip && <Text style={st.deger}>{secenekAdi(KALIPLAR, kalip, dil)}</Text>}>
+              {KALIPLAR.map((k) => (
+                <Cip key={k.id} yazi={k.ad[dil]} secili={k.id === kalip} onPress={() => { setKalip(k.id); setAcik(null); }} />
+              ))}
+            </Satir>
+
+            <View style={st.satir}>
+              <Etiket>{t.alan.marka}</Etiket>
+              <TextInput
+                value={marka}
+                onChangeText={setMarka}
+                placeholder="—"
+                placeholderTextColor={renk.bosNokta}
+                style={[st.deger, st.markaGirdi]}
+                accessibilityLabel={t.alan.marka}
+              />
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+
+      <View style={[st.butonlar, { paddingBottom: bottom + 16 }]}>
+        <Buton yazi={t.ekle.vazgec} tur="ikincil" onPress={() => geriDon()} style={{ flex: 1 }} />
+        <Buton yazi={t.ekle.kaydet} onPress={kaydet} devreDisi={!kategori || !altKategori || kaydediliyor} style={{ flex: 1.5 }} />
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+function GeriButon({ ust }: { ust: number }) {
+  const { dil } = useDil();
+  return (
+    <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.geri, { top: ust + 4 }]}>
+      <Simge ad="geri" boyut={18} kalinlik={1.5} />
+    </YuvarlakButon>
+  );
+}
+
+// Taslaktaki ince çizgili tanım satırı; dokununca seçenekler açılır.
+function Satir({ baslik, deger, acik, onPress, children }: { baslik: string; deger?: ReactNode; acik: boolean; onPress: () => void; children: ReactNode }) {
+  const { t } = useDil();
+  return (
+    <View style={st.satirKap}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: acik }} accessibilityLabel={baslik} onPress={onPress} style={st.satir}>
+        <Etiket renk={acik ? renk.vurgu : undefined}>{baslik}</Etiket>
+        {deger || <Text style={[st.deger, { color: renk.vurgu }]}>{t.alan.secilmedi}</Text>}
+      </Pressable>
+      {acik ? <View style={st.cipler}>{children}</View> : null}
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  ekran: { flex: 1, backgroundColor: renk.zemin },
+  sahne: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  foto: { width: '72%', height: 280, ...urunGolgesi(22, 26, 0.6) },
+  geri: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  rozet: { position: 'absolute', right: 20, height: 44, justifyContent: 'center' },
+  fotoDegistir: { position: 'absolute', right: 20, bottom: 16, paddingVertical: 8 },
+  alt: { flex: 1, padding: 24, gap: 10 },
+  baslik: { fontFamily: yazi.serif, fontSize: 38, lineHeight: 42, color: renk.metin },
+  aciklama: { fontFamily: yazi.govde, fontSize: 14, lineHeight: 21, color: renk.ikincil },
+  form: { paddingHorizontal: 24, paddingTop: 24, gap: 18 },
+  adGirdi: { fontFamily: yazi.serif, fontSize: 34, lineHeight: 38, color: renk.metin, padding: 0, minHeight: 40 },
+  not: { fontFamily: yazi.govde, fontSize: 12, lineHeight: 18, color: renk.soluk },
+  liste: { borderTopWidth: 1, borderTopColor: renk.cizgi },
+  satirKap: { borderBottomWidth: 1, borderBottomColor: renk.cizgi },
+  satir: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  degerSatir: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  deger: { fontFamily: yazi.govde, fontSize: 14, color: renk.metin, flexShrink: 1, textAlign: 'right' },
+  puanAd: { fontFamily: yazi.govde, fontSize: 13, color: renk.ikincil },
+  renkNokta: { width: 12, height: 12, borderRadius: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
+  cipler: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 14 },
+  ayirac: { width: '100%', height: 1, backgroundColor: renk.cizgi, marginVertical: 4 },
+  markaGirdi: { minWidth: 120, paddingVertical: 10 },
+  butonlar: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: renk.cizgi,
+    backgroundColor: renk.zemin,
+  },
+});

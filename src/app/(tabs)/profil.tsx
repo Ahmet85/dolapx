@@ -1,0 +1,53 @@
+// Profil: dil ve gardırop (cinsiyet) seçimi. Apple ile giriş ve tarz/şehir Supabase ile gelecek.
+import Constants from 'expo-constants';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Cip, Etiket } from '@/components/Ortak';
+import { APP_NAME } from '@/config';
+import { useDil } from '@/i18n';
+import { useProfil } from '@/lib/profil';
+import { renk, yazi } from '@/theme';
+
+export default function Profil() {
+  const { t, dil, dilDegistir } = useDil();
+  const { cinsiyet, cinsiyetSec } = useProfil();
+  const ust = useSafeAreaInsets().top;
+
+  return (
+    <ScrollView style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]}>
+      <Text style={st.logo}>{APP_NAME.toUpperCase()}</Text>
+      <Text style={st.baslik}>{t.profil.baslik}</Text>
+
+      <View style={st.bolum}>
+        <Etiket>{t.profil.dil}</Etiket>
+        <View style={st.cipler}>
+          <Cip yazi="Türkçe" secili={dil === 'tr'} onPress={() => dilDegistir('tr')} />
+          <Cip yazi="English" secili={dil === 'en'} onPress={() => dilDegistir('en')} />
+        </View>
+      </View>
+
+      <View style={st.bolum}>
+        <Etiket>{t.profil.cinsiyet}</Etiket>
+        <View style={st.cipler}>
+          <Cip yazi={t.profil.kadin} secili={cinsiyet === 'kadin'} onPress={() => cinsiyetSec('kadin')} />
+          <Cip yazi={t.profil.erkek} secili={cinsiyet === 'erkek'} onPress={() => cinsiyetSec('erkek')} />
+          <Cip yazi={t.profil.belirtme} secili={cinsiyet === null} onPress={() => cinsiyetSec(null)} />
+        </View>
+        <Text style={st.not}>{t.profil.cinsiyetNot}</Text>
+      </View>
+
+      <Text style={st.surum}>{t.profil.surum} {Constants.expoConfig?.version ?? '1.0.0'}</Text>
+    </ScrollView>
+  );
+}
+
+const st = StyleSheet.create({
+  ekran: { flex: 1, backgroundColor: renk.zemin },
+  icerik: { paddingHorizontal: 24, paddingBottom: 40, gap: 22 },
+  logo: { fontFamily: yazi.serifKalin, fontSize: 20, letterSpacing: 6.4, color: renk.vurgu, minHeight: 44, textAlignVertical: 'center', lineHeight: 44 },
+  baslik: { fontFamily: yazi.serif, fontSize: 46, lineHeight: 50, color: renk.metin },
+  bolum: { gap: 12, paddingTop: 18, borderTopWidth: 1, borderTopColor: renk.cizgi },
+  cipler: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  not: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
+  surum: { fontFamily: yazi.govde, fontSize: 12, color: renk.soluk, marginTop: 20 },
+});
