@@ -57,63 +57,118 @@ function tuval(g: number, y: number) {
   return { t, ctx: t.getContext('2d', { willReadFrequently: true })! };
 }
 
+/** Tek kanalda yarıçapı r olan kutu bulanıklığı (yatay + dikey, kayan toplam). */
+function kutuBulanikla(kaynak: Float32Array, G: number, Y: number, r: number): Float32Array {
+  const ara = new Float32Array(G * Y);
+  const sonuc = new Float32Array(G * Y);
+  for (let y = 0; y < Y; y++) {
+    const s = y * G;
+    let top = 0;
+    let say = 0;
+    for (let x = 0; x <= Math.min(r, G - 1); x++) {
+      top += kaynak[s + x];
+      say++;
+    }
+    for (let x = 0; x < G; x++) {
+      ara[s + x] = top / say;
+      const cik = x - r;
+      const gir = x + r + 1;
+      if (cik >= 0) {
+        top -= kaynak[s + cik];
+        say--;
+      }
+      if (gir < G) {
+        top += kaynak[s + gir];
+        say++;
+      }
+    }
+  }
+  for (let x = 0; x < G; x++) {
+    let top = 0;
+    let say = 0;
+    for (let y = 0; y <= Math.min(r, Y - 1); y++) {
+      top += ara[y * G + x];
+      say++;
+    }
+    for (let y = 0; y < Y; y++) {
+      sonuc[y * G + x] = top / say;
+      const cik = y - r;
+      const gir = y + r + 1;
+      if (cik >= 0) {
+        top -= ara[cik * G + x];
+        say--;
+      }
+      if (gir < Y) {
+        top += ara[gir * G + x];
+        say++;
+      }
+    }
+  }
+  return sonuc;
+}
+
+const AGIRLIK = [0.3, 0.59, 0.11]; // göze göre renk ağırlıkları (R, G, B)
+
 /**
- * Modelin kıyafet sandığı ama zeminle aynı renkte olan, zeminden kesintisiz ulaşılan pikselleri
- * maskeden çıkarır (alfa = 0). Kıyafetle zemin arasında yeterli renk farkı yoksa hiçbir şeye dokunmaz.
+ * Model iç boşlukları kıyafet sanar (pantolon bacak arası, askı deliği). Burada her pikselin renginin
+ * zemine mi kıyafete mi daha yakın olduğuna bakılır; zemine yakın olup zeminden kesintisiz ulaşılan
+ * yerler maskeden çıkarılır. Parlak saten, kırışık örtü gibi düz olmayan zeminlerde de çalışsın diye
+ * renkler önce bulanıklaştırılır. Kıyafetle zemin arasında yeterli fark yoksa hiçbir şeye dokunmaz.
  */
 function zeminRenginiTemizle(rgb: Uint8ClampedArray, maske: Uint8ClampedArray, G: number, Y: number) {
   const n = G * Y;
-  // Zeminin ve kıyafetin ortalama rengi
-  let zr = 0, zg = 0, zb = 0, zs = 0;
-  let kr = 0, kg = 0, kb = 0, ks = 0;
-  for (let i = 0; i < n; i++) {
-    const a = maske[i * 4 + 3];
-    if (a < 25) {
-      zr += rgb[i * 4]; zg += rgb[i * 4 + 1]; zb += rgb[i * 4 + 2]; zs++;
-    } else if (a > 230) {
-      kr += rgb[i * 4]; kg += rgb[i * 4 + 1]; kb += rgb[i * 4 + 2]; ks++;
-    }
-  }
-  if (zs < n * 0.02 || ks < n * 0.02) return;
-  zr /= zs; zg /= zs; zb /= zs;
-  kr /= ks; kg /= ks; kb /= ks;
-  const uzaklik = (r: number, g: number, b: number) =>
-    Math.sqrt(0.3 * (r - zr) ** 2 + 0.59 * (g - zg) ** 2 + 0.11 * (b - zb) ** 2);
+  const r = Math.max(2, Math.round(Math.min(G, Y) / 150));
+  const kanal = [0, 1, 2].map((k) => {
+    const a = new Float32Array(n);
+    for (let i = 0; i < n; i++) a[i] = rgb[i * 4 + k];
+    return kutuBulanikla(a, G, Y, r);
+  });
 
-  // Her pikselin zemin rengine uzaklığı, kumaş/örtü dokusu gürültüsünü azaltmak için 3×3 ortalamalı
-  const ham = new Float32Array(n);
-  for (let i = 0; i < n; i++) ham[i] = uzaklik(rgb[i * 4], rgb[i * 4 + 1], rgb[i * 4 + 2]);
-  const yatay = new Float32Array(n);
-  for (let y = 0; y < Y; y++) {
-    for (let x = 0; x < G; x++) {
-      const i = y * G + x;
-      yatay[i] = (ham[x > 0 ? i - 1 : i] + ham[i] + ham[x < G - 1 ? i + 1 : i]) / 3;
+  const ortalama = (sec: (i: number) => boolean) => {
+    const t = [0, 0, 0];
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      if (!sec(i)) continue;
+      t[0] += kanal[0][i];
+      t[1] += kanal[1][i];
+      t[2] += kanal[2][i];
+      s++;
     }
-  }
-  const mesafe = new Float32Array(n);
-  for (let y = 0; y < Y; y++) {
-    for (let x = 0; x < G; x++) {
-      const i = y * G + x;
-      mesafe[i] = (yatay[y > 0 ? i - G : i] + yatay[i] + yatay[y < Y - 1 ? i + G : i]) / 3;
-    }
-  }
+    return { renk: t.map((v) => v / Math.max(1, s)), sayi: s };
+  };
+  const zemin = ortalama((i) => maske[i * 4 + 3] < 25);
+  let kiyafet = ortalama((i) => maske[i * 4 + 3] > 230);
+  if (zemin.sayi < n * 0.02 || kiyafet.sayi < n * 0.02) return;
 
-  // Eşik: zemin piksellerinin %90'ı bu uzaklığın altında kalıyor (biraz paylı)
-  const kutu = new Uint32Array(256);
-  for (let i = 0; i < n; i++) if (maske[i * 4 + 3] < 25) kutu[Math.min(255, Math.round(mesafe[i]))]++;
-  let birikim = 0;
-  let p90 = 255;
-  for (let d = 0; d < 256; d++) {
-    birikim += kutu[d];
-    if (birikim >= zs * 0.9) {
-      p90 = d;
-      break;
+  const z = zemin.renk;
+  let eksen = [0, 0, 0];
+  let boy2 = 0;
+  const eksenKur = () => {
+    eksen = [0, 1, 2].map((k) => kiyafet.renk[k] - z[k]);
+    boy2 = eksen.reduce((t, v, k) => t + AGIRLIK[k] * v * v, 0);
+  };
+  // t = 0: zemin rengi, t = 1: kıyafet rengi. dik: bu eksenin dışında kalan renk farkı.
+  const konum = (i: number) => {
+    let t = 0;
+    let fark2 = 0;
+    for (let k = 0; k < 3; k++) {
+      const d = kanal[k][i] - z[k];
+      t += AGIRLIK[k] * d * eksen[k];
+      fark2 += AGIRLIK[k] * d * d;
     }
-  }
-  const esik = Math.min(90, Math.max(28, p90 * 1.6));
-  if (uzaklik(kr, kg, kb) < esik * 1.8) return; // kıyafet zemine çok benziyor: dokunma
+    t /= boy2;
+    return { t, dik: Math.sqrt(Math.max(0, fark2 - t * t * boy2)) };
+  };
+  eksenKur();
+  if (boy2 < 35 * 35) return;
+  // Kıyafet ortalamasına modelin yanlışlıkla aldığı zemin parçaları karışmasın
+  kiyafet = ortalama((i) => maske[i * 4 + 3] > 230 && konum(i).t > 0.35);
+  if (kiyafet.sayi < n * 0.02) return;
+  eksenKur();
+  const karsitlik = Math.sqrt(boy2);
+  if (karsitlik < 35) return; // kıyafet zemine çok benziyor: dokunma
 
-  // Zeminden başlayıp zemin rengindeki komşulara yayıl
+  // Zeminden başlayıp zemine benzeyen komşulara yayıl
   const durum = new Uint8Array(n); // 1 = zemin, 2 = silinecek
   const kuyruk = new Int32Array(n);
   let bas = 0;
@@ -131,7 +186,9 @@ function zeminRenginiTemizle(rgb: Uint8ClampedArray, maske: Uint8ClampedArray, G
     const x = i % G;
     const komsular = [x > 0 ? i - 1 : -1, x < G - 1 ? i + 1 : -1, i >= G ? i - G : -1, i + G < n ? i + G : -1];
     for (const k of komsular) {
-      if (k < 0 || durum[k] || mesafe[k] >= esik) continue;
+      if (k < 0 || durum[k]) continue;
+      const { t, dik } = konum(k);
+      if (t >= 0.45 || dik >= karsitlik * 0.6) continue;
       durum[k] = 2;
       silinen++;
       kuyruk[son++] = k;
