@@ -12,6 +12,7 @@ export interface Parca {
   id: string;
   foto: string; // fotoğrafın ref'i (gösterim için fotoAdresi kullan)
   fotoOrijinal?: string; // foto arka planı silinmiş haliyse orijinali burada durur
+  fotoUtusuz?: string; // kırışıklık azaltıldıysa öncesi (geri almak için)
   ad: string;
   kategori: string;
   altKategori: string;
@@ -51,6 +52,8 @@ interface GardiropBaglami {
   bugunGiydim: (id: string) => void;
   arkaPlaniUygula: (id: string, kesikUri: string) => Promise<void>;
   orijinaleDon: (id: string) => void;
+  utuUygula: (id: string, uri: string) => Promise<void>;
+  utuGeriAl: (id: string) => void;
 }
 
 const Baglam = createContext<GardiropBaglami | null>(null);
@@ -71,7 +74,7 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
         );
         await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
       }
-      await fotolariYukle(liste.flatMap((p) => [p.foto, p.fotoOrijinal ?? ''].filter(Boolean)));
+      await fotolariYukle(liste.flatMap((p) => [p.foto, p.fotoOrijinal ?? '', p.fotoUtusuz ?? ''].filter(Boolean)));
       setParcalar(liste);
     })()
       .catch(() => {})
@@ -116,6 +119,7 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
           if (p) {
             fotoyuSil(p.foto);
             fotoyuSil(p.fotoOrijinal);
+            fotoyuSil(p.fotoUtusuz);
           }
           return eski.filter((x) => x.id !== id);
         }),
@@ -141,7 +145,23 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
           eski.map((x) => {
             if (x.id !== id || !x.fotoOrijinal) return x;
             fotoyuSil(x.foto);
-            return { ...x, foto: x.fotoOrijinal, fotoOrijinal: undefined };
+            if (x.fotoUtusuz !== x.fotoOrijinal) fotoyuSil(x.fotoUtusuz);
+            return { ...x, foto: x.fotoOrijinal, fotoOrijinal: undefined, fotoUtusuz: undefined };
+          }),
+        ),
+      // Kırışıklık azaltma her zaman ütüsüz fotoğraftan yapılır; ütülü hali ayrı anahtarda durur
+      utuUygula: async (id, uri) => {
+        const utulu = await fotoyuSakla(uri, `${id}-utu`, 'kesik');
+        kaydet((eski) =>
+          eski.map((x) => (x.id === id ? { ...x, foto: utulu, fotoUtusuz: x.fotoUtusuz ?? x.foto } : x)),
+        );
+      },
+      utuGeriAl: (id) =>
+        kaydet((eski) =>
+          eski.map((x) => {
+            if (x.id !== id || !x.fotoUtusuz) return x;
+            fotoyuSil(x.foto);
+            return { ...x, foto: x.fotoUtusuz, fotoUtusuz: undefined };
           }),
         ),
     }),

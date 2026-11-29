@@ -8,6 +8,7 @@ import { Buton, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/components/
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { arkaPlanDestekleniyor, arkaPlaniKaldir } from '@/lib/arkaPlan';
+import { utuDestekleniyor } from '@/lib/utu';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { geriDon } from '@/lib/gezinti';
 import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
@@ -141,9 +142,17 @@ export default function ParcaDetay() {
               onPress={() => guncelle(parca.id, { durum: temizlemede ? 'dolapta' : 'temizlemede' })}
               simge={<Simge ad="damla" boyut={16} kalinlik={1.4} />}
             />
+            {utuDestekleniyor ? (
+              <Buton
+                yazi={parca.fotoUtusuz ? t.utu.duzenle : t.utu.ac}
+                tur="ikincil"
+                onPress={() => router.push({ pathname: '/utu/[id]', params: { id: parca.id } })}
+                simge={<Simge ad="utu" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
+              />
+            ) : null}
             {parca.fotoOrijinal ? (
               <Buton yazi={t.detay.orijinaleDon} tur="ikincil" onPress={() => orijinaleDon(parca.id)} simge={<Simge ad="galeri" boyut={16} kalinlik={1.4} />} />
-            ) : arkaPlanDestekleniyor ? (
+            ) : arkaPlanDestekleniyor && !parca.fotoUtusuz ? (
               <Buton
                 yazi={isleniyor ? t.detay.arkaPlanKaldiriliyor : t.detay.arkaPlanKaldir}
                 tur="ikincil"
