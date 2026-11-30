@@ -38,6 +38,7 @@ export default function KokDuzen() {
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: renk.zemin } }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="parca-ekle" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="toplu-ekle" options={{ presentation: 'modal' }} />
               <Stack.Screen name="parca/[id]" />
               <Stack.Screen name="kombin-kur" options={{ presentation: 'modal' }} />
               <Stack.Screen name="kombin/[id]" />

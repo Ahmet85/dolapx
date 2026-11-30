@@ -177,3 +177,13 @@ export function kategoriBul(id: string): Kategori | undefined {
 export function altKategoriBul(kategoriId: string, altId: string): AltKategori | undefined {
   return kategoriBul(kategoriId)?.alt.find((x) => x.id === altId);
 }
+
+/** Tahminde önerilebilir mi: diğer cinsiyete özel türler ve tesettür kapalıyken tesettür kategorisi elenir. */
+export function profileUygun(kategoriId: string, altId: string, cinsiyet: Cinsiyet | null, tesettur: boolean): boolean {
+  const kat = kategoriBul(kategoriId);
+  const alt = kat?.alt.find((x) => x.id === altId);
+  if (!kat || !alt) return false;
+  if (kat.tesettur && !tesettur) return false;
+  if (cinsiyet && ((kat.cinsiyet && kat.cinsiyet !== cinsiyet) || (alt.cinsiyet && alt.cinsiyet !== cinsiyet))) return false;
+  return true;
+}

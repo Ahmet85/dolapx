@@ -33,7 +33,8 @@ function resimYukle(uri: string): Promise<HTMLImageElement> {
   });
 }
 
-export async function renkTahmin(uri: string): Promise<{ ana?: string; ikinci?: string } | null> {
+/** Görünen (saydam olmayan) piksellerin palet renklerine dağılımı (0–1). Neredeyse boşsa null. */
+export async function renkPaylari(uri: string): Promise<Record<string, number> | null> {
   const img = await resimYukle(uri);
   const K = 64;
   const c = document.createElement('canvas');
@@ -52,8 +53,14 @@ export async function renkTahmin(uri: string): Promise<{ ana?: string; ikinci?: 
     toplam++;
   }
   if (toplam < 50) return null; // neredeyse boş: güvenilmez
-  const sirali = [...sayac.entries()].sort((a, b) => b[1] - a[1]);
+  return Object.fromEntries([...sayac.entries()].map(([id, n]) => [id, n / toplam]));
+}
+
+export async function renkTahmin(uri: string): Promise<{ ana?: string; ikinci?: string } | null> {
+  const paylar = await renkPaylari(uri);
+  if (!paylar) return null;
+  const sirali = Object.entries(paylar).sort((a, b) => b[1] - a[1]);
   const ana = sirali[0][0];
-  const ikinci = sirali[1] && sirali[1][1] / toplam >= 0.25 ? sirali[1][0] : undefined;
+  const ikinci = sirali[1] && sirali[1][1] >= 0.25 ? sirali[1][0] : undefined;
   return { ana, ikinci };
 }

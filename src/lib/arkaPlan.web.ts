@@ -2,14 +2,8 @@
 // Fotoğraf hiçbir sunucuya gönderilmez. İlk kullanımda ≈15 MB indirilir, sonra tarayıcı önbellekten kullanır.
 // Telefon uygulamasında ileride sunucu tarafında yapılacak (bkz. arkaPlan.ts).
 
-declare global {
-  interface Window {
-    ort?: any;
-  }
-}
+import { ortYukle, TABAN } from './onnx.web';
 
-// Yayında public/ dosyaları /dolapx/ altında; geliştirme sunucusu ise onları kökten verir.
-const TABAN = __DEV__ ? '/' : `${process.env.EXPO_BASE_URL ?? ''}/`;
 const GIRIS = 320; // modelin giriş boyutu
 const CALISMA = 1000; // kesik fotoğrafın uzun kenarı
 const ORTALAMA = [0.485, 0.456, 0.406];
@@ -19,23 +13,10 @@ export const arkaPlanDestekleniyor = true;
 
 let oturumSozu: Promise<any> | null = null;
 
-function betikYukle(src: string): Promise<void> {
-  return new Promise((coz, red) => {
-    const b = document.createElement('script');
-    b.src = src;
-    b.onload = () => coz();
-    b.onerror = () => red(new Error('ONNX Runtime yüklenemedi'));
-    document.head.appendChild(b);
-  });
-}
-
 function oturum(): Promise<any> {
   if (!oturumSozu) {
     oturumSozu = (async () => {
-      if (!window.ort) await betikYukle(`${TABAN}ort/ort.wasm.min.js`);
-      const ort = window.ort;
-      ort.env.wasm.wasmPaths = `${TABAN}ort/`;
-      ort.env.wasm.numThreads = 1; // GitHub Pages çoklu iş parçacığı başlıklarını vermiyor
+      const ort = await ortYukle();
       return await ort.InferenceSession.create(`${TABAN}model/u2netp.onnx`, { executionProviders: ['wasm'] });
     })();
     oturumSozu.catch(() => {

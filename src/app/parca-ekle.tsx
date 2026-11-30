@@ -16,10 +16,11 @@ import { arkaPlanDestekleniyor, arkaPlanHazirla, arkaPlaniKaldir } from '@/lib/a
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { DESENLER, KALIPLAR, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop, type Puan } from '@/lib/gardirop';
-import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
+import { altKategoriBul, kategorileriSirala, profileUygun } from '@/lib/kategoriler';
 import { fiyatOku, mevsimMetni } from '@/lib/ozet';
 import { useProfil } from '@/lib/profil';
-import { renkTahmin } from '@/lib/renkBul';
+import { etiketlemeDestekleniyor, etiketlemeHazirla, etiketTahmin } from '@/lib/etiketle';
+import { renkPaylari, renkTahmin } from '@/lib/renkBul';
 import { VARSAYILANLAR } from '@/lib/varsayilanlar';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
@@ -70,6 +71,10 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
   const dokunulan = useRef(new Set<string>());
   const dokun = (alan: string) => dokunulan.current.add(alan);
   const [renkTahmini, setRenkTahmini] = useState(false);
+  const [tahmin, setTahmin] = useState<'yok' | 'calisiyor' | 'hazir' | 'olmadi'>('yok');
+  useEffect(() => {
+    if (etiketlemeDestekleniyor && !mevcut) etiketlemeHazirla().catch(() => {});
+  }, [mevcut]);
 
   function turSec(altId: string) {
     setAltKategori(altId);
@@ -89,6 +94,7 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
     setFoto(uri);
     setKesik(null);
     setKesikKullan(true);
+    setTahmin('yok');
     if (!uri || !arkaPlanDestekleniyor) {
       setKesikDurum('yok');
       return;
@@ -99,19 +105,50 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
         if (no !== islemNo.current) return;
         setKesik(sonuc);
         setKesikDurum(sonuc ? 'hazir' : 'olmadi');
-        // Arka planı silinmiş fotoğraftan renk tahmini (yalnız kullanıcı renk seçmediyse)
-        if (sonuc && !mevcut)
-          renkTahmin(sonuc)
-            .then((r) => {
-              if (!r?.ana || no !== islemNo.current || dokunulan.current.has('renk')) return;
-              setAnaRenk(r.ana);
-              setIkinciRenk(r.ikinci);
-              setRenkTahmini(true);
-              setAcik((a) => (a === 'renk' ? null : a));
-            })
-            .catch(() => {});
+        if (!mevcut) tahminEt(uri, sonuc, no);
       })
-      .catch(() => no === islemNo.current && setKesikDurum('olmadi'));
+      .catch(() => {
+        if (no !== islemNo.current) return;
+        setKesikDurum('olmadi');
+        if (!mevcut) tahminEt(uri, null, no);
+      });
+  }
+  /** Fotoğraftan tür, renk ve desen tahmini; kullanıcının elle seçtiği alanlara dokunmaz. */
+  function tahminEt(orijinal: string, kesikUri: string | null, no: number) {
+    if (!etiketlemeDestekleniyor) {
+      // Tanıma modeli yoksa (telefon uygulaması) yalnız piksellerden renk
+      if (kesikUri)
+        renkTahmin(kesikUri)
+          .then((r) => {
+            if (!r?.ana || no !== islemNo.current || dokunulan.current.has('renk')) return;
+            setAnaRenk(r.ana);
+            setIkinciRenk(r.ikinci);
+            setRenkTahmini(true);
+            setAcik((a) => (a === 'renk' ? null : a));
+          })
+          .catch(() => {});
+      return;
+    }
+    setTahmin('calisiyor');
+    (async () => {
+      const paylar = kesikUri ? await renkPaylari(kesikUri).catch(() => null) : null;
+      const e = await etiketTahmin({ kesik: kesikUri ?? undefined, orijinal, paylar }, (k, a) => profileUygun(k, a, cinsiyet, tesettur));
+      if (no !== islemNo.current) return;
+      const d = dokunulan.current;
+      const ilk = e.turler[0];
+      if (ilk && !d.has('kategori')) {
+        setKategori(ilk.kategori);
+        turSec(ilk.altKategori);
+      }
+      if (e.renk && !d.has('renk')) {
+        setAnaRenk(e.renk);
+        setIkinciRenk(e.ikinciRenk);
+        setRenkTahmini(true);
+      }
+      if (e.desen && !d.has('desen')) setDesen(e.desen);
+      setAcik(null);
+      setTahmin(ilk ? 'hazir' : 'olmadi');
+    })().catch(() => no === islemNo.current && setTahmin('olmadi'));
   }
   const gosterilen = kesik && kesikKullan ? kesik : foto;
 
@@ -205,6 +242,17 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
           <View style={{ marginTop: 'auto', gap: 12 }}>
             <Buton yazi={t.ekle.kamera} onPress={() => fotoAl('kamera')} simge={<Simge ad="kamera" boyut={18} renk={renk.zemin} kalinlik={1.6} />} />
             <Buton yazi={t.ekle.galeri} tur="ikincil" onPress={() => fotoAl('galeri')} simge={<Simge ad="galeri" boyut={18} kalinlik={1.4} />} />
+            {etiketlemeDestekleniyor && !mevcut ? (
+              <>
+                <Buton
+                  yazi={t.toplu.giris}
+                  tur="ikincil"
+                  onPress={() => router.replace('/toplu-ekle')}
+                  simge={<Simge ad="yildiz" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
+                />
+                <Text style={[st.aciklama, { textAlign: 'center', fontSize: 12 }]}>{t.toplu.girisNot}</Text>
+              </>
+            ) : null}
           </View>
         </View>
       </View>
@@ -264,7 +312,10 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
           <View style={{ gap: 6 }}>
             <View style={st.degerSatir}>
               <Simge ad="yildiz" boyut={13} renk={renk.vurgu} kalinlik={1.6} />
-              <Etiket renk={renk.vurgu}>{t.ekle.yzSonra}</Etiket>
+              {tahmin === 'calisiyor' ? <ActivityIndicator size="small" color={renk.vurgu} /> : null}
+              <Etiket renk={renk.vurgu}>
+                {tahmin === 'calisiyor' ? t.ekle.tahminCalisiyor : tahmin === 'hazir' ? t.ekle.tahminHazir : tahmin === 'olmadi' ? t.ekle.tahminOlmadi : etiketlemeDestekleniyor ? t.ekle.tahminBekliyor : t.ekle.yzSonra}
+              </Etiket>
             </View>
             <TextInput
               value={ad}
@@ -275,7 +326,7 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
               multiline
               accessibilityLabel={t.ekle.adYer}
             />
-            <Text style={st.not}>{t.ekle.yzNot}</Text>
+            <Text style={st.not}>{etiketlemeDestekleniyor ? t.ekle.tahminNot : t.ekle.yzNot}</Text>
           </View>
 
           <View style={st.liste}>
@@ -287,6 +338,7 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
                   secili={k.id === kategori}
                   onPress={() => {
                     if (k.id !== kategori) setAltKategori(undefined);
+                    dokun('kategori');
                     setKategori(k.id);
                     setAcik('altKategori');
                   }}
@@ -336,7 +388,7 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
               ))}
               <View style={st.ayirac} />
               {DESENLER.map((d) => (
-                <Cip key={d.id} yazi={d.ad[dil]} secili={d.id === desen} onPress={() => setDesen(d.id)} />
+                <Cip key={d.id} yazi={d.ad[dil]} secili={d.id === desen} onPress={() => { dokun('desen'); setDesen(d.id); }} />
               ))}
             </Satir>
 

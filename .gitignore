@@ -42,3 +42,4 @@ yarn-error.*
 
 # Özel notlar (yalnızca bu Mac'te)
 DEVIR.md
+public/model/clip-vision-q8.onnx
