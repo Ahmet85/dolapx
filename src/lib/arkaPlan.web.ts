@@ -188,15 +188,36 @@ function zeminRenginiTemizle(rgb: Uint8ClampedArray, maske: Uint8ClampedArray, G
   }
 }
 
+/** Kenar şeridindeki piksellerin çoğu saydamsa görselin arka planı zaten silinmiştir. */
+function zatenSaydam(img: HTMLImageElement): boolean {
+  const K = 64;
+  const { ctx } = tuval(K, K);
+  ctx.drawImage(img, 0, 0, K, K);
+  const d = ctx.getImageData(0, 0, K, K).data;
+  let kenar = 0;
+  let saydam = 0;
+  for (let y = 0; y < K; y++) {
+    for (let x = 0; x < K; x++) {
+      if (x > 2 && x < K - 3 && y > 2 && y < K - 3) continue;
+      kenar++;
+      if (d[(y * K + x) * 4 + 3] < 40) saydam++;
+    }
+  }
+  return saydam / kenar > 0.6;
+}
+
 /**
  * Fotoğraftaki kıyafeti zeminden ayırır; kırpılmış, saydam zeminli PNG'nin blob: adresini döner.
  * Model kıyafeti güvenle bulamazsa null döner (orijinal fotoğraf kullanılır).
  */
 export async function arkaPlaniKaldir(uri: string): Promise<string | null> {
-  const ses = await oturum();
   const img = new window.Image();
   img.src = uri;
   await img.decode();
+  // Arka planı zaten saydam (ör. ChatGPT'de hazırlanmış ürün görseli): olduğu gibi kullan.
+  // Modelden geçirilirse yumuşak maske kıyafetin içini yarı saydam yapıp koyu lekeler bırakıyor.
+  if (zatenSaydam(img)) return uri;
+  const ses = await oturum();
 
   // 1) Modele 320×320 giriş
   const g = tuval(GIRIS, GIRIS);
