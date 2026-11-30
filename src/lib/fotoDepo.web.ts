@@ -96,3 +96,19 @@ export function fotoAdresi(ref: string | undefined): string {
   if (ref.startsWith(ONEK)) return adresler.get(ref) ?? '';
   return ref;
 }
+
+/** Fotoğrafı dışa aktarmak için data: adresi olarak okur. */
+export async function fotoVerisi(ref: string | undefined): Promise<string | undefined> {
+  if (!ref) return undefined;
+  let blob: Blob | undefined;
+  if (ref.startsWith(ONEK)) blob = await islem<Blob | undefined>('readonly', (d) => d.get(ref.slice(ONEK.length)));
+  else if (ref.startsWith('data:')) return ref;
+  if (!blob) return undefined;
+  const okunan = blob;
+  return await new Promise((coz, red) => {
+    const okuyucu = new FileReader();
+    okuyucu.onload = () => coz(okuyucu.result as string);
+    okuyucu.onerror = () => red(okuyucu.error);
+    okuyucu.readAsDataURL(okunan);
+  });
+}

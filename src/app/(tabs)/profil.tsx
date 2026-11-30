@@ -1,13 +1,18 @@
-// Profil: dil, gardırop (cinsiyet), tarz ve şehir. Apple ile giriş Supabase ile gelecek.
+// Profil: dil, gardırop (cinsiyet), tarz, şehir, yedek ve aktarma. Apple ile giriş Supabase ile gelecek.
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Cip, Etiket } from '@/components/Ortak';
+import { Buton, Cip, Etiket } from '@/components/Ortak';
 import { SehirSecici, TarzSecici } from '@/components/ProfilSecicileri';
 import { Simge } from '@/components/Simge';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
+import { dosyaAdi, paketHazirla, paketOku } from '@/lib/aktarim';
+import { dosyaKaydet, dosyaSec, dosyaSecilebilir } from '@/lib/dosya';
+import { useGardirop } from '@/lib/gardirop';
+import { useKombinler } from '@/lib/kombinler';
 import { useProfil } from '@/lib/profil';
 import { renk, yazi } from '@/theme';
 
@@ -15,6 +20,48 @@ export default function Profil() {
   const { t, dil, dilDegistir } = useDil();
   const { cinsiyet, cinsiyetSec, tarzlar, sehir, tesettur, guncelle } = useProfil();
   const ust = useSafeAreaInsets().top;
+  const gardirop = useGardirop();
+  const kombin = useKombinler();
+  const [islem, setIslem] = useState<'disa' | 'ice' | null>(null);
+  const [aktarimNotu, setAktarimNotu] = useState('');
+
+  function uyar(m: string) {
+    setAktarimNotu(m);
+    if (Platform.OS === 'web') window.alert(m);
+    else Alert.alert(m);
+  }
+
+  async function disaAktar() {
+    if (!gardirop.parcalar.length) return uyar(t.aktarim.bos);
+    setIslem('disa');
+    try {
+      const paket = await paketHazirla(gardirop.parcalar, kombin.kombinler);
+      await dosyaKaydet(dosyaAdi(), JSON.stringify(paket));
+    } catch {
+      uyar(t.aktarim.hata);
+    } finally {
+      setIslem(null);
+    }
+  }
+
+  async function iceAktar() {
+    if (!dosyaSecilebilir) return uyar(t.aktarim.telefonda);
+    const icerik = await dosyaSec();
+    if (icerik === null) return;
+    const paket = paketOku(icerik);
+    if (!paket) return uyar(t.aktarim.gecersiz);
+    setIslem('ice');
+    try {
+      const { eklenen, atlanan } = await gardirop.iceAktar(paket.parcalar);
+      const idler = new Set([...gardirop.parcalar, ...eklenen].map((p) => p.id));
+      kombin.iceAktar(paket.kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))));
+      uyar(t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali));
+    } catch {
+      uyar(t.aktarim.hata);
+    } finally {
+      setIslem(null);
+    }
+  }
 
   return (
     <ScrollView style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]}>
@@ -67,6 +114,26 @@ export default function Profil() {
         </View>
         <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
       </Pressable>
+
+      <View style={st.bolum}>
+        <Etiket>{t.aktarim.etiket}</Etiket>
+        <Buton
+          yazi={islem === 'disa' ? t.aktarim.disaHazirlaniyor : t.aktarim.disa}
+          tur="ikincil"
+          onPress={disaAktar}
+          devreDisi={!!islem}
+          simge={islem === 'disa' ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="paylas" boyut={16} kalinlik={1.4} />}
+        />
+        <Buton
+          yazi={islem === 'ice' ? t.aktarim.iceOkunuyor : t.aktarim.ice}
+          tur="ikincil"
+          onPress={iceAktar}
+          devreDisi={!!islem}
+          simge={islem === 'ice' ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="galeri" boyut={16} kalinlik={1.4} />}
+        />
+        {aktarimNotu ? <Text style={[st.not, { color: renk.metin }]}>{aktarimNotu}</Text> : null}
+        <Text style={st.not}>{t.aktarim.not}</Text>
+      </View>
 
       <Pressable accessibilityRole="button" onPress={() => guncelle({ kurulumBitti: false })} hitSlop={8}>
         <Text style={[st.not, { color: renk.vurgu }]}>{t.profil.kurulum}</Text>

@@ -355,6 +355,22 @@ export const tr = {
     kurulum: 'Tanışma ekranını yeniden aç',
     surum: 'Sürüm',
   },
+  aktarim: {
+    etiket: 'Yedek ve aktarma',
+    disa: 'Dolabı dışa aktar',
+    disaHazirlaniyor: 'Hazırlanıyor…',
+    ice: 'Dosyadan içe aktar',
+    iceOkunuyor: 'Ekleniyor…',
+    not: 'Dışa aktar tüm parçaları, fotoğrafları ve kombinleri tek bir .json dosyasına yazar: yedek olarak sakla ya da başka cihaza taşı. İçe aktar o dosyadaki parçaları dolabına ekler; zaten olanlar tekrar eklenmez.',
+    bos: 'Dolabın boş, dışa aktarılacak parça yok.',
+    gecersiz: 'Bu dosya bir DolapX dosyası değil.',
+    hata: 'Bir sorun çıktı, dosya okunamadı.',
+    telefonda: 'İçe aktarma şimdilik web sürümünde.',
+    sonuc: (eklenen: number, atlanan: number, hatali: number) =>
+      [eklenen ? `${eklenen} parça eklendi.` : 'Yeni parça eklenmedi.', atlanan ? `${atlanan} parça zaten dolabındaydı.` : '', hatali ? `${hatali} parça okunamadı.` : '']
+        .filter(Boolean)
+        .join(' '),
+  },
 };
 
 export type Metinler = typeof tr;
@@ -714,5 +730,21 @@ export const en: Metinler = {
     sehirNot: 'Style me reads the weather for this city.',
     kurulum: 'Show the welcome screens again',
     surum: 'Version',
+  },
+  aktarim: {
+    etiket: 'Backup & transfer',
+    disa: 'Export wardrobe',
+    disaHazirlaniyor: 'Preparing…',
+    ice: 'Import from file',
+    iceOkunuyor: 'Adding…',
+    not: 'Export writes all pieces, photos and outfits to a single .json file: keep it as a backup or move it to another device. Import adds the pieces in that file to your wardrobe; ones already there are not added again.',
+    bos: 'Your wardrobe is empty, nothing to export.',
+    gecersiz: 'This is not a DolapX file.',
+    hata: 'Something went wrong, the file could not be read.',
+    telefonda: 'Import is available in the web version for now.',
+    sonuc: (eklenen: number, atlanan: number, hatali: number) =>
+      [eklenen ? `${eklenen} ${eklenen === 1 ? 'piece' : 'pieces'} added.` : 'No new pieces added.', atlanan ? `${atlanan} already in your wardrobe.` : '', hatali ? `${hatali} could not be read.` : '']
+        .filter(Boolean)
+        .join(' '),
   },
 };

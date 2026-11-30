@@ -54,6 +54,8 @@ interface GardiropBaglami {
   orijinaleDon: (id: string) => void;
   utuUygula: (id: string, uri: string) => Promise<void>;
   utuGeriAl: (id: string) => void;
+  /** Paketten gelen parçaları ekler (fotoğraflar data: adresi). Aynı id'li parça zaten varsa atlanır. */
+  iceAktar: (gelen: Parca[]) => Promise<{ eklenen: Parca[]; atlanan: number }>;
 }
 
 const Baglam = createContext<GardiropBaglami | null>(null);
@@ -164,6 +166,28 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
             return { ...x, foto: x.fotoUtusuz, fotoUtusuz: undefined };
           }),
         ),
+      iceAktar: async (gelen) => {
+        const varolan = new Set(parcalar.map((x) => x.id));
+        const eklenen: Parca[] = [];
+        for (const g of gelen) {
+          if (varolan.has(g.id)) continue;
+          varolan.add(g.id);
+          // 'kesik' türü fotoğrafı olduğu gibi (saydamlığıyla) saklar
+          eklenen.push({
+            ...g,
+            foto: await fotoyuSakla(g.foto, `${g.id}-ice`, 'kesik'),
+            fotoOrijinal: g.fotoOrijinal ? await fotoyuSakla(g.fotoOrijinal, g.id, 'kesik') : undefined,
+            fotoUtusuz: g.fotoUtusuz ? await fotoyuSakla(g.fotoUtusuz, `${g.id}-utusuz`, 'kesik') : undefined,
+          });
+        }
+        if (eklenen.length) {
+          kaydet((eski) => {
+            const idler = new Set(eski.map((x) => x.id));
+            return [...eklenen.filter((x) => !idler.has(x.id)), ...eski];
+          });
+        }
+        return { eklenen, atlanan: gelen.length - eklenen.length };
+      },
     }),
     [parcalar, hazir, kaydet],
   );
