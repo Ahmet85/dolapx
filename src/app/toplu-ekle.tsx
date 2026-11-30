@@ -9,9 +9,11 @@ import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil, type Dil } from '@/i18n';
 import { arkaPlanHazirla, arkaPlaniKaldir } from '@/lib/arkaPlan';
+import { AYNI_ESIK, izCikar, izFarki, type Iz } from '@/lib/benzerlik';
 import { DESENLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { etiketlemeHazirla, etiketTahmin, type TurAdayi } from '@/lib/etiketle';
-import { useGardirop, type Puan } from '@/lib/gardirop';
+import { fotoAdresi } from '@/lib/fotoDepo';
+import { useGardirop, type Parca, type Puan } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { altKategoriBul, profileUygun } from '@/lib/kategoriler';
 import { mevsimMetni } from '@/lib/ozet';
@@ -24,7 +26,11 @@ interface Taslak {
   anahtar: string;
   foto: string;
   kesik?: string;
-  durum: 'sirada' | 'inceleniyor' | 'hazir' | 'olmadi';
+  durum: 'sirada' | 'inceleniyor' | 'hazir' | 'olmadi' | 'kopya';
+  iz?: Iz | null;
+  /** Aynı fotoğraf: dolaptaki parçanın adı ya da listede daha önce seçilen (liste: true). */
+  kopya?: { ad?: string; liste?: boolean };
+  yineDeEkle?: boolean;
   adaylar: TurAdayi[];
   kategori?: string;
   altKategori?: string;
@@ -59,9 +65,11 @@ function otomatikAd(t: Taslak, dil: Dil): string {
   return [desen, secenekAdi(RENKLER, t.renk, dil), tur].filter(Boolean).join(' ');
 }
 
+const zamanDamgasi = () => Date.now();
+
 export default function TopluEkle() {
   const { t, dil } = useDil();
-  const { ekle } = useGardirop();
+  const { ekle, parcalar } = useGardirop();
   const { cinsiyet, tesettur } = useProfil();
   const { top, bottom } = useSafeAreaInsets();
   const [taslaklar, setTaslaklar] = useState<Taslak[]>([]);
@@ -86,6 +94,25 @@ export default function TopluEkle() {
   useEffect(() => {
     liste.current = taslaklar;
   }, [taslaklar]);
+  const dolap = useRef<Parca[]>(parcalar);
+  useEffect(() => {
+    dolap.current = parcalar;
+  }, [parcalar]);
+
+  /** Bu iz dolaptaki bir parçanın ya da listede önce seçilen bir fotoğrafın aynısı mı? */
+  async function kopyaBul(iz: Iz, anahtar: string): Promise<Taslak['kopya']> {
+    for (const x of liste.current) {
+      if (x.anahtar === anahtar) break; // yalnız kendinden öncekiler
+      if (x.iz && izFarki(iz, x.iz) < AYNI_ESIK) return { liste: true };
+    }
+    for (const p of dolap.current) {
+      for (const ref of [p.fotoOrijinal, p.foto, p.fotoUtusuz]) {
+        const diger = ref ? await izCikar(fotoAdresi(ref)) : null;
+        if (diger && izFarki(iz, diger) < AYNI_ESIK) return { ad: p.ad };
+      }
+    }
+    return undefined;
+  }
 
   // Sıradaki fotoğrafları tek tek incele (telefonda bellek taşmasın diye aynı anda bir tane)
   async function sirayiIsle() {
@@ -99,6 +126,17 @@ export default function TopluEkle() {
         liste.current = liste.current.map((x) => (x.anahtar === k ? { ...x, durum: 'inceleniyor' } : x));
         degistir(k, (x) => ({ ...x, durum: 'inceleniyor' }));
         try {
+          if (!siradaki.yineDeEkle) {
+            const iz = siradaki.iz !== undefined ? siradaki.iz : await izCikar(siradaki.foto);
+            liste.current = liste.current.map((x) => (x.anahtar === k ? { ...x, iz } : x));
+            const kopya = iz ? await kopyaBul(iz, k) : undefined;
+            if (kopya) {
+              liste.current = liste.current.map((x) => (x.anahtar === k ? { ...x, durum: 'kopya', kopya } : x));
+              degistir(k, (x) => ({ ...x, iz, kopya, durum: 'kopya' }));
+              continue;
+            }
+            degistir(k, (x) => ({ ...x, iz }));
+          }
           const kesik = (await arkaPlaniKaldir(siradaki.foto).catch(() => null)) ?? undefined;
           const paylar = kesik ? await renkPaylari(kesik).catch(() => null) : null; // zemin silinmeden pikseller yanıltır
           const etiket = await etiketTahmin({ kesik, orijinal: siradaki.foto, paylar }, uygunMu);
@@ -121,7 +159,7 @@ export default function TopluEkle() {
   async function sec() {
     const sonuc = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 0, quality: 0.85 });
     if (sonuc.canceled) return;
-    const simdi = Date.now();
+    const simdi = zamanDamgasi();
     const yeniler: Taslak[] = sonuc.assets.map((a, i) => ({
         anahtar: `${simdi}-${i}`,
         foto: a.uri,
@@ -138,6 +176,13 @@ export default function TopluEkle() {
   }
 
   const hazirlar = taslaklar.filter((x) => x.durum === 'hazir' && x.kategori && x.altKategori);
+  const kopyaSayisi = taslaklar.filter((x) => x.durum === 'kopya').length;
+
+  function yineDeEkle(anahtar: string) {
+    liste.current = liste.current.map((x) => (x.anahtar === anahtar ? { ...x, durum: 'sirada', yineDeEkle: true } : x));
+    degistir(anahtar, (x) => ({ ...x, durum: 'sirada', yineDeEkle: true }));
+    sirayiIsle();
+  }
   const bekleyen = taslaklar.some((x) => x.durum === 'sirada' || x.durum === 'inceleniyor');
 
   async function hepsiniEkle() {
@@ -199,6 +244,7 @@ export default function TopluEkle() {
             onTur={(a) => degistir(x.anahtar, (y) => turUygula(y, a.kategori, a.altKategori))}
             onAd={(ad) => degistir(x.anahtar, (y) => ({ ...y, ad }))}
             onCikar={() => setTaslaklar((l) => l.filter((y) => y.anahtar !== x.anahtar))}
+            onYineDe={() => yineDeEkle(x.anahtar)}
           />
         ))}
 
@@ -209,6 +255,7 @@ export default function TopluEkle() {
           devreDisi={ekleniyor || model.hata}
           simge={<Simge ad="galeri" boyut={16} renk={taslaklar.length ? undefined : renk.zemin} kalinlik={1.4} />}
         />
+        {kopyaSayisi ? <Text style={st.kucuk}>{t.toplu.kopyaOzet(kopyaSayisi)}</Text> : null}
         {taslaklar.length ? <Text style={st.kucuk}>{t.toplu.not}</Text> : null}
       </ScrollView>
 
@@ -226,7 +273,14 @@ export default function TopluEkle() {
   );
 }
 
-function Kart({ x, dil, onTur, onAd, onCikar }: { x: Taslak; dil: Dil; onTur: (a: TurAdayi) => void; onAd: (ad: string) => void; onCikar: () => void }) {
+function Kart({ x, dil, onTur, onAd, onCikar, onYineDe }: {
+  x: Taslak;
+  dil: Dil;
+  onTur: (a: TurAdayi) => void;
+  onAd: (ad: string) => void;
+  onCikar: () => void;
+  onYineDe: () => void;
+}) {
   const { t } = useDil();
   const r = RENKLER.find((y) => y.id === x.renk);
   const r2 = RENKLER.find((y) => y.id === x.ikinciRenk);
@@ -238,7 +292,7 @@ function Kart({ x, dil, onTur, onAd, onCikar }: { x: Taslak; dil: Dil; onTur: (a
   return (
     <View style={st.kart}>
       <View style={st.kartFoto}>
-        <Image source={{ uri: x.kesik ?? x.foto }} style={st.foto} contentFit="contain" />
+        <Image source={{ uri: x.kesik ?? x.foto }} style={[st.foto, x.durum === 'kopya' && { opacity: 0.4 }]} contentFit="contain" />
         {x.durum === 'inceleniyor' || x.durum === 'sirada' ? (
           <View style={st.fotoPerde}>
             {x.durum === 'inceleniyor' ? <ActivityIndicator size="small" color={renk.vurgu} /> : null}
@@ -258,6 +312,13 @@ function Kart({ x, dil, onTur, onAd, onCikar }: { x: Taslak; dil: Dil; onTur: (a
               multiline
               accessibilityLabel={t.toplu.adYer}
             />
+          ) : x.durum === 'kopya' ? (
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={[st.kucuk, { color: renk.metin }]}>{x.kopya?.liste ? t.toplu.kopyaListede : t.toplu.kopyaDolapta(x.kopya?.ad ?? '')}</Text>
+              <Pressable accessibilityRole="button" onPress={onYineDe} hitSlop={8}>
+                <Text style={[st.kucuk, { color: renk.vurgu }]}>{t.toplu.yineDe}</Text>
+              </Pressable>
+            </View>
           ) : (
             <Text style={[st.kucuk, { flex: 1 }]}>{x.durum === 'olmadi' ? t.toplu.taninmadi : ''}</Text>
           )}

@@ -361,6 +361,10 @@ export const tr = {
     surum: 'Sürüm',
   },
   toplu: {
+    kopyaDolapta: (ad: string) => `Bu fotoğraf dolabında zaten var: ${ad}. Eklenmeyecek.`,
+    kopyaListede: 'Bu fotoğrafı bu listede zaten seçtin. Eklenmeyecek.',
+    kopyaOzet: (n: number) => `${n} fotoğraf dolabında ya da listede zaten olduğu için eklenmeyecek.`,
+    yineDe: 'Yine de ekle',
     giris: 'Galeriden toplu ekle',
     girisNot: 'Birden çok fotoğraf seç; türü, rengi ve deseni DolapX tahmin etsin.',
     baslik: 'Toplu ekle',
@@ -788,6 +792,10 @@ export const en: Metinler = {
     surum: 'Version',
   },
   toplu: {
+    kopyaDolapta: (ad: string) => `This photo is already in your wardrobe: ${ad}. It will not be added.`,
+    kopyaListede: 'You already picked this photo in this list. It will not be added.',
+    kopyaOzet: (n: number) => `${n} ${n === 1 ? 'photo is' : 'photos are'} already in your wardrobe or this list and will not be added.`,
+    yineDe: 'Add anyway',
     giris: 'Add many from library',
     girisNot: 'Pick several photos; DolapX guesses the type, colour and pattern.',
     baslik: 'Add many',
