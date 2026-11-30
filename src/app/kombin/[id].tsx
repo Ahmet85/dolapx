@@ -11,6 +11,7 @@ import { fotoAdresi } from '@/lib/fotoDepo';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
+import { bedenDestekleniyor } from '@/lib/beden';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
@@ -102,6 +103,14 @@ export default function KombinDetay() {
               devreDisi={giyildi || ogeler.length === 0}
               simge={<Simge ad="tik" boyut={16} renk={renk.zemin} kalinlik={2} />}
             />
+            {bedenDestekleniyor && ogeler.length ? (
+              <Buton
+                yazi={t.uzerimde.ac}
+                tur="ikincil"
+                onPress={() => router.push({ pathname: '/uzerimde', params: { parcalar: kombin.parcaIdler.join(',') } })}
+                simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
+              />
+            ) : null}
             <Buton
               yazi={t.kombin.duzenle}
               tur="ikincil"

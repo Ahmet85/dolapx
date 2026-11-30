@@ -9,6 +9,8 @@ import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { arkaPlanDestekleniyor, arkaPlaniKaldir } from '@/lib/arkaPlan';
 import { utuDestekleniyor } from '@/lib/utu';
+import { bedenDestekleniyor } from '@/lib/beden';
+import { yuvasi } from '@/lib/giydir';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { geriDon } from '@/lib/gezinti';
 import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
@@ -142,6 +144,14 @@ export default function ParcaDetay() {
               onPress={() => guncelle(parca.id, { durum: temizlemede ? 'dolapta' : 'temizlemede' })}
               simge={<Simge ad="damla" boyut={16} kalinlik={1.4} />}
             />
+            {bedenDestekleniyor && yuvasi(parca) ? (
+              <Buton
+                yazi={t.uzerimde.ac}
+                tur="ikincil"
+                onPress={() => router.push({ pathname: '/uzerimde', params: { parcalar: parca.id } })}
+                simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
+              />
+            ) : null}
             {utuDestekleniyor ? (
               <Buton
                 yazi={parca.fotoUtusuz ? t.utu.duzenle : t.utu.ac}

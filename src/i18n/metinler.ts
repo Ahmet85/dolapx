@@ -395,6 +395,33 @@ export const tr = {
         .filter(Boolean)
         .join(' '),
   },
+  uzerimde: {
+    etiket: 'Hızlı bak',
+    baslik: 'Üzerimde gör',
+    ac: 'Üzerimde gör',
+    geri: 'Geri',
+    giris: 'Boydan bir fotoğrafını seç, parçaları vücuduna göre üstüne yerleştireyim. Bu bir kolaj: kıyafetin duruşu ve ölçüsü yaklaşık, gerçek prova değil.',
+    ipuclari: 'İyi sonuç için: karşıdan, baştan ayağa, kollar hafif açık, dar ve sade kıyafet, düz arka plan.',
+    gizlilik: 'Fotoğrafın yalnız bu cihazda saklanır, hiçbir yere gönderilmez. İstediğin zaman silebilirsin.',
+    sec: 'Fotoğraf seç',
+    cek: 'Fotoğraf çek',
+    isleniyor: 'Vücut noktaları bulunuyor…',
+    ilkSefer: 'İlk kullanımda yaklaşık 24 MB indirilir.',
+    bulunamadi: 'Fotoğrafta omuzların ve kalçaların net görünmeli. Baştan ayağa, karşıdan çekilmiş bir fotoğraf dene.',
+    hata: 'Bir sorun çıktı, fotoğraf işlenemedi.',
+    ayakYok: 'Ayakların görünmediği için alt parçanın ve ayakkabının yeri tahmini.',
+    degistir: 'Fotoğrafı değiştir',
+    sil: 'Fotoğrafımı sil',
+    temizle: 'Hepsini çıkar',
+    secimYok: 'Aşağıdan parça seç, üstüne yerleşsin.',
+    gosterilemez: (n: number) => `${n} parça bu görünümde gösterilemiyor (küpe, yüzük gibi).`,
+    telefonda: 'Üzerimde gör şimdilik web sürümünde.',
+    profilNot: 'Boydan fotoğrafın üstünde parçaları dene.',
+    yuvalar: {
+      govde: 'Üst', alt: 'Alt', tek: 'Elbise, tulum, takım', dis: 'Dış giyim', ayak: 'Ayakkabı', bas: 'Şapka', boyun: 'Atkı, şal',
+      canta: 'Çanta', kolye: 'Kolye', kravat: 'Kravat, papyon', bel: 'Kemer', goz: 'Gözlük', bilek: 'Saat, bileklik',
+    },
+  },
 };
 
 export type Metinler = typeof tr;
@@ -794,5 +821,32 @@ export const en: Metinler = {
       [eklenen ? `${eklenen} ${eklenen === 1 ? 'piece' : 'pieces'} added.` : 'No new pieces added.', atlanan ? `${atlanan} already in your wardrobe.` : '', hatali ? `${hatali} could not be read.` : '']
         .filter(Boolean)
         .join(' '),
+  },
+  uzerimde: {
+    etiket: 'Quick look',
+    baslik: 'See it on me',
+    ac: 'See it on me',
+    geri: 'Back',
+    giris: 'Pick a full-length photo of yourself and I will place pieces on it to fit your body. This is a collage: drape and size are approximate, not a real fitting.',
+    ipuclari: 'For best results: facing the camera, head to toe, arms slightly apart, fitted plain clothes, plain background.',
+    gizlilik: 'Your photo stays only on this device and is never sent anywhere. You can delete it any time.',
+    sec: 'Choose photo',
+    cek: 'Take photo',
+    isleniyor: 'Finding body points…',
+    ilkSefer: 'About 24 MB is downloaded the first time.',
+    bulunamadi: 'Your shoulders and hips need to be clearly visible. Try a head-to-toe photo taken from the front.',
+    hata: 'Something went wrong, the photo could not be processed.',
+    ayakYok: 'Your feet are not visible, so bottoms and shoes are placed by estimate.',
+    degistir: 'Change photo',
+    sil: 'Delete my photo',
+    temizle: 'Remove all',
+    secimYok: 'Pick pieces below to place them on you.',
+    gosterilemez: (n: number) => `${n} ${n === 1 ? 'piece' : 'pieces'} cannot be shown in this view (earrings, rings, etc.).`,
+    telefonda: 'See it on me is available in the web version for now.',
+    profilNot: 'Try pieces on a full-length photo of yourself.',
+    yuvalar: {
+      govde: 'Tops', alt: 'Bottoms', tek: 'Dresses, jumpsuits, suits', dis: 'Outerwear', ayak: 'Shoes', bas: 'Hats', boyun: 'Scarves',
+      canta: 'Bags', kolye: 'Necklaces', kravat: 'Ties', bel: 'Belts', goz: 'Glasses', bilek: 'Watches, bracelets',
+    },
   },
 };

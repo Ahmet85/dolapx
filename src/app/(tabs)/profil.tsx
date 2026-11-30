@@ -115,6 +115,15 @@ export default function Profil() {
         <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
       </Pressable>
 
+      <Pressable accessibilityRole="link" onPress={() => router.push('/uzerimde')} style={({ pressed }) => [st.bolum, st.satir, { opacity: pressed ? 0.7 : 1 }]}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Etiket>{t.uzerimde.etiket}</Etiket>
+          <Text style={st.satirAd}>{t.uzerimde.baslik}</Text>
+          <Text style={st.not}>{t.uzerimde.profilNot}</Text>
+        </View>
+        <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
+      </Pressable>
+
       <View style={st.bolum}>
         <Etiket>{t.aktarim.etiket}</Etiket>
         <Buton
