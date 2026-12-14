@@ -155,6 +155,8 @@ export const tr = {
     bulunamadi: 'Kombin bulunamadı.',
     eksikParca: 'Bu kombindeki bazı parçalar gardıroptan silinmiş.',
     secimYok: 'Parçalara dokunarak kombinini kur.',
+    siradaki: (ad: string) => `Sıradaki: ${ad}. Aşağıdan bir parça seç.`,
+    hazir: 'Kombin hazır. İstersen aksesuar ekle, sonra kaydet.',
     rolAd: { ust: 'Üst', alt: 'Alt', tek: 'Elbise / Tulum', takim: 'Takım', dis: 'Dış giyim', ayakkabi: 'Ayakkabı', aksesuar: 'Çanta & Aksesuar' } as Record<string, string>,
   },
   filtre: {
@@ -603,6 +605,8 @@ export const en: Metinler = {
     bulunamadi: 'Outfit not found.',
     eksikParca: 'Some pieces of this outfit were deleted from your wardrobe.',
     secimYok: 'Tap pieces to build your outfit.',
+    siradaki: (ad: string) => `Next: ${ad}. Pick a piece below.`,
+    hazir: 'Outfit ready. Add an accessory if you like, then save.',
     rolAd: { ust: 'Top', alt: 'Bottom', tek: 'Dress / Jumpsuit', takim: 'Suit', dis: 'Outerwear', ayakkabi: 'Shoes', aksesuar: 'Bags & Accessories' },
   },
   filtre: {

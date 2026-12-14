@@ -1,8 +1,9 @@
 // Kendi kombinini kur (ya da kayıtlı kombini düzenle): parçalara dokun, kolaj canlı oluşsun, kaydet.
+// Üstte sabit adım şeridi (Üst · Alt · Dış giyim…); parça seçilince ekran sıradaki boş bölüme kayar.
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
@@ -25,6 +26,14 @@ const GRUPLAR: { id: string; roller: Rol[] }[] = [
   { id: 'aksesuar', roller: AKSESUAR_ROLLERI },
 ];
 const grubu = (rol: Rol) => GRUPLAR.find((g) => g.roller.includes(rol))!.id;
+
+/** Seçili gruplara göre sıradaki doldurulacak grup (elbise/takım seçiliyse üst ve alt atlanır; tersi de). */
+function siradaki(dolu: Set<string>, mevcutlar: string[]): string | undefined {
+  const atla = (g: string) =>
+    dolu.has(g) || (g === 'tek' && (dolu.has('ust') || dolu.has('alt'))) || ((g === 'ust' || g === 'alt') && dolu.has('tek'));
+  // Üst ve alt varken elbise/takım önerilmez; aksesuar en sona kalır.
+  return mevcutlar.find((g) => g !== 'aksesuar' && !atla(g)) ?? (dolu.has('aksesuar') ? undefined : mevcutlar.find((g) => g === 'aksesuar'));
+}
 
 // Düzenlemede form, kayıtlar depodan yüklendikten sonra kurulur.
 export default function KombinKurEkrani() {
@@ -52,26 +61,43 @@ function KombinKur({ id }: { id?: string }) {
   );
   const ogeler = kombinOgeleri({ parcaIdler: secili }, parcalar);
 
+  const kaydirici = useRef<ScrollViewInstance>(null);
+  const konumlar = useRef<Record<string, number>>({});
+  const seritYuksekligi = useRef(0);
+  const grupOf = (pid: string) => {
+    const x = parcalar.find((y) => y.id === pid);
+    return x ? grubu(rolu(x)) : '';
+  };
+  const dolu = new Set(secili.map(grupOf));
+  const mevcutGruplar = gruplar.map((g) => g.id);
+  const sonraki = siradaki(dolu, mevcutGruplar);
+
+  function git(g: string) {
+    const y = konumlar.current[g];
+    if (y !== undefined) kaydirici.current?.scrollTo({ y: Math.max(0, y - seritYuksekligi.current - 8), animated: true });
+  }
+
   function dokun(p: Parca) {
-    setSecili((once) => {
-      if (once.includes(p.id)) return once.filter((x) => x !== p.id);
-      const g = grubu(rolu(p));
-      const rolOf = (pid: string) => {
-        const x = parcalar.find((y) => y.id === pid);
-        return x ? grubu(rolu(x)) : '';
-      };
-      let yeni = once;
-      if (g === 'aksesuar') {
-        const aksesuarlar = yeni.filter((x) => rolOf(x) === 'aksesuar');
-        if (aksesuarlar.length >= 3) yeni = yeni.filter((x) => x !== aksesuarlar[0]); // en eskisi çıkar
-      } else {
-        yeni = yeni.filter((x) => rolOf(x) !== g);
-        // Elbise/takım ile üst+alt birlikte olmaz
-        if (g === 'tek') yeni = yeni.filter((x) => rolOf(x) !== 'ust' && rolOf(x) !== 'alt');
-        if (g === 'ust' || g === 'alt') yeni = yeni.filter((x) => rolOf(x) !== 'tek');
-      }
-      return [...yeni, p.id];
-    });
+    if (secili.includes(p.id)) {
+      setSecili(secili.filter((x) => x !== p.id));
+      return;
+    }
+    const g = grubu(rolu(p));
+    let yeni = secili;
+    if (g === 'aksesuar') {
+      const aksesuarlar = yeni.filter((x) => grupOf(x) === 'aksesuar');
+      if (aksesuarlar.length >= 3) yeni = yeni.filter((x) => x !== aksesuarlar[0]); // en eskisi çıkar
+    } else {
+      yeni = yeni.filter((x) => grupOf(x) !== g);
+      // Elbise/takım ile üst+alt birlikte olmaz
+      if (g === 'tek') yeni = yeni.filter((x) => grupOf(x) !== 'ust' && grupOf(x) !== 'alt');
+      if (g === 'ust' || g === 'alt') yeni = yeni.filter((x) => grupOf(x) !== 'tek');
+    }
+    yeni = [...yeni, p.id];
+    setSecili(yeni);
+    // Aksesuarda birden fazla seçilebilir: orada kalınır.
+    const ileri = g === 'aksesuar' ? undefined : siradaki(new Set(yeni.map(grupOf)), mevcutGruplar);
+    if (ileri) setTimeout(() => git(ileri), 250);
   }
 
   function kaydetVeKapat() {
@@ -83,7 +109,12 @@ function KombinKur({ id }: { id?: string }) {
 
   return (
     <KeyboardAvoidingView style={st.ekran} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top + 12, paddingBottom: 24, gap: 22 }}>
+      <ScrollView
+        ref={kaydirici}
+        keyboardShouldPersistTaps="handled"
+        stickyHeaderIndices={[2]}
+        contentContainerStyle={{ paddingTop: top + 12, paddingBottom: 24, gap: 18 }}
+      >
         <View style={st.ustSatir}>
           <YuvarlakButon etiket={t.kombin.vazgec} onPress={() => geriDon()}>
             <Simge ad="kapat" boyut={16} />
@@ -93,24 +124,37 @@ function KombinKur({ id }: { id?: string }) {
         </View>
 
         <View style={{ paddingHorizontal: 16 }}>
-          <KombinKolaj ogeler={ogeler} yukseklik={320} />
+          <KombinKolaj ogeler={ogeler} yukseklik={240} />
           {ogeler.length === 0 ? <Text style={st.ipucu}>{t.kombin.secimYok}</Text> : null}
         </View>
 
-        <View style={{ paddingHorizontal: 24 }}>
-          <TextInput
-            value={ad}
-            onChangeText={setAd}
-            placeholder={t.kombin.adYer}
-            placeholderTextColor={renk.bosNokta}
-            style={st.adGirdi}
-            accessibilityLabel={t.kombin.adYer}
-          />
+        <View style={st.adimSerit} onLayout={(e) => (seritYuksekligi.current = e.nativeEvent.layout.height)}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.adimlar}>
+            {gruplar.map((g) => {
+              const tamam = dolu.has(g.id);
+              const sira = g.id === sonraki;
+              return (
+                <Pressable
+                  key={g.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: tamam }}
+                  onPress={() => git(g.id)}
+                  style={[st.adim, tamam && st.adimTamam, sira && st.adimSira]}
+                >
+                  {tamam ? <Simge ad="tik" boyut={11} renk={renk.vurgu} kalinlik={2.2} /> : null}
+                  <Text style={[st.adimYazi, (tamam || sira) && { color: renk.vurgu }]}>{t.kombin.rolAd[g.id]}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <Text style={st.sonrakiYazi}>
+            {sonraki ? t.kombin.siradaki(t.kombin.rolAd[sonraki]) : secili.length >= 2 ? t.kombin.hazir : ''}
+          </Text>
         </View>
 
         {gruplar.map((g) => (
-          <View key={g.id} style={{ gap: 10 }}>
-            <Etiket style={{ paddingHorizontal: 24 }}>{t.kombin.rolAd[g.id]}</Etiket>
+          <View key={g.id} style={{ gap: 10 }} onLayout={(e) => (konumlar.current[g.id] = e.nativeEvent.layout.y)}>
+            <Etiket style={{ paddingHorizontal: 24 }} renk={g.id === sonraki ? renk.vurgu : undefined}>{t.kombin.rolAd[g.id]}</Etiket>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.serit}>
               {g.parcalar.map((p) => {
                 const sec = secili.includes(p.id);
@@ -136,6 +180,17 @@ function KombinKur({ id }: { id?: string }) {
             </ScrollView>
           </View>
         ))}
+
+        <View style={{ paddingHorizontal: 24, paddingTop: 8 }}>
+          <TextInput
+            value={ad}
+            onChangeText={setAd}
+            placeholder={t.kombin.adYer}
+            placeholderTextColor={renk.bosNokta}
+            style={st.adGirdi}
+            accessibilityLabel={t.kombin.adYer}
+          />
+        </View>
       </ScrollView>
 
       <View style={[st.butonlar, { paddingBottom: bottom + 16 }]}>
@@ -152,6 +207,13 @@ const st = StyleSheet.create({
   ipucu: { position: 'absolute', alignSelf: 'center', top: '46%', fontFamily: yazi.govde, fontSize: 13, color: renk.ikincil },
   adGirdi: { fontFamily: yazi.serif, fontSize: 30, lineHeight: 36, color: renk.metin, padding: 0, borderBottomWidth: 1, borderBottomColor: renk.cizgi, paddingBottom: 8 },
   serit: { paddingHorizontal: 24, gap: 10 },
+  adimSerit: { backgroundColor: renk.zemin, paddingVertical: 10, gap: 6, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
+  adimlar: { paddingHorizontal: 24, gap: 8 },
+  adim: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, minHeight: 34, borderWidth: 1, borderColor: renk.cizgi, borderRadius: 17 },
+  adimTamam: { borderColor: renk.cizgiAcik },
+  adimSira: { borderColor: renk.vurgu, backgroundColor: 'rgba(201,169,110,0.08)' },
+  adimYazi: { fontFamily: yazi.govdeOrta, fontSize: 12, color: renk.ikincil },
+  sonrakiYazi: { paddingHorizontal: 24, fontFamily: yazi.govde, fontSize: 12, color: renk.ikincil, minHeight: 16 },
   karo: { width: 96, gap: 6, padding: 6, borderWidth: 1, borderColor: renk.cizgi, borderRadius: 4 },
   karoSecili: { borderColor: renk.vurgu, backgroundColor: 'rgba(201,169,110,0.08)' },
   karoFoto: { width: '100%', height: 84, ...urunGolgesi(4, 6, 0.5) },
