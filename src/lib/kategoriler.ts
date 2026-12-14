@@ -150,6 +150,16 @@ export const KATEGORILER: Kategori[] = [
       { id: 'spor-sortu', ad: a('Spor şortu', 'Sports shorts') },
     ],
   },
+  {
+    // Yalnız "Ev" etkinliğinde önerilir (Tarz Yap kuralı); dışarı kombinlerine girmez.
+    id: 'ev', ad: a('Ev & Pijama', 'Loungewear'), kisa: a('Ev', 'Lounge'),
+    alt: [
+      { id: 'pijama-takimi', ad: a('Pijama takımı', 'Pyjama set') },
+      { id: 'ev-ustu', ad: a('Ev üstü', 'Lounge top') },
+      { id: 'ev-alti', ad: a('Ev altı', 'Lounge pants') },
+      { id: 'sabahlik', ad: a('Sabahlık', 'Robe') },
+    ],
+  },
 ];
 
 // Profile göre sıralama: diğer cinsiyete özel olanlar sona düşer, gerisi sırasını korur.

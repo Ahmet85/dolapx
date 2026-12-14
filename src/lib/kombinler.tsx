@@ -18,6 +18,7 @@ export interface KayitliKombin {
 interface Depo {
   kombinler: KayitliKombin[];
   begenilmeyen: string[]; // kombin anahtarları
+  begenilen: string[]; // 👍 alan kombin anahtarları (kaydedilenler de beğeni sayılır); en yeni sonda
 }
 
 interface KombinBaglami extends Depo {
@@ -27,6 +28,8 @@ interface KombinBaglami extends Depo {
   sil: (id: string) => void;
   giydim: (id: string) => void;
   begenme: (anahtar: string) => void;
+  /** 👍: stilist bu kombinin dilini öğrenir. İkinci dokunuş geri alır. */
+  begen: (anahtar: string) => void;
   /** Paketten gelen kombinleri ekler; aynı id'li olan atlanır. */
   iceAktar: (gelen: KayitliKombin[]) => void;
 }
@@ -35,12 +38,12 @@ const ANAHTAR = 'dolapx.kombinler';
 const Baglam = createContext<KombinBaglami | null>(null);
 
 export function KombinSaglayici({ children }: { children: ReactNode }) {
-  const [depo, setDepo] = useState<Depo>({ kombinler: [], begenilmeyen: [] });
+  const [depo, setDepo] = useState<Depo>({ kombinler: [], begenilmeyen: [], begenilen: [] });
   const [hazir, setHazir] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(ANAHTAR)
-      .then((v) => v && setDepo({ kombinler: [], begenilmeyen: [], ...JSON.parse(v) }))
+      .then((v) => v && setDepo({ kombinler: [], begenilmeyen: [], begenilen: [], ...JSON.parse(v) }))
       .catch(() => {})
       .finally(() => setHazir(true));
   }, []);
@@ -80,7 +83,17 @@ export function KombinSaglayici({ children }: { children: ReactNode }) {
           const yeni = gelen.filter((k) => !idler.has(k.id));
           return yeni.length ? { ...d, kombinler: [...yeni, ...d.kombinler] } : d;
         }),
-      begenme: (anahtar) => yaz((d) => (d.begenilmeyen.includes(anahtar) ? d : { ...d, begenilmeyen: [...d.begenilmeyen, anahtar] })),
+      begenme: (anahtar) =>
+        yaz((d) =>
+          d.begenilmeyen.includes(anahtar)
+            ? d
+            : { ...d, begenilmeyen: [...d.begenilmeyen, anahtar], begenilen: d.begenilen.filter((x) => x !== anahtar) },
+        ),
+      begen: (anahtar) =>
+        yaz((d) => ({
+          ...d,
+          begenilen: d.begenilen.includes(anahtar) ? d.begenilen.filter((x) => x !== anahtar) : [...d.begenilen, anahtar].slice(-100),
+        })),
     };
   }, [depo, hazir]);
 

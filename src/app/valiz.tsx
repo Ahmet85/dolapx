@@ -115,7 +115,7 @@ export default function Valiz() {
         <Etiket>{t.valiz.etkinlikler}</Etiket>
         <Text style={st.kucuk}>{t.valiz.etkinlikNot}</Text>
         <View style={st.cipler}>
-          {[...ETKINLIKLER.filter((e) => !e.ozel), ...ETKINLIKLER.filter((e) => e.ozel)].map((e) => {
+          {[...ETKINLIKLER.filter((e) => !e.ozel && !e.ev), ...ETKINLIKLER.filter((e) => e.ozel)].map((e) => {
             const sec = d.etkinlikler.includes(e.id);
             return (
               <Cip

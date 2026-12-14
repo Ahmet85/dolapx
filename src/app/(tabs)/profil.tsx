@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Buton, Cip, Etiket } from '@/components/Ortak';
 import { SehirSecici, TarzSecici } from '@/components/ProfilSecicileri';
+import { StilistAyari } from '@/components/StilistAyari';
 import { Simge } from '@/components/Simge';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
@@ -126,6 +127,8 @@ export default function Profil() {
         </View>
         <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
       </Pressable>
+
+      <StilistAyari />
 
       <View style={st.bolum}>
         <Etiket>{t.aktarim.etiket}</Etiket>

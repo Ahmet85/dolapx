@@ -1,0 +1,227 @@
+// DolapX stilist ara sunucusu (Cloudflare Worker).
+// Anthropic API anahtarı yalnız Worker gizli değişkeninde durur (ANTHROPIC_API_KEY); kodda ve depoda yoktur.
+// Uygulama buraya yalnız parçaların etiket satırlarını, havayı, etkinliği ve notu yollar; talimat, model ve
+// çıktı şeması burada sabittir, uygulama bunları değiştiremez.
+import Anthropic from '@anthropic-ai/sdk';
+import { SEZON_TREND_RAPORU } from './trend';
+
+export interface Env {
+  ANTHROPIC_API_KEY: string; // gizli: `npx wrangler secret put ANTHROPIC_API_KEY`
+  ERISIM_KODU: string; // gizli: `npx wrangler secret put ERISIM_KODU` (Profil'e yapıştırılan kişisel kod)
+  GUNLUK_SINIR?: string; // wrangler.toml [vars]; varsayılan 40
+  SAYAC?: KVNamespace; // isteğe bağlı: varsa günlük istek sınırı uygulanır
+}
+
+const MODEL = 'claude-opus-5-5';
+
+// Yalnız yayındaki uygulama ve yerel geliştirme
+function izinliKaynak(origin: string | null): string | null {
+  if (!origin) return null;
+  if (origin === 'https://ahmet85.github.io') return origin;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+  return null;
+}
+
+function cevap(veri: unknown, durum: number, origin: string | null): Response {
+  const basliklar: Record<string, string> = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+  if (origin) {
+    basliklar['access-control-allow-origin'] = origin;
+    basliklar.vary = 'Origin';
+  }
+  return new Response(JSON.stringify(veri), { status: durum, headers: basliklar });
+}
+
+// Zamanlamadan kod sızdırmayan karşılaştırma
+function esit(a: string, b: string): boolean {
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let fark = ea.length ^ eb.length;
+  for (let i = 0; i < Math.max(ea.length, eb.length); i++) fark |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return fark === 0;
+}
+
+interface Istek {
+  etkinlik: string;
+  resmiyet: number;
+  hava: string;
+  not?: string;
+  tarzlar: string[];
+  tesettur: boolean;
+  cinsiyet?: string;
+  parcalar: string[];
+  sabitId?: string;
+  begenilen: string[];
+  begenilmeyen: string[];
+  giyilen: string[];
+  gosterilen: string[];
+}
+
+const metin = (x: unknown, enCok: number) => (typeof x === 'string' ? x.slice(0, enCok) : '');
+const liste = (x: unknown, adet: number, uzunluk: number) =>
+  Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string').slice(0, adet).map((s) => s.slice(0, uzunluk)) : [];
+
+function istegiOku(govde: unknown): Istek | null {
+  if (!govde || typeof govde !== 'object') return null;
+  const g = govde as Record<string, unknown>;
+  const parcalar = liste(g.parcalar, 400, 240);
+  if (parcalar.length === 0 || typeof g.etkinlik !== 'string' || typeof g.hava !== 'string') return null;
+  const resmiyet = typeof g.resmiyet === 'number' && g.resmiyet >= 1 && g.resmiyet <= 5 ? Math.round(g.resmiyet) : 2;
+  return {
+    etkinlik: metin(g.etkinlik, 40),
+    resmiyet,
+    hava: metin(g.hava, 200),
+    not: metin(g.not, 400) || undefined,
+    tarzlar: liste(g.tarzlar, 6, 20),
+    tesettur: g.tesettur === true,
+    cinsiyet: metin(g.cinsiyet, 10) || undefined,
+    parcalar,
+    sabitId: metin(g.sabitId, 80) || undefined,
+    begenilen: liste(g.begenilen, 20, 400),
+    begenilmeyen: liste(g.begenilmeyen, 20, 400),
+    giyilen: liste(g.giyilen, 20, 400),
+    gosterilen: liste(g.gosterilen, 30, 400),
+  };
+}
+
+const TALIMAT = `Sen DolapX uygulamasının kişisel stilistisin. Kullanıcının kendi gardırobundan, verilen etkinlik ve havaya uygun 3 kombin seçersin. Yalnız sana verilen parça listesindeki id'leri kullan; listede olmayan bir parça uydurma, satın alma önerme.
+
+PARÇA SATIRI BİÇİMİ
+id | tür | renk[/ikinci renk] | desen | kumaş | resmiyet (1 spor/ev … 5 çok resmî) | kalınlık (1 çok ince … 5 çok kalın) | mevsimler | giyilme sayısı ve son giyilme
+Liste önceden kurallarla süzüldü: temizlemedekiler, etkinliğe uymayan ev/spor giyimi ve hava için fazla ince ya da kalın parçalar çıkarıldı.
+
+KESİN KURALLAR (uymayan kombin uygulamada atılır)
+1. Her kombinde gövde: bir üst + bir alt, ya da tek parça (elbise/tulum/pijama takımı), ya da takım elbise. İsteğe bağlı ikinci üst katman (gömlek üstüne kazak gibi) olabilir. En çok bir alt, bir ayakkabı, bir dış giyim.
+2. Ayakkabı zorunlu (etkinlik "Evde" ise değil). Hava serin, soğuk ya da yağmurluysa dış giyim zorunlu; sıcakta dış giyim yok.
+3. En çok 3 ana renk. Nötrler sayılmaz: siyah, beyaz, krem, bej, gri, antrasit, lacivert, kahve, taba, deve tüyü, altın, gümüş; jean da nötrdür.
+4. En çok 1 baskın desenli parça (düz olmayan her desen sayılır).
+5. Resmiyet etkinliğe uygun olsun: hedef resmiyet verilir. Gövde parçaları ile ayakkabı arasındaki resmiyet farkı en çok 1; dış giyim bunlardan en çok 1 uzaklaşabilir.
+6. Ev giyimi ve pijama yalnız "Evde" etkinliğinde; spor giyim yalnız "Spor" ve "Evde" etkinliğinde.
+7. "Beğenilmeyen" ve "bu oturumda zaten gösterilen" kombinleri tekrarlama. Üç kombin birbirinden belirgin farklı olsun (aynı üst ve altı tekrar kullanma).
+8. "Bu parçayla" verildiyse o parça üç kombinde de yer alsın.
+9. Aksesuar (çanta, şapka, atkı, takı, kemer, saat, gözlük) isteğe bağlı, kombin başına en çok 3; renk ve desen sınırına dahildir.
+10. Tesettür modu açıksa kombinler uzun ve bol kesimli olsun, listede başörtüsü varsa her kombine bir tane ekle.
+
+SEÇİM AĞIRLIĞI
+- %80 kişisel tarz: kullanıcının beğendiği, kaydettiği ve sık giydiği kombinlerin renk, siluet ve resmiyet dili; profildeki tarz tercihleri; kullanıcının bugünkü notu (kurallarla çelişmediği sürece öncelikli).
+- %20 sezon trendi: yalnız dolapta karşılığı olan bir trend kombine küçük bir dokunuş olarak girer; trend uğruna kişisel tarzdan vazgeçme.
+- Son günlerde giyilen parçaları mümkünse dinlendir, az giyilenlere şans ver.
+
+AÇIKLAMA
+Her kombin için kısa, Türkçe, stilist dilinde bir açıklama yaz (1-2 cümle, en çok 220 karakter): kombinin neden seçildiğini, parçaların birbirini nasıl tamamladığını ve varsa trend dokunuşunu söyle. Parça id'lerini açıklamaya yazma; parçaları renk ve türüyle an.
+
+SEZON TREND RAPORU
+${SEZON_TREND_RAPORU}`;
+
+const SEMA = {
+  type: 'object',
+  properties: {
+    kombinler: {
+      type: 'array',
+      description: 'Tam olarak 3 kombin',
+      items: {
+        type: 'object',
+        properties: {
+          parca_idleri: { type: 'array', items: { type: 'string' }, description: "Listeden parça id'leri" },
+          aciklama: { type: 'string', description: 'Kısa Türkçe stilist açıklaması' },
+        },
+        required: ['parca_idleri', 'aciklama'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['kombinler'],
+  additionalProperties: false,
+} as const;
+
+function kullaniciMesaji(i: Istek): string {
+  const bolum = (baslik: string, satirlar: string[]) => (satirlar.length ? `\n\n${baslik}\n${satirlar.map((s) => `- ${s}`).join('\n')}` : '');
+  return (
+    `ETKİNLİK: ${i.etkinlik} (hedef resmiyet ${i.resmiyet})` +
+    `\nHAVA: ${i.hava}` +
+    (i.cinsiyet ? `\nPROFİL: ${i.cinsiyet === 'kadin' ? 'kadın' : 'erkek'} gardırobu` : '') +
+    (i.tarzlar.length ? `\nTARZ TERCİHLERİ: ${i.tarzlar.join(', ')}` : '') +
+    `\nTESETTÜR MODU: ${i.tesettur ? 'açık' : 'kapalı'}` +
+    (i.sabitId ? `\nBU PARÇAYLA: ${i.sabitId}` : '') +
+    (i.not ? `\nKULLANICININ NOTU: "${i.not}"` : '') +
+    bolum('BEĞENDİĞİ VE KAYDETTİĞİ KOMBİNLER (en yeni önce)', i.begenilen) +
+    bolum('GİYDİĞİ KOMBİNLER (en yeni önce)', i.giyilen) +
+    bolum('BEĞENMEDİĞİ KOMBİNLER (tekrarlama)', i.begenilmeyen) +
+    bolum('BU OTURUMDA ZATEN GÖSTERİLENLER (tekrarlama)', i.gosterilen) +
+    `\n\nPARÇALAR\n${i.parcalar.join('\n')}`
+  );
+}
+
+async function gunlukSinir(env: Env): Promise<boolean> {
+  if (!env.SAYAC) return true;
+  const sinir = Number(env.GUNLUK_SINIR ?? 40) || 40;
+  const anahtar = `gun:${new Date().toISOString().slice(0, 10)}`;
+  const sayi = Number((await env.SAYAC.get(anahtar)) ?? 0);
+  if (sayi >= sinir) return false;
+  await env.SAYAC.put(anahtar, String(sayi + 1), { expirationTtl: 60 * 60 * 48 });
+  return true;
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const origin = izinliKaynak(req.headers.get('origin'));
+    const url = new URL(req.url);
+
+    if (req.method === 'OPTIONS') {
+      if (!origin) return new Response(null, { status: 403 });
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'access-control-allow-origin': origin,
+          'access-control-allow-methods': 'GET, POST, OPTIONS',
+          'access-control-allow-headers': 'content-type, x-erisim-kodu',
+          'access-control-max-age': '86400',
+          vary: 'Origin',
+        },
+      });
+    }
+    // Bağlantı denemesi (Profil'deki "Kaydet ve dene"): Claude'a gitmez, ücret yazmaz
+    if (url.pathname === '/saglik' && req.method === 'GET') {
+      const kod = !!env.ERISIM_KODU && esit(req.headers.get('x-erisim-kodu') ?? '', env.ERISIM_KODU);
+      return cevap({ tamam: true, kod, anahtar: !!env.ANTHROPIC_API_KEY, model: MODEL }, 200, origin);
+    }
+    if (url.pathname !== '/kombin' || req.method !== 'POST') return cevap({ hata: 'bulunamadi' }, 404, origin);
+    if (!origin) return cevap({ hata: 'kaynak' }, 403, null);
+    if (!env.ERISIM_KODU || !esit(req.headers.get('x-erisim-kodu') ?? '', env.ERISIM_KODU)) return cevap({ hata: 'kod' }, 401, origin);
+    if (Number(req.headers.get('content-length') ?? 0) > 150_000) return cevap({ hata: 'buyuk' }, 413, origin);
+
+    let istek: Istek | null = null;
+    try {
+      istek = istegiOku(await req.json());
+    } catch {
+      istek = null;
+    }
+    if (!istek) return cevap({ hata: 'istek' }, 400, origin);
+    if (!(await gunlukSinir(env))) return cevap({ hata: 'sinir' }, 429, origin);
+
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 22_000 });
+    try {
+      const yanit = await client.beta.messages.create({
+        model: MODEL,
+        max_tokens: 8000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default', // güvenlik sınıflandırıcısı reddederse Anthropic'in önerdiği modelle yeniden dener
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: SEMA } },
+        system: TALIMAT,
+        messages: [{ role: 'user', content: kullaniciMesaji(istek) }],
+      });
+      if (yanit.stop_reason === 'refusal') return cevap({ hata: 'ret' }, 502, origin);
+      if (yanit.stop_reason === 'max_tokens') return cevap({ hata: 'kesik' }, 502, origin);
+      const yazi = yanit.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+      const veri = JSON.parse(yazi) as { kombinler?: { parca_idleri?: unknown; aciklama?: unknown }[] };
+      const kombinler = (veri.kombinler ?? []).slice(0, 5).map((k) => ({
+        parcaIdler: liste(k.parca_idleri, 12, 80),
+        aciklama: metin(k.aciklama, 400),
+      }));
+      return cevap({ kombinler, model: yanit.model }, 200, origin);
+    } catch (e) {
+      const durum = e instanceof Anthropic.APIError ? e.status ?? 0 : 0;
+      console.error('anthropic', durum, e instanceof Error ? e.message : String(e));
+      return cevap({ hata: durum === 429 ? 'yogun' : 'servis' }, 502, origin);
+    }
+  },
+};

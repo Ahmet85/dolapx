@@ -1,0 +1,15 @@
+# DolapX stilist ara sunucusu. Gizli değişkenler (asla bu dosyaya yazma):
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put ERISIM_KODU
+name = "dolapx-stilist"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+GUNLUK_SINIR = "40"
+
+# Günlük istek sınırı için (isteğe bağlı): `npx wrangler kv namespace create SAYAC` çıktısındaki id ile aç.
+# [[kv_namespaces]]
+# binding = "SAYAC"
+# id = "..."

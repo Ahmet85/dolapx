@@ -1,9 +1,10 @@
 // Tarz Yap: etkinlik + hava (+ isteğe bağlı "bu parçayla") → gardıroptan 3 kombin.
-// Kombinler kural motoruyla (lib/tarz.ts) kurulur; yapay zekâ bağlanınca seçim ona devredilebilir.
+// Profil'de stilist bağlıysa kombinleri Claude seçer (lib/stilist.ts, Worker üzerinden); gelen her kombin kurallarla
+// denetlenir, eksik kalırsa ya da stilist cevap vermezse kural motoru (lib/tarz.ts) hazırlar.
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
@@ -15,22 +16,24 @@ import { useGardirop } from '@/lib/gardirop';
 import { useHava } from '@/lib/hava';
 import { useKombinler } from '@/lib/kombinler';
 import { useProfil } from '@/lib/profil';
-import { ETKINLIKLER, HAVA_IDLERI, mevsimHavasi, tarzYap, type EtkinlikId, type HavaId, type Kombin, type Neden, type Uyari } from '@/lib/tarz';
+import { havaMetni, stilisteSor, type StilistDurumu } from '@/lib/stilist';
+import { ETKINLIKLER, HAVA_IDLERI, mevsimHavasi, type EtkinlikId, type HavaId, type Kombin, type Neden, type Uyari } from '@/lib/tarz';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
 interface Sonuc {
   kombinler: Kombin[];
   uyarilar: Uyari[];
   bitti: boolean;
+  durum: StilistDurumu;
 }
 
 export default function Stil() {
   const { t, dil } = useDil();
   const { parcalar, bugunGiydim } = useGardirop();
-  const { kaydet, begenme, begenilmeyen, giydim } = useKombinler();
+  const { kaydet, begenme, begenilmeyen, giydim, begen, begenilen, kombinler: kayitlilar } = useKombinler();
   const { parca: sabitParam } = useLocalSearchParams<{ parca?: string }>();
   const ust = useSafeAreaInsets().top;
-  const { sehir, tarzlar, tesettur } = useProfil();
+  const { sehir, tarzlar, tesettur, cinsiyet } = useProfil();
   const havaBilgisi = useHava(sehir);
 
   const [etkinlik, setEtkinlik] = useState<EtkinlikId>('gunluk');
@@ -43,6 +46,9 @@ export default function Stil() {
   const [gosterilen, setGosterilen] = useState<Set<string>>(new Set());
   const [kaydedilen, setKaydedilen] = useState<Record<string, string>>({}); // kombin anahtarı → kayıt id
   const [giyilen, setGiyilen] = useState<Set<string>>(new Set());
+  const [not, setNot] = useState('');
+  const [yukleniyor, setYukleniyor] = useState(false);
+  const istekNo = useRef(0); // ayar değişince eski cevap ekrana düşmesin
 
   // Parça detayından "bu parçayla" ile gelindiyse seçimi güncelle
   if (sabitParam !== sonParam) {
@@ -56,24 +62,40 @@ export default function Stil() {
   const sabit = parcalar.find((p) => p.id === sabitId);
 
   function sifirla() {
+    istekNo.current++;
+    setYukleniyor(false);
     setSonuc(null);
     setGosterilen(new Set());
   }
 
-  function hazirla(yeniden: boolean) {
-    const r = tarzYap(parcalar, {
-      etkinlik,
-      hava,
-      sabitId: sabit?.id,
-      reddedilen: new Set(begenilmeyen),
-      haric: yeniden ? gosterilen : undefined,
-      tarzlar,
-      tesettur,
-    });
+  async function hazirla(yeniden: boolean) {
+    const no = ++istekNo.current;
+    setYukleniyor(true);
+    const r = await stilisteSor(
+      parcalar,
+      {
+        etkinlik,
+        hava,
+        sabitId: sabit?.id,
+        reddedilen: new Set(begenilmeyen),
+        haric: yeniden ? gosterilen : undefined,
+        tarzlar,
+        tesettur,
+      },
+      {
+        not,
+        havaMetni: havaMetni(hava, sehir?.ad, havaSecim === null ? havaBilgisi.durum : null),
+        cinsiyet,
+        kombinler: kayitlilar,
+        begenilen,
+      },
+    );
+    if (no !== istekNo.current) return;
+    setYukleniyor(false);
     const anahtarlar = new Set(yeniden ? gosterilen : []);
     r.kombinler.forEach((k) => anahtarlar.add(k.anahtar));
     setGosterilen(anahtarlar);
-    setSonuc({ ...r, bitti: yeniden && r.kombinler.length === 0 });
+    setSonuc({ kombinler: r.kombinler, uyarilar: r.uyarilar, durum: r.durum, bitti: yeniden && r.kombinler.length === 0 });
     sonucaKaydir.current = true;
   }
 
@@ -213,7 +235,26 @@ export default function Stil() {
             </View>
           </View>
 
-          <Buton yazi={t.stil.hazirla} onPress={() => hazirla(false)} simge={<Simge ad="stil" boyut={16} renk={renk.zemin} kalinlik={1.6} />} />
+          <View style={{ gap: 10 }}>
+            <Etiket>{t.stil.not}</Etiket>
+            <TextInput
+              value={not}
+              onChangeText={setNot}
+              placeholder={t.stil.notYer}
+              placeholderTextColor={renk.bosNokta}
+              style={st.notGirdi}
+              multiline
+              maxLength={300}
+              accessibilityLabel={t.stil.not}
+            />
+          </View>
+
+          <Buton
+            yazi={yukleniyor ? t.stil.dusunuyor : t.stil.hazirla}
+            onPress={() => hazirla(false)}
+            devreDisi={yukleniyor}
+            simge={yukleniyor ? <ActivityIndicator size="small" color={renk.zemin} /> : <Simge ad="stil" boyut={16} renk={renk.zemin} kalinlik={1.6} />}
+          />
 
           {sonuc ? (
             <View
@@ -228,6 +269,7 @@ export default function Stil() {
                 <Text key={u} style={st.uyari}>{t.stil.uyari[u]}</Text>
               ))}
               {sonuc.bitti ? <Text style={st.uyari}>{t.stil.bitti}</Text> : null}
+              {t.stil.stilistDurum[sonuc.durum] ? <Text style={st.uyari}>{t.stil.stilistDurum[sonuc.durum]}</Text> : null}
 
               {sonuc.kombinler.map((k, i) => {
                 const kayitli = !!kaydedilen[k.anahtar];
@@ -236,14 +278,21 @@ export default function Stil() {
                   <View key={k.anahtar} style={st.kart}>
                     <Etiket renk={renk.vurgu}>{t.stil.kombinNo(i + 1, sonuc.kombinler.length)}</Etiket>
                     <KombinKolaj ogeler={k.ogeler} yukseklik={360} />
-                    <View style={{ gap: 6 }}>
-                      {k.nedenler.slice(0, 4).map((n, j) => (
-                        <View key={j} style={st.neden}>
-                          <View style={st.nokta} />
-                          <Text style={st.nedenYazi}>{nedenMetni(n)}</Text>
-                        </View>
-                      ))}
-                    </View>
+                    {k.aciklama ? (
+                      <View style={{ gap: 6 }}>
+                        <Etiket renk={renk.vurgu} boyut={9}>{t.stil.stilistNotu}</Etiket>
+                        <Text style={st.aciklama}>{k.aciklama}</Text>
+                      </View>
+                    ) : (
+                      <View style={{ gap: 6 }}>
+                        {k.nedenler.slice(0, 4).map((n, j) => (
+                          <View key={j} style={st.neden}>
+                            <View style={st.nokta} />
+                            <Text style={st.nedenYazi}>{nedenMetni(n)}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
                     <View style={st.parcalar}>
                       {k.ogeler.map((o) => (
                         <Pressable
@@ -274,16 +323,34 @@ export default function Stil() {
                         simge={<Simge ad="tik" boyut={16} kalinlik={1.8} />}
                       />
                     </View>
-                    <Pressable accessibilityRole="button" onPress={() => kombinBegenme(k)} hitSlop={8} style={st.begenme}>
-                      <Simge ad="kapat" boyut={14} renk={renk.soluk} />
-                      <Text style={st.begenmeYazi}>{t.stil.begenmedim}</Text>
-                    </Pressable>
+                    <View style={st.begeniSatir}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: begenilen.includes(k.anahtar) }}
+                        onPress={() => begen(k.anahtar)}
+                        hitSlop={8}
+                        style={st.begenme}
+                      >
+                        <Simge ad={begenilen.includes(k.anahtar) ? 'kalpDolu' : 'kalp'} boyut={14} renk={begenilen.includes(k.anahtar) ? renk.vurgu : renk.soluk} kalinlik={1.6} />
+                        <Text style={[st.begenmeYazi, begenilen.includes(k.anahtar) && { color: renk.vurgu }]}>{t.stil.begendim}</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" onPress={() => kombinBegenme(k)} hitSlop={8} style={st.begenme}>
+                        <Simge ad="kapat" boyut={14} renk={renk.soluk} />
+                        <Text style={st.begenmeYazi}>{t.stil.begenmedim}</Text>
+                      </Pressable>
+                    </View>
                   </View>
                 );
               })}
 
               {sonuc.kombinler.length > 0 || sonuc.bitti ? (
-                <Buton yazi={t.stil.karistir} tur="ikincil" onPress={() => hazirla(true)} simge={<Simge ad="yenile" boyut={16} kalinlik={1.5} />} />
+                <Buton
+                  yazi={yukleniyor ? t.stil.dusunuyor : t.stil.karistir}
+                  tur="ikincil"
+                  devreDisi={yukleniyor}
+                  onPress={() => hazirla(true)}
+                  simge={yukleniyor ? <ActivityIndicator size="small" color={renk.metin} /> : <Simge ad="yenile" boyut={16} kalinlik={1.5} />}
+                />
               ) : null}
             </View>
           ) : null}
@@ -334,7 +401,20 @@ const st = StyleSheet.create({
   parcaFoto: { width: 26, height: 26 },
   parcaAd: { fontFamily: yazi.govdeOrta, fontSize: 12, color: renk.metin, flexShrink: 1 },
   butonlar: { flexDirection: 'row', gap: 12 },
+  begeniSatir: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
   begenme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 },
+  aciklama: { fontFamily: yazi.serifItalik, fontSize: 19, lineHeight: 26, color: renk.metin },
+  notGirdi: {
+    fontFamily: yazi.govde,
+    fontSize: 14,
+    lineHeight: 20,
+    color: renk.metin,
+    minHeight: 44,
+    padding: 0,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: renk.cizgi,
+  },
   begenmeYazi: { fontFamily: yazi.govde, fontSize: 13, color: renk.soluk },
   bos: { alignItems: 'center', gap: 12, paddingTop: 40 },
   bosBaslik: { fontFamily: yazi.serifItalik, fontSize: 30, color: renk.metin, textAlign: 'center', marginTop: 8 },
