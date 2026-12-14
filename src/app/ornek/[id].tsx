@@ -1,4 +1,4 @@
-// Örnek kombin detayı: büyük görsel (dokun: 2. seçenek), stilist notu, parçalar, bugün giydim, üzerimde gör, kombinlerime kaydet.
+// Örnek kombin detayı (sağa/sola: komşu örnek): büyük görsel (dokun: 2. seçenek), stilist notu, parçalar, bugün giydim, üzerimde gör, kombinlerime kaydet.
 // Giyilen ya da kaydedilen örnek, Kombinler'e normal kayıtlı kombin olarak girer (giyilme sayısı orada tutulur).
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,12 +6,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrnekGorsel } from '@/components/OrnekGorsel';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
-import { geriDon } from '@/lib/gezinti';
+import { geriDon, siraAl, siraKaydet } from '@/lib/gezinti';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
 import { useOrnekler } from '@/lib/ornekler';
@@ -49,9 +50,12 @@ export default function OrnekDetay() {
     giydim(kayitliKombin().id);
   }
 
+  const sira = siraAl('ornek', ornek.id, ornekler.map((x) => x.id));
+
   return (
     <View style={st.ekran}>
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+      <KaydirmaliGecis liste={sira} id={ornek.id} onGit={(yeni) => router.setParams({ id: yeni })} sayacUst={top + 12}>
+      <ScrollView key={ornek.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
           <OrnekGorsel ornek={ornek} />
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, { top: top + 4 }]}>
@@ -76,7 +80,10 @@ export default function OrnekDetay() {
               <Pressable
                 key={x.parca.id}
                 accessibilityRole="link"
-                onPress={() => router.push({ pathname: '/parca/[id]', params: { id: x.parca.id } })}
+                onPress={() => {
+                  siraKaydet('parca', ogeler.map((y) => y.parca.id));
+                  router.push({ pathname: '/parca/[id]', params: { id: x.parca.id } });
+                }}
                 style={({ pressed }) => [st.satir, { opacity: pressed ? 0.7 : 1 }]}
               >
                 <View style={st.parcaSol}>
@@ -113,6 +120,7 @@ export default function OrnekDetay() {
           </View>
         </View>
       </ScrollView>
+      </KaydirmaliGecis>
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { siraKaydet } from '@/lib/gezinti';
 import { useGardirop } from '@/lib/gardirop';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
 import { renk, yazi } from '@/theme';
@@ -57,7 +58,10 @@ export default function Kombinler() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={item.ad}
-              onPress={() => router.push({ pathname: '/kombin/[id]', params: { id: item.id } })}
+              onPress={() => {
+                siraKaydet('kombin', kombinler.map((x) => x.id));
+                router.push({ pathname: '/kombin/[id]', params: { id: item.id } });
+              }}
               style={({ pressed }) => [st.kart, { opacity: pressed ? 0.85 : 1 }]}
             >
               <KombinKolaj ogeler={kombinOgeleri(item, parcalar)} yukseklik={220} />

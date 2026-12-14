@@ -11,7 +11,7 @@ import { useDil } from '@/i18n';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { giyimGunleri, gunAnahtari, useGardirop } from '@/lib/gardirop';
-import { geriDon } from '@/lib/gezinti';
+import { geriDon, siraKaydet } from '@/lib/gezinti';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
 import { renk, urunGolgesi, yazi } from '@/theme';
@@ -52,7 +52,10 @@ export default function KombinOnizle() {
               <Pressable
                 key={o.parca.id}
                 accessibilityRole="link"
-                onPress={() => router.push({ pathname: '/parca/[id]', params: { id: o.parca.id } })}
+                onPress={() => {
+                            siraKaydet('parca', ogeler.map((x) => x.parca.id));
+                            router.push({ pathname: '/parca/[id]', params: { id: o.parca.id } });
+                          }}
                 style={({ pressed }) => [st.satir, { opacity: pressed ? 0.7 : 1 }]}
               >
                 <View style={st.parcaSol}>

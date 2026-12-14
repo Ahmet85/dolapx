@@ -5,11 +5,12 @@ import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
-import { geriDon } from '@/lib/gezinti';
+import { geriDon, siraAl, siraKaydet } from '@/lib/gezinti';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { altKategoriBul } from '@/lib/kategoriler';
@@ -56,9 +57,12 @@ export default function KombinDetay() {
     ]);
   }
 
+  const sira = siraAl('kombin', kombin.id, kombinler.map((x) => x.id));
+
   return (
     <View style={st.ekran}>
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+      <KaydirmaliGecis liste={sira} id={kombin.id} onGit={(yeni) => router.setParams({ id: yeni })} sayacUst={top + 12}>
+      <ScrollView key={kombin.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
           <KombinKolaj ogeler={ogeler} yukseklik={440} />
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, st.sol, { top: top + 4 }]}>
@@ -84,7 +88,10 @@ export default function KombinDetay() {
               <Pressable
                 key={o.parca.id}
                 accessibilityRole="link"
-                onPress={() => router.push({ pathname: '/parca/[id]', params: { id: o.parca.id } })}
+                onPress={() => {
+                  siraKaydet('parca', ogeler.map((x) => x.parca.id));
+                  router.push({ pathname: '/parca/[id]', params: { id: o.parca.id } });
+                }}
                 style={({ pressed }) => [st.satir, { opacity: pressed ? 0.7 : 1 }]}
               >
                 <View style={st.parcaSol}>
@@ -120,6 +127,7 @@ export default function KombinDetay() {
           </View>
         </View>
       </ScrollView>
+      </KaydirmaliGecis>
     </View>
   );
 }

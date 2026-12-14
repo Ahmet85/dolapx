@@ -9,6 +9,7 @@ import { Simge } from '@/components/Simge';
 import { VitrinKart } from '@/components/VitrinKart';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
+import { siraKaydet } from '@/lib/gezinti';
 import { DESENLER, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
@@ -214,7 +215,13 @@ export default function Gardirop() {
             contentContainerStyle={st.izgara}
             renderItem={({ item, index }) => (
               <>
-                <VitrinKart parca={item} onPress={() => router.push({ pathname: '/parca/[id]', params: { id: item.id } })} />
+                <VitrinKart
+                  parca={item}
+                  onPress={() => {
+                    siraKaydet('parca', gorunen.map((x) => x.id));
+                    router.push({ pathname: '/parca/[id]', params: { id: item.id } });
+                  }}
+                />
                 {/* Tek kalan son kart tüm satırı kaplamasın */}
                 {index === gorunen.length - 1 && gorunen.length % 2 === 1 ? <View style={{ flex: 1 }} /> : null}
               </>

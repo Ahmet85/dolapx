@@ -451,7 +451,7 @@ export const tr = {
     kaydedildi: 'Kombinlerinde',
     bulunamadi: 'Örnek kombin bulunamadı.',
     buyut: 'Büyüt',
-    buyutIpucu: 'İki parmakla büyüt · çift dokun',
+    buyutIpucu: 'İki parmakla büyüt · çift dokun · kaydır: sonraki',
   },
   uzerimde: {
     etiket: 'Hızlı bak',
@@ -936,7 +936,7 @@ export const en: Metinler = {
     kaydedildi: 'In your outfits',
     bulunamadi: 'Sample outfit not found.',
     buyut: 'Enlarge',
-    buyutIpucu: 'Pinch to zoom · double-tap',
+    buyutIpucu: 'Pinch to zoom · double-tap · swipe: next',
   },
   uzerimde: {
     etiket: 'Quick look',

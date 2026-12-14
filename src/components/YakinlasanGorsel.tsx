@@ -1,7 +1,8 @@
 // İki parmakla büyütülen, büyükken tek parmakla kaydırılan, çift dokununca yakınlaşan görsel.
+// Büyütülmemişken sağa/sola kaydırmak bir sonraki/önceki görsele geçer (onKaydir).
 // Ek kütüphane yok: React Native'in PanResponder'ı (web'de de dokunmatik çalışır).
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 
 const EN_COK = 4;
@@ -16,7 +17,7 @@ function kur() {
   const olcek = new Animated.Value(1);
   const kx = new Animated.Value(0);
   const ky = new Animated.Value(0);
-  const d = { s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
+  const d = { kaydir: undefined as ((yon: 1 | -1) => boolean) | undefined, s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
   const boyut = (g: number, y: number) => {
     d.g = g;
     d.y0 = y;
@@ -65,10 +66,20 @@ function kur() {
         } else if (d.s > 1) {
           d.x = d.basX + g.dx - d.gx0;
           d.y = d.basY + g.dy - d.gy0;
+        } else if (d.kaydir && d.parmak === 1 && Math.abs(g.dx) > Math.abs(g.dy)) {
+          kx.setValue(g.dx * 0.8); // normal boyutta yatay sürükleme: sonraki görsele geçiş
+          return;
         }
         uygula();
       },
       onPanResponderRelease: (_e, g) => {
+        if (d.s <= 1.05 && d.kaydir && d.parmak <= 1 && Math.abs(g.dx) > Math.abs(g.dy)) {
+          const yon: 1 | -1 = g.dx < 0 ? 1 : -1;
+          if ((Math.abs(g.dx) > d.g * 0.2 || Math.abs(g.vx) > 0.45) && d.kaydir(yon)) {
+            d.parmak = 0;
+            return; // yeni görsel kendi bileşeniyle gelir
+          }
+        }
         const dokunus = Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8 && d.parmak <= 1;
         if (dokunus) {
           const simdi = Date.now();
@@ -92,11 +103,17 @@ function kur() {
       },
     });
   })();
-  return { yonetici, donusum, boyut };
+  const kaydirAyarla = (f?: (yon: 1 | -1) => boolean) => {
+    d.kaydir = f;
+  };
+  return { yonetici, donusum, boyut, kaydirAyarla };
 }
 
-export function YakinlasanGorsel({ uri }: { uri: string }) {
-  const [{ yonetici, donusum, boyut }] = useState(kur);
+export function YakinlasanGorsel({ uri, onKaydir }: { uri: string; onKaydir?: (yon: 1 | -1) => boolean }) {
+  const [{ yonetici, donusum, boyut, kaydirAyarla }] = useState(kur);
+  useEffect(() => {
+    kaydirAyarla(onKaydir);
+  });
 
   return (
     <View

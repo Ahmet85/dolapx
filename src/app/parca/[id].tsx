@@ -1,10 +1,11 @@
-// Parça detayı: vitrin fotoğrafı, etiketler, bugün giydim, temizlemede, sil.
+// Parça detayı: vitrin fotoğrafı, etiketler, bugün giydim, temizlemede, sil. Sağa/sola kaydırınca geldiğin listedeki komşu parça.
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Buton, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/components/Ortak';
+import { KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { arkaPlanDestekleniyor, arkaPlaniKaldir } from '@/lib/arkaPlan';
@@ -12,7 +13,7 @@ import { utuDestekleniyor } from '@/lib/utu';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { yuvasi } from '@/lib/giydir';
 import { fotoAdresi } from '@/lib/fotoDepo';
-import { geriDon } from '@/lib/gezinti';
+import { geriDon, siraAl } from '@/lib/gezinti';
 import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategoriBul } from '@/lib/kategoriler';
@@ -101,9 +102,12 @@ export default function ParcaDetay() {
     satirlar.push([t.alan.giyimBasi, para(parca.fiyat / Math.max(1, parca.giyilmeSayisi), dil)]);
   }
 
+  const sira = siraAl('parca', parca.id, parcalar.map((x) => x.id));
+
   return (
     <View style={st.ekran}>
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+      <KaydirmaliGecis liste={sira} id={parca.id} onGit={(yeni) => router.setParams({ id: yeni })} sayacUst={top + 12}>
+      <ScrollView key={parca.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={[st.sahne, { height: 400 + top }]}>
           <Spot merkez="#2E2925" kenar="#161412" cy="52%" />
           <Image source={{ uri: fotoAdresi(parca.foto) }} style={[st.foto, { marginTop: top + 30 }]} contentFit="contain" />
@@ -192,6 +196,7 @@ export default function ParcaDetay() {
           </View>
         </View>
       </ScrollView>
+      </KaydirmaliGecis>
     </View>
   );
 }

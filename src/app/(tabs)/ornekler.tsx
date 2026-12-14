@@ -7,6 +7,7 @@ import { OrnekGorsel } from '@/components/OrnekGorsel';
 import { Buton, Cip, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { siraKaydet } from '@/lib/gezinti';
 import { useOrnekler, type OrnekKombin } from '@/lib/ornekler';
 import { renk, yazi } from '@/theme';
 
@@ -77,7 +78,10 @@ export default function Ornekler() {
                 <Pressable
                   accessibilityRole="link"
                   accessibilityLabel={o.ad}
-                  onPress={() => router.push({ pathname: '/ornek/[id]', params: { id: o.id } })}
+                  onPress={() => {
+                    siraKaydet('ornek', bolumler.flatMap((x) => x.kombinler.map((y) => y.id)));
+                    router.push({ pathname: '/ornek/[id]', params: { id: o.id } });
+                  }}
                   style={({ pressed }) => [{ gap: 3, opacity: pressed ? 0.7 : 1 }]}
                 >
                   <Etiket>{String(o.no).padStart(2, '0')}</Etiket>

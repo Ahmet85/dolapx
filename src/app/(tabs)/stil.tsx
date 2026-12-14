@@ -10,6 +10,7 @@ import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { siraKaydet } from '@/lib/gezinti';
 import { DESENLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
@@ -298,7 +299,10 @@ export default function Stil() {
                         <Pressable
                           key={o.parca.id}
                           accessibilityRole="link"
-                          onPress={() => router.push({ pathname: '/parca/[id]', params: { id: o.parca.id } })}
+                          onPress={() => {
+                            siraKaydet('parca', k.ogeler.map((x) => x.parca.id));
+                            router.push({ pathname: '/parca/[id]', params: { id: o.parca.id } });
+                          }}
                           style={({ pressed }) => [st.parcaCip, { opacity: pressed ? 0.7 : 1 }]}
                         >
                           <Image source={{ uri: fotoAdresi(o.parca.foto) }} style={st.parcaFoto} contentFit="contain" />

@@ -1,5 +1,6 @@
 // Örnek kombin görseli tam ekran: iki parmakla büyüt, kaydır, çift dokun; üstten gerçekçi / 2. seçenek seçilir.
-import { useLocalSearchParams } from 'expo-router';
+// Büyütülmemişken sağa/sola kaydırınca komşu örnek kombin.
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,7 @@ import { Simge } from '@/components/Simge';
 import { YakinlasanGorsel } from '@/components/YakinlasanGorsel';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
-import { geriDon } from '@/lib/gezinti';
+import { geriDon, siraAl } from '@/lib/gezinti';
 import { useOrnekler } from '@/lib/ornekler';
 import { renk, yazi } from '@/theme';
 
@@ -19,6 +20,20 @@ export default function OrnekGorselTamEkran() {
   const { top, bottom } = useSafeAreaInsets();
   const o = ornekler.find((x) => x.id === id);
   const [ikinci, setIkinci] = useState(ilk === '1');
+  const [sonId, setSonId] = useState(id);
+  if (id !== sonId) {
+    // Komşu örneğe geçildi: ana görselden başla
+    setSonId(id);
+    setIkinci(false);
+  }
+  const sira = siraAl('ornek', id, ornekler.map((x) => x.id));
+  const konum = sira.indexOf(id);
+  const kaydir = (yon: 1 | -1) => {
+    const hedef = sira[konum + yon];
+    if (!hedef) return false;
+    router.setParams({ id: hedef, ikinci: '0' });
+    return true;
+  };
 
   const ref = o && (ikinci && o.gorsel2 ? o.gorsel2 : o.gorsel);
   const anaAd = o?.kolaj ? t.ornek.kolaj : t.ornek.gercekci;
@@ -26,7 +41,7 @@ export default function OrnekGorselTamEkran() {
   return (
     <View style={st.ekran}>
       {/* key: görsel değişince yakınlaştırma sıfırlanır */}
-      {ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} /> : null}
+      {ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} /> : null}
 
       <View style={[st.ust, { top: top + 4 }]} pointerEvents="box-none">
         <YuvarlakButon etiket={dil === 'tr' ? 'Kapat' : 'Close'} onPress={() => geriDon()} style={st.yuvarlak}>
@@ -42,6 +57,7 @@ export default function OrnekGorselTamEkran() {
 
       <View style={[st.alt, { bottom: bottom + 16 }]} pointerEvents="none">
         {o ? <Text style={st.ad}>{o.ad}</Text> : null}
+        {sira.length > 1 ? <Text style={st.ipucu}>{`${konum + 1} / ${sira.length}`}</Text> : null}
         <Text style={st.ipucu}>{t.ornek.buyutIpucu}</Text>
       </View>
     </View>
