@@ -253,6 +253,7 @@ export const tr = {
     giyecegim: 'Bunu giyeceğim',
     giyildi: 'Bugün giyildi',
     baska: 'Başka',
+    buyut: 'Günün kombinini büyük aç',
     havaYok: 'Mevsime göre',
   },
   eksik: {
@@ -703,6 +704,7 @@ export const en: Metinler = {
     giyecegim: "I'll wear this",
     giyildi: 'Worn today',
     baska: 'Another',
+    buyut: 'Open outfit of the day',
     havaYok: 'By season',
   },
   eksik: {

@@ -1,6 +1,8 @@
 // Gardırop'un başında "günün kombini": şehrin havasına ve tarzına göre, gün boyu aynı kalan tek öneri.
 // Seçim cihazda saklanır; "Başka" bir sonrakine geçer, "Bunu giyeceğim" parçaları bugün giyildi yapar.
+// Kolaja ya da parça adlarına dokununca kombin büyük açılır (kombin-onizle).
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDil } from '@/i18n';
@@ -78,22 +80,28 @@ export function GununKombini() {
     setKayit(yeni);
     AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
   };
+  const ac = () => router.push({ pathname: '/kombin-onizle', params: { parcalar: ogeler.map((o) => o.parca.id).join(','), ad: t.gunun.etiket } });
   const d = hava.durum;
   const bilgi = sehir && d ? `${sehir.ad} · ${d.sicaklik}° · ${t.stil.havaKisa[havaId]}` : `${t.gunun.havaYok} · ${t.stil.havaKisa[havaId]}`;
 
   return (
     <View style={st.kart}>
-      <KombinKolaj ogeler={ogeler} yukseklik={190} style={st.kolaj} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t.gunun.buyut} onPress={ac} style={({ pressed }) => [st.kolaj, { opacity: pressed ? 0.85 : 1 }]}>
+        <KombinKolaj ogeler={ogeler} yukseklik={190} />
+        <View style={st.buyut} pointerEvents="none">
+          <Simge ad="ara" boyut={13} renk={renk.metin} kalinlik={1.6} />
+        </View>
+      </Pressable>
       <View style={st.sag}>
         <View style={{ gap: 4 }}>
           <Etiket renk={renk.vurgu} boyut={10}>{t.gunun.etiket}</Etiket>
           <Text style={st.bilgi} numberOfLines={2}>{bilgi}</Text>
         </View>
-        <View style={{ gap: 3 }}>
+        <Pressable accessibilityRole="link" onPress={ac} style={{ gap: 3 }}>
           {ogeler.slice(0, 4).map((o) => (
             <Text key={o.parca.id} style={st.parca} numberOfLines={1}>{o.parca.ad}</Text>
           ))}
-        </View>
+        </Pressable>
         <View style={{ gap: 10 }}>
           <Pressable
             accessibilityRole="button"
@@ -120,6 +128,7 @@ export function GununKombini() {
 const st = StyleSheet.create({
   kart: { flexDirection: 'row', gap: 16, paddingBottom: 20, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
   kolaj: { width: 150 },
+  buyut: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,14,13,0.62)' },
   sag: { flex: 1, justifyContent: 'space-between', paddingVertical: 4 },
   bilgi: { fontFamily: yazi.serif, fontSize: 20, lineHeight: 24, color: renk.metin },
   parca: { fontFamily: yazi.govde, fontSize: 12, color: renk.ikincil },
