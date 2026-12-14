@@ -1,0 +1,116 @@
+// İki parmakla büyütülen, büyükken tek parmakla kaydırılan, çift dokununca yakınlaşan görsel.
+// Ek kütüphane yok: React Native'in PanResponder'ı (web'de de dokunmatik çalışır).
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { Animated, Easing, PanResponder, Platform, StyleSheet, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
+
+const EN_COK = 4;
+const CIFT_DOKUNUS = 2.5;
+
+type Nokta = { pageX: number; pageY: number };
+const mesafe = (t: readonly Nokta[]) => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
+const sinirla = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+
+/** Bir görselin yakınlaştırma durumu ve dokunma yöneticisi (bileşen başına bir kez kurulur). */
+function kur() {
+  const olcek = new Animated.Value(1);
+  const kx = new Animated.Value(0);
+  const ky = new Animated.Value(0);
+  const d = { s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
+  const boyut = (g: number, y: number) => {
+    d.g = g;
+    d.y0 = y;
+  };
+  const donusum = [{ translateX: kx }, { translateY: ky }, { scale: olcek }];
+  const yonetici = (() => {
+    const uygula = (animasyonlu = false) => {
+      // Büyütülmüş görsel kenarlarından fazla kaymasın.
+      const sinirX = ((d.s - 1) * d.g) / 2;
+      const sinirY = ((d.s - 1) * d.y0) / 2;
+      d.x = sinirla(d.x, -sinirX, sinirX);
+      d.y = sinirla(d.y, -sinirY, sinirY);
+      if (animasyonlu) {
+        Animated.parallel([
+          Animated.timing(olcek, { toValue: d.s, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+          Animated.timing(kx, { toValue: d.x, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+          Animated.timing(ky, { toValue: d.y, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+        ]).start();
+      } else {
+        olcek.setValue(d.s);
+        kx.setValue(d.x);
+        ky.setValue(d.y);
+      }
+    };
+    // Parmak sayısı değişince hareketin başlangıcı yeniden alınır (sıçrama olmasın).
+    const tabanAl = (e: GestureResponderEvent, gx: number, gy: number) => {
+      const t = e.nativeEvent.touches;
+      d.parmak = t.length;
+      d.basS = d.s;
+      d.basX = d.x;
+      d.basY = d.y;
+      d.gx0 = gx;
+      d.gy0 = gy;
+      d.basMesafe = t.length >= 2 ? mesafe(t) : 0;
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => tabanAl(e, 0, 0),
+      onPanResponderMove: (e, g) => {
+        const t = e.nativeEvent.touches;
+        if (t.length !== d.parmak) tabanAl(e, g.dx, g.dy);
+        if (t.length >= 2 && d.basMesafe > 0) {
+          d.s = sinirla((d.basS * mesafe(t)) / d.basMesafe, 1, EN_COK);
+        } else if (d.s > 1) {
+          d.x = d.basX + g.dx - d.gx0;
+          d.y = d.basY + g.dy - d.gy0;
+        }
+        uygula();
+      },
+      onPanResponderRelease: (_e, g) => {
+        const dokunus = Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8 && d.parmak <= 1;
+        if (dokunus) {
+          const simdi = Date.now();
+          if (simdi - d.son < 320) {
+            d.s = d.s > 1.05 ? 1 : CIFT_DOKUNUS;
+            d.x = 0;
+            d.y = 0;
+            d.son = 0;
+            uygula(true);
+            return;
+          }
+          d.son = simdi;
+        }
+        if (d.s < 1.05) {
+          d.s = 1;
+          d.x = 0;
+          d.y = 0;
+          uygula(true);
+        }
+        d.parmak = 0;
+      },
+    });
+  })();
+  return { yonetici, donusum, boyut };
+}
+
+export function YakinlasanGorsel({ uri }: { uri: string }) {
+  const [{ yonetici, donusum, boyut }] = useState(kur);
+
+  return (
+    <View
+      style={[st.alan, Platform.OS === 'web' ? ({ touchAction: 'none' } as ViewStyle) : null]}
+      onLayout={(e) => boyut(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
+      {...yonetici.panHandlers}
+    >
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: donusum }]}>
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
+      </Animated.View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  alan: { flex: 1, overflow: 'hidden' },
+});

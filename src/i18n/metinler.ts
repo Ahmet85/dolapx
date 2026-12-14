@@ -402,7 +402,7 @@ export const tr = {
   },
   ornek: {
     baslik: 'Örnek hazır kombinler',
-    not: 'Stilist seçkisinden kombinler, giyilmiş halde. Görsele dokun: 2. seçenek.',
+    not: 'Stilist seçkisinden kombinler, giyilmiş halde. Görsele dokun: 2. seçenek; büyüteçle tam ekran.',
     bosBaslik: 'Henüz örnek kombin yok',
     bosMetin: 'Örnek kombin dosyasını Profil → Dosyadan içe aktar ile yükle; kombinler burada görünür.',
     profileGit: 'Profil’e git',
@@ -413,6 +413,8 @@ export const tr = {
     kaydet: 'Kombinlerime kaydet',
     kaydedildi: 'Kombinlerinde',
     bulunamadi: 'Örnek kombin bulunamadı.',
+    buyut: 'Büyüt',
+    buyutIpucu: 'İki parmakla büyüt · çift dokun',
   },
   uzerimde: {
     etiket: 'Hızlı bak',
@@ -848,7 +850,7 @@ export const en: Metinler = {
   },
   ornek: {
     baslik: 'Ready-made sample outfits',
-    not: 'Outfits from the stylist edit, as worn. Tap the image: option 2.',
+    not: 'Outfits from the stylist edit, as worn. Tap the image: option 2; magnifier for full screen.',
     bosBaslik: 'No sample outfits yet',
     bosMetin: 'Load the sample outfit file with Profile → Import from file; the outfits will appear here.',
     profileGit: 'Go to Profile',
@@ -859,6 +861,8 @@ export const en: Metinler = {
     kaydet: 'Save to my outfits',
     kaydedildi: 'In your outfits',
     bulunamadi: 'Sample outfit not found.',
+    buyut: 'Enlarge',
+    buyutIpucu: 'Pinch to zoom · double-tap',
   },
   uzerimde: {
     etiket: 'Quick look',
