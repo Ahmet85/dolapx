@@ -1,7 +1,8 @@
 // Örnek kombin detayı (sağa/sola: komşu örnek): büyük görsel (dokun: 2. seçenek), stilist notu, parçalar, bugün giydim, üzerimde gör, kombinlerime kaydet.
 // Giyilen ya da kaydedilen örnek, Kombinler'e normal kayıtlı kombin olarak girer (giyilme sayısı orada tutulur).
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrnekGorsel } from '@/components/OrnekGorsel';
@@ -12,7 +13,8 @@ import { useDil } from '@/i18n';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
-import { geriDon, siraAl, siraKaydet } from '@/lib/gezinti';
+import { geriDon, komsular, siraAl, siraKaydet, sonGoruleniAl } from '@/lib/gezinti';
+import { onYukle } from '@/lib/onYukle';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
 import { useOrnekler } from '@/lib/ornekler';
@@ -26,6 +28,19 @@ export default function OrnekDetay() {
   const { kombinler, kaydet, giydim } = useKombinler();
   const { top, bottom } = useSafeAreaInsets();
   const o = ornekler.find((x) => x.id === id);
+
+  // Tam ekranda başka örneğe kaydırılıp kapatıldıysa burası da ona geçer
+  useFocusEffect(
+    useCallback(() => {
+      const son = sonGoruleniAl('ornek');
+      if (son && son !== id) router.setParams({ id: son });
+    }, [id]),
+  );
+  // Kaydırınca gelecek örneklerin görselleri önceden yüklensin
+  useEffect(() => {
+    const s = siraAl('ornek', id, ornekler.map((x) => x.id));
+    onYukle(komsular(s, id).map((k) => fotoAdresi(ornekler.find((x) => x.id === k)?.gorsel)));
+  }, [id, ornekler]);
 
   if (!o) {
     return (

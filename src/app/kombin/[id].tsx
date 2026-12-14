@@ -1,6 +1,7 @@
 // Kombin detayı: büyük kolaj, parçalar, bugün giydim, düzenle, sil.
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
@@ -10,7 +11,8 @@ import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
-import { geriDon, siraAl, siraKaydet } from '@/lib/gezinti';
+import { geriDon, komsular, siraAl, siraKaydet } from '@/lib/gezinti';
+import { onYukle } from '@/lib/onYukle';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { altKategoriBul } from '@/lib/kategoriler';
@@ -23,6 +25,13 @@ export default function KombinDetay() {
   const { kombinler, giydim, sil } = useKombinler();
   const { top, bottom } = useSafeAreaInsets();
   const k = kombinler.find((x) => x.id === id);
+
+  // Kaydırınca gelecek kombinlerin parça fotoğrafları önceden yüklensin
+  useEffect(() => {
+    const s = siraAl('kombin', id, kombinler.map((x) => x.id));
+    const idler = komsular(s, id).flatMap((kid) => kombinler.find((x) => x.id === kid)?.parcaIdler ?? []);
+    onYukle(idler.map((pid) => fotoAdresi(parcalar.find((x) => x.id === pid)?.foto)));
+  }, [id, kombinler, parcalar]);
 
   if (!k) {
     return (

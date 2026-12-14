@@ -1,7 +1,7 @@
 // Örnek kombin görseli tam ekran: iki parmakla büyüt, kaydır, çift dokun; üstten gerçekçi / 2. seçenek seçilir.
-// Büyütülmemişken sağa/sola kaydırınca komşu örnek kombin.
+// Büyütülmemişken sağa/sola kaydırınca komşu örnek kombin, aşağı çekince kapanır.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cip, YuvarlakButon } from '@/components/Ortak';
@@ -9,7 +9,8 @@ import { Simge } from '@/components/Simge';
 import { YakinlasanGorsel } from '@/components/YakinlasanGorsel';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
-import { geriDon, siraAl } from '@/lib/gezinti';
+import { geriDon, komsular, siraAl, sonGoruleniYaz } from '@/lib/gezinti';
+import { onYukle } from '@/lib/onYukle';
 import { useOrnekler } from '@/lib/ornekler';
 import { renk, yazi } from '@/theme';
 
@@ -28,6 +29,12 @@ export default function OrnekGorselTamEkran() {
   }
   const sira = siraAl('ornek', id, ornekler.map((x) => x.id));
   const konum = sira.indexOf(id);
+  useEffect(() => {
+    // Detaya dönünce o da bu örneğe geçsin; komşuların görselleri önceden yüklensin
+    sonGoruleniYaz('ornek', id);
+    const s = siraAl('ornek', id, ornekler.map((x) => x.id));
+    onYukle(komsular(s, id).map((k) => fotoAdresi(ornekler.find((x) => x.id === k)?.gorsel)));
+  }, [id, ornekler]);
   const kaydir = (yon: 1 | -1) => {
     const hedef = sira[konum + yon];
     if (!hedef) return false;
@@ -41,7 +48,7 @@ export default function OrnekGorselTamEkran() {
   return (
     <View style={st.ekran}>
       {/* key: görsel değişince yakınlaştırma sıfırlanır */}
-      {ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} /> : null}
+      {ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} /> : null}
 
       <View style={[st.ust, { top: top + 4 }]} pointerEvents="box-none">
         <YuvarlakButon etiket={dil === 'tr' ? 'Kapat' : 'Close'} onPress={() => geriDon()} style={st.yuvarlak}>

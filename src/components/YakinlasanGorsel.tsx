@@ -1,5 +1,5 @@
 // İki parmakla büyütülen, büyükken tek parmakla kaydırılan, çift dokununca yakınlaşan görsel.
-// Büyütülmemişken sağa/sola kaydırmak bir sonraki/önceki görsele geçer (onKaydir).
+// Büyütülmemişken sağa/sola kaydırmak bir sonraki/önceki görsele geçer (onKaydir), aşağı çekmek kapatır (onKapat).
 // Ek kütüphane yok: React Native'in PanResponder'ı (web'de de dokunmatik çalışır).
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
@@ -17,7 +17,8 @@ function kur() {
   const olcek = new Animated.Value(1);
   const kx = new Animated.Value(0);
   const ky = new Animated.Value(0);
-  const d = { kaydir: undefined as ((yon: 1 | -1) => boolean) | undefined, s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
+  const cy = new Animated.Value(0); // aşağı çekip kapatma
+  const d = { kaydir: undefined as ((yon: 1 | -1) => boolean) | undefined, kapat: undefined as (() => void) | undefined, mod: '' as '' | 'yatay' | 'dikey', s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
   const boyut = (g: number, y: number) => {
     d.g = g;
     d.y0 = y;
@@ -57,7 +58,10 @@ function kur() {
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e) => tabanAl(e, 0, 0),
+      onPanResponderGrant: (e) => {
+        d.mod = '';
+        tabanAl(e, 0, 0);
+      },
       onPanResponderMove: (e, g) => {
         const t = e.nativeEvent.touches;
         if (t.length !== d.parmak) tabanAl(e, g.dx, g.dy);
@@ -66,20 +70,39 @@ function kur() {
         } else if (d.s > 1) {
           d.x = d.basX + g.dx - d.gx0;
           d.y = d.basY + g.dy - d.gy0;
-        } else if (d.kaydir && d.parmak === 1 && Math.abs(g.dx) > Math.abs(g.dy)) {
-          kx.setValue(g.dx * 0.8); // normal boyutta yatay sürükleme: sonraki görsele geçiş
-          return;
+        } else if (d.parmak === 1 && (d.kaydir || d.kapat)) {
+          // Normal boyutta tek parmak: yön ilk belirgin harekette seçilir (yatay: geçiş, aşağı: kapatma)
+          if (!d.mod && Math.hypot(g.dx, g.dy) > 10) d.mod = Math.abs(g.dx) > Math.abs(g.dy) ? 'yatay' : 'dikey';
+          if (d.mod === 'yatay' && d.kaydir) {
+            kx.setValue(g.dx * 0.8);
+            return;
+          }
+          if (d.mod === 'dikey' && d.kapat) {
+            cy.setValue(Math.max(0, g.dy));
+            return;
+          }
         }
         uygula();
       },
       onPanResponderRelease: (_e, g) => {
-        if (d.s <= 1.05 && d.kaydir && d.parmak <= 1 && Math.abs(g.dx) > Math.abs(g.dy)) {
+        if (d.s <= 1.05 && d.mod === 'dikey' && d.kapat) {
+          d.mod = '';
+          d.parmak = 0;
+          if (g.dy > d.y0 * 0.16 || g.vy > 0.6) {
+            d.kapat();
+            return;
+          }
+          Animated.timing(cy, { toValue: 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+          return;
+        }
+        if (d.s <= 1.05 && d.kaydir && d.parmak <= 1 && d.mod === 'yatay') {
           const yon: 1 | -1 = g.dx < 0 ? 1 : -1;
           if ((Math.abs(g.dx) > d.g * 0.2 || Math.abs(g.vx) > 0.45) && d.kaydir(yon)) {
             d.parmak = 0;
             return; // yeni görsel kendi bileşeniyle gelir
           }
         }
+        d.mod = '';
         const dokunus = Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8 && d.parmak <= 1;
         if (dokunus) {
           const simdi = Date.now();
@@ -103,16 +126,27 @@ function kur() {
       },
     });
   })();
-  const kaydirAyarla = (f?: (yon: 1 | -1) => boolean) => {
-    d.kaydir = f;
+  const ayarla = (kaydir?: (yon: 1 | -1) => boolean, kapat?: () => void) => {
+    d.kaydir = kaydir;
+    d.kapat = kapat;
   };
-  return { yonetici, donusum, boyut, kaydirAyarla };
+  const kapanis = {
+    transform: [{ translateY: cy }, { scale: cy.interpolate({ inputRange: [0, 600], outputRange: [1, 0.82], extrapolate: 'clamp' }) }],
+    opacity: cy.interpolate({ inputRange: [0, 500], outputRange: [1, 0.35], extrapolate: 'clamp' }),
+  };
+  return { yonetici, donusum, boyut, ayarla, kapanis };
 }
 
-export function YakinlasanGorsel({ uri, onKaydir }: { uri: string; onKaydir?: (yon: 1 | -1) => boolean }) {
-  const [{ yonetici, donusum, boyut, kaydirAyarla }] = useState(kur);
+interface Ozellikler {
+  uri: string;
+  onKaydir?: (yon: 1 | -1) => boolean;
+  onKapat?: () => void;
+}
+
+export function YakinlasanGorsel({ uri, onKaydir, onKapat }: Ozellikler) {
+  const [{ yonetici, donusum, boyut, ayarla, kapanis }] = useState(kur);
   useEffect(() => {
-    kaydirAyarla(onKaydir);
+    ayarla(onKaydir, onKapat);
   });
 
   return (
@@ -121,8 +155,10 @@ export function YakinlasanGorsel({ uri, onKaydir }: { uri: string; onKaydir?: (y
       onLayout={(e) => boyut(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
       {...yonetici.panHandlers}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, { transform: donusum }]}>
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
+      <Animated.View style={[StyleSheet.absoluteFill, kapanis]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { transform: donusum }]}>
+          <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
+        </Animated.View>
       </Animated.View>
     </View>
   );

@@ -56,6 +56,7 @@ export default function KokDuzen() {
               <Stack.Screen name="kombin-onizle" />
               <Stack.Screen name="ornek/[id]" />
               <Stack.Screen name="ornek-gorsel" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+              <Stack.Screen name="parca-gorsel" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
               <Stack.Screen name="analiz" />
               <Stack.Screen name="valiz" />
               <Stack.Screen name="ilan/[id]" />

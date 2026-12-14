@@ -1,8 +1,8 @@
 // Parça detayı: vitrin fotoğrafı, etiketler, bugün giydim, temizlemede, sil. Sağa/sola kaydırınca geldiğin listedeki komşu parça.
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Buton, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/components/Ortak';
 import { KaydirmaliGecis } from '@/components/KaydirmaliGecis';
@@ -13,7 +13,8 @@ import { utuDestekleniyor } from '@/lib/utu';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { yuvasi } from '@/lib/giydir';
 import { fotoAdresi } from '@/lib/fotoDepo';
-import { geriDon, siraAl } from '@/lib/gezinti';
+import { geriDon, komsular, siraAl, sonGoruleniAl } from '@/lib/gezinti';
+import { onYukle } from '@/lib/onYukle';
 import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategoriBul } from '@/lib/kategoriler';
@@ -27,6 +28,19 @@ export default function ParcaDetay() {
   const [isleniyor, setIsleniyor] = useState(false);
   const { top, bottom } = useSafeAreaInsets();
   const p = parcalar.find((x) => x.id === id);
+
+  // Tam ekranda başka parçaya kaydırılıp kapatıldıysa burası da o parçaya geçer
+  useFocusEffect(
+    useCallback(() => {
+      const son = sonGoruleniAl('parca');
+      if (son && son !== id) router.setParams({ id: son });
+    }, [id]),
+  );
+  // Kaydırınca gelecek parçaların fotoğrafları önceden yüklensin
+  useEffect(() => {
+    const s = siraAl('parca', id, parcalar.map((x) => x.id));
+    onYukle(komsular(s, id).map((k) => fotoAdresi(parcalar.find((x) => x.id === k)?.foto)));
+  }, [id, parcalar]);
 
   if (!p && !hazir) return <View style={st.ekran} />; // depo yüklenirken "bulunamadı" yanıp sönmesin
   if (!p) {
@@ -110,7 +124,17 @@ export default function ParcaDetay() {
       <ScrollView key={parca.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={[st.sahne, { height: 400 + top }]}>
           <Spot merkez="#2E2925" kenar="#161412" cy="52%" />
-          <Image source={{ uri: fotoAdresi(parca.foto) }} style={[st.foto, { marginTop: top + 30 }]} contentFit="contain" />
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityLabel={t.ornek.buyut}
+            onPress={() => router.push({ pathname: '/parca-gorsel', params: { id: parca.id } })}
+            style={[st.foto, { marginTop: top + 30 }]}
+          >
+            <Image source={{ uri: fotoAdresi(parca.foto) }} style={StyleSheet.absoluteFill} contentFit="contain" />
+          </Pressable>
+          <View style={st.buyutec} pointerEvents="none">
+            <Simge ad="ara" boyut={15} renk={renk.ikincil} kalinlik={1.6} />
+          </View>
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, st.sol, { top: top + 4 }]}>
             <Simge ad="geri" boyut={18} kalinlik={1.5} />
           </YuvarlakButon>
@@ -206,6 +230,7 @@ const st = StyleSheet.create({
   sahne: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   foto: { width: '74%', height: 300, ...urunGolgesi(22, 26, 0.6) },
   yuvarlak: { position: 'absolute', borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  buyutec: { position: 'absolute', right: 20, bottom: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,14,13,0.6)', borderWidth: 1, borderColor: renk.cizgiAcik, borderRadius: 16 },
   sol: { left: 20 },
   sag: { right: 20 },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },
