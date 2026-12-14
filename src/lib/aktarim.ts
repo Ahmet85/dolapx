@@ -128,6 +128,7 @@ function ornekleriOku(ham: unknown): OrnekKombin[] {
       gorsel: veriMi(x.gorsel) ? x.gorsel : undefined,
       gorsel2: veriMi(x.gorsel2) ? x.gorsel2 : undefined,
       kolaj: x.kolaj === true,
+      ikinciKolaj: x.ikinciKolaj === true,
       oran: typeof x.oran === 'number' && x.oran > 0.2 && x.oran < 5 ? x.oran : undefined,
     });
   }

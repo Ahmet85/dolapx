@@ -22,6 +22,8 @@ export interface OrnekKombin {
   gorsel2?: string;
   /** Ana görsel giyilmiş hal değil, düz serim kolajı mı? */
   kolaj?: boolean;
+  /** 2. görsel düz serim kolajı mı? (giyilmiş görseli gelen kombinlerde kolaj ikinci sıraya geçer) */
+  ikinciKolaj?: boolean;
   /** Görselin en/boy oranı (genişlik / yükseklik). */
   oran?: number;
 }

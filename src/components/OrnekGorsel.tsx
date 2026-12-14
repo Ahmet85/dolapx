@@ -15,7 +15,9 @@ export function OrnekGorsel({ ornek, kompakt }: { ornek: OrnekKombin; kompakt?: 
   const [ikinci, setIkinci] = useState(false);
   const ikinciVar = !!ornek.gorsel2;
   const ref = ikinci && ikinciVar ? ornek.gorsel2 : ornek.gorsel;
-  const etiket = ikinci && ikinciVar ? t.ornek.ikinci : ornek.kolaj ? t.ornek.kolaj : t.ornek.gercekci;
+  const anaAd = ornek.kolaj ? t.ornek.kolaj : t.ornek.gercekci;
+  const ikinciAd = ornek.ikinciKolaj ? t.ornek.kolaj : t.ornek.ikinci;
+  const etiket = ikinci && ikinciVar ? ikinciAd : anaAd;
 
   return (
     <View style={[st.kutu, { aspectRatio: ornek.oran ?? 1 }]}>
@@ -35,7 +37,7 @@ export function OrnekGorsel({ ornek, kompakt }: { ornek: OrnekKombin; kompakt?: 
         </Text>
         {ikinciVar && !kompakt ? (
           <Text numberOfLines={1} style={st.rozet}>
-            {buyuk(ikinci ? (ornek.kolaj ? t.ornek.kolaj : t.ornek.gercekci) : t.ornek.ikinci)} ›
+            {buyuk(ikinci ? anaAd : ikinciAd)} ›
           </Text>
         ) : null}
       </View>

@@ -35,7 +35,7 @@ export default function OrnekGorselTamEkran() {
         {o?.gorsel2 ? (
           <View style={st.cipler}>
             <Cip yazi={anaAd} secili={!ikinci} onPress={() => setIkinci(false)} />
-            <Cip yazi={t.ornek.ikinci} secili={ikinci} onPress={() => setIkinci(true)} />
+            <Cip yazi={o.ikinciKolaj ? t.ornek.kolaj : t.ornek.ikinci} secili={ikinci} onPress={() => setIkinci(true)} />
           </View>
         ) : null}
       </View>
