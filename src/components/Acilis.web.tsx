@@ -1,7 +1,7 @@
 // Açılış: oymalı gardırobun kapakları açılır, kamera içerideki krem-altın ışığa girer (public/acilis.mp4, 3 sn, sessiz).
 // Video ışıkla bittiğinde aynı renkteki perde kameraya doğru hafifçe büyüyüp yumuşayarak erir; altında uygulama
 // zaten hazırdır. İlk açılıştan sonra yalnız kapakların açıldığı kısa sürüm oynar. Dokununca atlanır; video
-// oynatılamazsa (ör. iPhone Düşük Güç Modu) doğrudan geçişe geçilir.
+// oynatılamazsa (ör. iPhone Düşük Güç Modu) gardırobun durgun karesi bir an görünür, sonra aynı geçiş.
 import { useEffect, useRef, useState } from 'react';
 import { TABAN } from '@/lib/onnx.web';
 
@@ -15,17 +15,20 @@ type Asama = 'video' | 'gecis' | 'bitti';
 export function Acilis() {
   const [asama, setAsama] = useState<Asama>('video');
   const [isik, setIsik] = useState(false); // video bitti, krem perde görünür
+  const [kapak, setKapak] = useState(false); // video oynamıyor: durgun kare görünür
   const video = useRef<HTMLVideoElement>(null);
   const bitti = useRef(false);
 
   useEffect(() => {
+    if (bitti.current) return; // açılış zaten bitti (efekt yeniden çalışırsa video baştan başlamasın)
     const v = video.current;
     const azHareket = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let kisa = false;
     try {
       kisa = !!localStorage.getItem(GORULDU);
-      localStorage.setItem(GORULDU, '1');
     } catch {}
+    const zamanlayicilar: ReturnType<typeof setTimeout>[] = [];
+    let oynadi = false;
 
     const gec = () => {
       if (bitti.current) return;
@@ -33,37 +36,67 @@ export function Acilis() {
       setIsik(true);
       // Perde bir kare görünsün, sonra erisin
       requestAnimationFrame(() => requestAnimationFrame(() => setAsama('gecis')));
-      setTimeout(() => setAsama('bitti'), GECIS_MS + 80);
+      // Katman, opaklık geçişi bitince kalkar (onTransitionEnd); bu yalnız yedek, temizlenmez
+      setTimeout(() => setAsama('bitti'), GECIS_MS + 300);
+    };
+    // Video oynatılamadı: gardırobun durgun karesi bir an görünsün, sonra aynı ışık geçişi
+    const kapaklaBitir = () => {
+      setKapak(true);
+      zamanlayicilar.push(setTimeout(gec, 1400));
     };
 
     if (!v || azHareket) {
-      gec();
-      return;
+      kapaklaBitir();
+      return () => zamanlayicilar.forEach(clearTimeout);
     }
     const zamanla = () => {
-      if (v.duration && v.currentTime >= v.duration - 0.1) gec();
+      if (v.duration && v.currentTime >= v.duration - 0.1) bitir();
+    };
+    const bitir = () => {
+      if (oynadi) {
+        try {
+          localStorage.setItem(GORULDU, '1'); // tam izlendi: bundan sonra kısa sürüm
+        } catch {}
+      }
+      gec();
+    };
+    const basladi = () => {
+      oynadi = true;
+      setKapak(false);
     };
     const hazir = () => {
       if (kisa && v.duration > KISA_BASLANGIC) v.currentTime = KISA_BASLANGIC;
     };
     v.addEventListener('loadedmetadata', hazir);
+    v.addEventListener('playing', basladi);
     v.addEventListener('timeupdate', zamanla);
-    v.addEventListener('ended', gec);
-    v.addEventListener('error', gec);
-    v.play().catch(gec); // otomatik oynatma engellendiyse
+    v.addEventListener('ended', bitir);
+    v.addEventListener('error', kapaklaBitir);
 
-    // Oynamaya hiç başlamadıysa ya da takıldıysa açılışı bekletme
-    const baslamadi = setTimeout(() => {
-      if (v.currentTime < 0.05) gec();
-    }, 1800);
-    const ustSinir = setTimeout(gec, 6000);
+    // iPhone Safari otomatik oynatmayı yalnız HTML'de "muted" ve "playsinline" görünürse kabul eder;
+    // React "muted"ı özellik olarak yazmadığı için kaynak, öznitelikler eklendikten sonra verilir.
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
+    v.src = `${TABAN}acilis.mp4`;
+    v.load();
+    v.play().catch(() => {
+      if (!oynadi) kapaklaBitir(); // otomatik oynatma engellendi (ör. Düşük Güç Modu)
+    });
+
+    // Yavaş bağlantı: 1,5 sn'de başlamadıysa durgun kare görünür; 5 sn'de hâlâ başlamadıysa beklemeden geç
+    zamanlayicilar.push(setTimeout(() => !oynadi && setKapak(true), 1500));
+    zamanlayicilar.push(setTimeout(() => !oynadi && gec(), 5000));
+    zamanlayicilar.push(setTimeout(gec, 9000));
     return () => {
       v.removeEventListener('loadedmetadata', hazir);
+      v.removeEventListener('playing', basladi);
       v.removeEventListener('timeupdate', zamanla);
-      v.removeEventListener('ended', gec);
-      v.removeEventListener('error', gec);
-      clearTimeout(baslamadi);
-      clearTimeout(ustSinir);
+      v.removeEventListener('ended', bitir);
+      v.removeEventListener('error', kapaklaBitir);
+      zamanlayicilar.forEach(clearTimeout);
     };
   }, []);
 
@@ -73,6 +106,9 @@ export function Acilis() {
   return (
     <div
       aria-hidden
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && e.propertyName === 'opacity' && geciyor) setAsama('bitti');
+      }}
       onClick={() => {
         if (!bitti.current) video.current?.dispatchEvent(new Event('ended'));
       }}
@@ -92,13 +128,26 @@ export function Acilis() {
     >
       <video
         ref={video}
-        src={`${TABAN}acilis.mp4`}
         muted
         playsInline
         autoPlay
         preload="auto"
         disablePictureInPicture
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: 'transparent' }}
+      />
+      {/* Video gecikir ya da oynamazsa gardırobun durgun karesi */}
+      <img
+        src={`${TABAN}acilis-kapak.jpg`}
+        alt=""
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          opacity: kapak ? 1 : 0,
+          transition: 'opacity 500ms ease-out',
+        }}
       />
       {/* Işık perdesi: videonun son karesiyle aynı renk; ortası hafif parlar */}
       <div
