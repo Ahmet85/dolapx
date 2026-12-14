@@ -1,0 +1,133 @@
+// Örnek kombin detayı: büyük görsel (dokun: 2. seçenek), stilist notu, parçalar, bugün giydim, üzerimde gör, kombinlerime kaydet.
+// Giyilen ya da kaydedilen örnek, Kombinler'e normal kayıtlı kombin olarak girer (giyilme sayısı orada tutulur).
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { OrnekGorsel } from '@/components/OrnekGorsel';
+import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { Simge } from '@/components/Simge';
+import { useDil } from '@/i18n';
+import { bedenDestekleniyor } from '@/lib/beden';
+import { fotoAdresi } from '@/lib/fotoDepo';
+import { ayniGun, useGardirop } from '@/lib/gardirop';
+import { geriDon } from '@/lib/gezinti';
+import { altKategoriBul } from '@/lib/kategoriler';
+import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
+import { useOrnekler } from '@/lib/ornekler';
+import { renk, urunGolgesi, yazi } from '@/theme';
+
+export default function OrnekDetay() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, dil } = useDil();
+  const { ornekler } = useOrnekler();
+  const { parcalar, bugunGiydim } = useGardirop();
+  const { kombinler, kaydet, giydim } = useKombinler();
+  const { top, bottom } = useSafeAreaInsets();
+  const o = ornekler.find((x) => x.id === id);
+
+  if (!o) {
+    return (
+      <View style={[st.ekran, { paddingTop: top + 60, alignItems: 'center' }]}>
+        <Text style={st.bilgi}>{t.ornek.bulunamadi}</Text>
+      </View>
+    );
+  }
+
+  const ornek = o;
+  const ogeler = kombinOgeleri(ornek, parcalar);
+  const eksik = ogeler.length < ornek.parcaIdler.length;
+  const anahtar = [...ornek.parcaIdler].sort().join(',');
+  const kayitli = kombinler.find((k) => [...k.parcaIdler].sort().join(',') === anahtar);
+
+  const giyildi = ayniGun(kayitli?.sonGiyilme);
+  const kayitliKombin = () =>
+    kayitli ?? kaydet({ parcaIdler: ogeler.map((x) => x.parca.id), ad: ornek.ad, etkinlik: ornek.etkinlik, kaynak: 'elle' });
+
+  function giy() {
+    ogeler.forEach((x) => bugunGiydim(x.parca.id));
+    giydim(kayitliKombin().id);
+  }
+
+  return (
+    <View style={st.ekran}>
+      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+        <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
+          <OrnekGorsel ornek={ornek} />
+          <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, { top: top + 4 }]}>
+            <Simge ad="geri" boyut={18} kalinlik={1.5} />
+          </YuvarlakButon>
+        </View>
+
+        <View style={st.icerik}>
+          <View style={{ gap: 6 }}>
+            <Etiket renk={renk.vurgu}>{`${ornek.seckin} · ${ornek.bolum}`}</Etiket>
+            <Text style={st.ad}>{ornek.ad}</Text>
+            {ornek.aciklama ? <Text style={st.aciklama}>{ornek.aciklama}</Text> : null}
+            {ornek.trend ? <Text style={st.bilgi}>{`${t.ornek.trend}: ${ornek.trend}`}</Text> : null}
+            {eksik ? <Text style={st.bilgi}>{t.kombin.eksikParca}</Text> : null}
+          </View>
+
+          <View style={st.liste}>
+            <View style={st.satir}>
+              <Etiket>{t.kombin.parcalar}</Etiket>
+            </View>
+            {ogeler.map((x) => (
+              <Pressable
+                key={x.parca.id}
+                accessibilityRole="link"
+                onPress={() => router.push({ pathname: '/parca/[id]', params: { id: x.parca.id } })}
+                style={({ pressed }) => [st.satir, { opacity: pressed ? 0.7 : 1 }]}
+              >
+                <View style={st.parcaSol}>
+                  <Image source={{ uri: fotoAdresi(x.parca.foto) }} style={st.parcaFoto} contentFit="contain" />
+                  <Text style={st.parcaAd} numberOfLines={1}>{x.parca.ad}</Text>
+                </View>
+                <Text style={st.deger}>{altKategoriBul(x.parca.kategori, x.parca.altKategori)?.ad[dil] ?? ''}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={{ gap: 12 }}>
+            <Buton
+              yazi={giyildi ? t.stil.giyildi : t.stil.giydim}
+              onPress={giy}
+              devreDisi={giyildi || ogeler.length === 0}
+              simge={<Simge ad="tik" boyut={16} renk={renk.zemin} kalinlik={2} />}
+            />
+            {bedenDestekleniyor && ogeler.length ? (
+              <Buton
+                yazi={t.uzerimde.ac}
+                tur="ikincil"
+                onPress={() => router.push({ pathname: '/uzerimde', params: { parcalar: ogeler.map((x) => x.parca.id).join(',') } })}
+                simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
+              />
+            ) : null}
+            <Buton
+              yazi={kayitli ? t.ornek.kaydedildi : t.ornek.kaydet}
+              tur="ikincil"
+              onPress={() => router.push({ pathname: '/kombin/[id]', params: { id: kayitliKombin().id } })}
+              devreDisi={ogeler.length === 0}
+              simge={<Simge ad={kayitli ? 'kalpDolu' : 'kalp'} boyut={16} kalinlik={1.4} />}
+            />
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  ekran: { flex: 1, backgroundColor: renk.zemin },
+  yuvarlak: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },
+  ad: { fontFamily: yazi.serif, fontSize: 38, lineHeight: 42, color: renk.metin },
+  aciklama: { fontFamily: yazi.govde, fontSize: 15, lineHeight: 23, color: renk.metin, marginTop: 4 },
+  liste: { borderTopWidth: 1, borderTopColor: renk.cizgi },
+  satir: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
+  parcaSol: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
+  parcaFoto: { width: 40, height: 40, ...urunGolgesi(3, 5, 0.5) },
+  parcaAd: { fontFamily: yazi.serif, fontSize: 20, color: renk.metin, flexShrink: 1 },
+  deger: { fontFamily: yazi.govde, fontSize: 13, color: renk.ikincil },
+  bilgi: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
+});

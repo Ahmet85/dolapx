@@ -340,7 +340,7 @@ export const tr = {
     kaydet: 'Böyle kaydet',
     geriAl: 'Ütüyü kaldır, eski fotoğrafa dön',
   },
-  sekme: { gardirop: 'Gardırop', stil: 'Stil', kombinler: 'Kombinler', profil: 'Profil' },
+  sekme: { gardirop: 'Gardırop', stil: 'Stil', kombinler: 'Kombinler', ornekler: 'Örnekler', profil: 'Profil' },
   profil: {
     baslik: 'Profil',
     dil: 'Dil',
@@ -394,10 +394,25 @@ export const tr = {
     gecersiz: 'Bu dosya bir DolapX dosyası değil.',
     hata: 'Bir sorun çıktı, dosya okunamadı.',
     telefonda: 'İçe aktarma şimdilik web sürümünde.',
+    ornek: (n: number) => `${n} örnek kombin eklendi.`,
     sonuc: (eklenen: number, atlanan: number, hatali: number) =>
       [eklenen ? `${eklenen} parça eklendi.` : 'Yeni parça eklenmedi.', atlanan ? `${atlanan} parça zaten dolabındaydı.` : '', hatali ? `${hatali} parça okunamadı.` : '']
         .filter(Boolean)
         .join(' '),
+  },
+  ornek: {
+    baslik: 'Örnek hazır kombinler',
+    not: 'Stilist seçkisinden kombinler, giyilmiş halde. Görsele dokun: 2. seçenek.',
+    bosBaslik: 'Henüz örnek kombin yok',
+    bosMetin: 'Örnek kombin dosyasını Profil → Dosyadan içe aktar ile yükle; kombinler burada görünür.',
+    profileGit: 'Profil’e git',
+    gercekci: 'Gerçekçi',
+    ikinci: '2. seçenek',
+    kolaj: 'Kolaj',
+    trend: 'Trend dokunuşu',
+    kaydet: 'Kombinlerime kaydet',
+    kaydedildi: 'Kombinlerinde',
+    bulunamadi: 'Örnek kombin bulunamadı.',
   },
   uzerimde: {
     etiket: 'Hızlı bak',
@@ -771,7 +786,7 @@ export const en: Metinler = {
     kaydet: 'Save it like this',
     geriAl: 'Remove smoothing, back to old photo',
   },
-  sekme: { gardirop: 'Wardrobe', stil: 'Style', kombinler: 'Outfits', profil: 'Profile' },
+  sekme: { gardirop: 'Wardrobe', stil: 'Style', kombinler: 'Outfits', ornekler: 'Lookbook', profil: 'Profile' },
   profil: {
     baslik: 'Profile',
     dil: 'Language',
@@ -825,10 +840,25 @@ export const en: Metinler = {
     gecersiz: 'This is not a DolapX file.',
     hata: 'Something went wrong, the file could not be read.',
     telefonda: 'Import is available in the web version for now.',
+    ornek: (n: number) => `${n} sample outfits added.`,
     sonuc: (eklenen: number, atlanan: number, hatali: number) =>
       [eklenen ? `${eklenen} ${eklenen === 1 ? 'piece' : 'pieces'} added.` : 'No new pieces added.', atlanan ? `${atlanan} already in your wardrobe.` : '', hatali ? `${hatali} could not be read.` : '']
         .filter(Boolean)
         .join(' '),
+  },
+  ornek: {
+    baslik: 'Ready-made sample outfits',
+    not: 'Outfits from the stylist edit, as worn. Tap the image: option 2.',
+    bosBaslik: 'No sample outfits yet',
+    bosMetin: 'Load the sample outfit file with Profile → Import from file; the outfits will appear here.',
+    profileGit: 'Go to Profile',
+    gercekci: 'Realistic',
+    ikinci: 'Option 2',
+    kolaj: 'Collage',
+    trend: 'Trend touch',
+    kaydet: 'Save to my outfits',
+    kaydedildi: 'In your outfits',
+    bulunamadi: 'Sample outfit not found.',
   },
   uzerimde: {
     etiket: 'Quick look',

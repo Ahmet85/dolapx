@@ -4,6 +4,8 @@ import { fotoVerisi } from './fotoDepo';
 import type { Parca, Puan } from './gardirop';
 import { altKategoriBul } from './kategoriler';
 import type { KayitliKombin } from './kombinler';
+import type { OrnekKombin } from './ornekler';
+import { ETKINLIKLER, type EtkinlikId } from './tarz';
 
 export const PAKET_TURU = 'dolapx';
 
@@ -16,9 +18,11 @@ export interface DolapxPaketi {
   tarih: string;
   parcalar: PaketParcasi[];
   kombinler?: KayitliKombin[];
+  /** Örnek hazır kombinler; görselleri data: adresi olarak taşınır. */
+  ornekler?: OrnekKombin[];
 }
 
-export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[]): Promise<DolapxPaketi> {
+export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[], ornekler: OrnekKombin[] = []): Promise<DolapxPaketi> {
   const liste: PaketParcasi[] = [];
   for (const p of parcalar) {
     const foto = await fotoVerisi(p.foto);
@@ -32,6 +36,9 @@ export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[]
     tarih: new Date().toISOString(),
     parcalar: liste,
     kombinler: kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))),
+    ornekler: await Promise.all(
+      ornekler.map(async (o) => ({ ...o, gorsel: await fotoVerisi(o.gorsel), gorsel2: await fotoVerisi(o.gorsel2) })),
+    ),
   };
 }
 
@@ -49,7 +56,7 @@ const veriMi = (x: unknown): x is string => typeof x === 'string' && /^data:imag
  * Dosya içeriğini okuyup geçerli parçaları döner. Paket değilse null.
  * Eksik alanlar varsayılanla doldurulur; fotoğrafı ya da kategorisi geçersiz olan parça atlanır.
  */
-export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler: KayitliKombin[]; hatali: number } | null {
+export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler: KayitliKombin[]; ornekler: OrnekKombin[]; hatali: number } | null {
   let ham: unknown;
   try {
     ham = JSON.parse(icerik);
@@ -96,5 +103,33 @@ export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler:
   const kombinler = (Array.isArray(paket.kombinler) ? paket.kombinler : []).filter(
     (k): k is KayitliKombin => !!k && typeof k.id === 'string' && Array.isArray(k.parcaIdler) && k.parcaIdler.length > 0,
   );
-  return { parcalar, kombinler, hatali };
+  return { parcalar, kombinler, ornekler: ornekleriOku(paket.ornekler), hatali };
+}
+
+const ETKINLIK_IDLERI = new Set<string>(ETKINLIKLER.map((e) => e.id));
+
+function ornekleriOku(ham: unknown): OrnekKombin[] {
+  if (!Array.isArray(ham)) return [];
+  const liste: OrnekKombin[] = [];
+  for (const x of ham as Partial<OrnekKombin>[]) {
+    const id = metin(x?.id);
+    const ad = metin(x?.ad);
+    if (!x || !id || !ad || !Array.isArray(x.parcaIdler) || !x.parcaIdler.length) continue;
+    liste.push({
+      id,
+      ad,
+      no: typeof x.no === 'number' ? x.no : liste.length + 1,
+      seckin: metin(x.seckin) ?? 'Örnekler',
+      bolum: metin(x.bolum) ?? '',
+      etkinlik: x.etkinlik && ETKINLIK_IDLERI.has(x.etkinlik) ? (x.etkinlik as EtkinlikId) : 'gunluk',
+      parcaIdler: x.parcaIdler.filter((p): p is string => typeof p === 'string'),
+      aciklama: metin(x.aciklama),
+      trend: metin(x.trend),
+      gorsel: veriMi(x.gorsel) ? x.gorsel : undefined,
+      gorsel2: veriMi(x.gorsel2) ? x.gorsel2 : undefined,
+      kolaj: x.kolaj === true,
+      oran: typeof x.oran === 'number' && x.oran > 0.2 && x.oran < 5 ? x.oran : undefined,
+    });
+  }
+  return liste;
 }

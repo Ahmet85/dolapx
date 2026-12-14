@@ -1,4 +1,4 @@
-// Alt menü: Gardırop / Stil / Kombinler / Profil — taslaktaki altın noktalı lüks çubuk.
+// Alt menü: Gardırop / Stil / Kombinler / Örnekler / Profil — taslaktaki altın noktalı lüks çubuk.
 import { Redirect, Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,13 +8,13 @@ import { useDil } from '@/i18n';
 import { useProfil } from '@/lib/profil';
 import { renk, yazi } from '@/theme';
 
-const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', kombinler: 'kalp', profil: 'kisi' };
+const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', kombinler: 'kalp', ornekler: 'yildiz', profil: 'kisi' };
 
 // SDK 58: sekme çubuğu `emitter` ve `navigateToTab` alır (eski `navigation` yok).
 function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { t, buyuk } = useDil();
   const alt = useSafeAreaInsets().bottom;
-  const adlar: Record<string, string> = { index: t.sekme.gardirop, stil: t.sekme.stil, kombinler: t.sekme.kombinler, profil: t.sekme.profil };
+  const adlar: Record<string, string> = { index: t.sekme.gardirop, stil: t.sekme.stil, kombinler: t.sekme.kombinler, ornekler: t.sekme.ornekler, profil: t.sekme.profil };
 
   return (
     <View accessibilityRole="tablist" style={[st.cubuk, { paddingBottom: Math.max(alt, 12) }]}>
@@ -55,6 +55,7 @@ export default function SekmeDuzeni() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="stil" />
       <Tabs.Screen name="kombinler" />
+      <Tabs.Screen name="ornekler" />
       <Tabs.Screen name="profil" />
     </Tabs>
   );
@@ -69,7 +70,7 @@ const st = StyleSheet.create({
     borderTopColor: renk.cizgi,
     paddingTop: 10,
   },
-  oge: { alignItems: 'center', gap: 5, minWidth: 76, minHeight: 48 },
+  oge: { alignItems: 'center', gap: 5, minWidth: 60, minHeight: 48 },
   yazi: { fontFamily: yazi.govdeYari, fontSize: 10, letterSpacing: 1.4 },
   nokta: { width: 4, height: 4, borderRadius: 2 },
 });

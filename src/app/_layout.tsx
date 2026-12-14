@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DilSaglayici } from '@/i18n';
 import { GardiropSaglayici } from '@/lib/gardirop';
 import { KombinSaglayici } from '@/lib/kombinler';
+import { OrnekSaglayici } from '@/lib/ornekler';
 import { ProfilSaglayici } from '@/lib/profil';
 import { renk } from '@/theme';
 
@@ -34,6 +35,7 @@ export default function KokDuzen() {
         <ProfilSaglayici>
           <GardiropSaglayici>
             <KombinSaglayici>
+            <OrnekSaglayici>
             <StatusBar style="light" />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: renk.zemin } }}>
               <Stack.Screen name="(tabs)" />
@@ -42,6 +44,7 @@ export default function KokDuzen() {
               <Stack.Screen name="parca/[id]" />
               <Stack.Screen name="kombin-kur" options={{ presentation: 'modal' }} />
               <Stack.Screen name="kombin/[id]" />
+              <Stack.Screen name="ornek/[id]" />
               <Stack.Screen name="analiz" />
               <Stack.Screen name="valiz" />
               <Stack.Screen name="ilan/[id]" />
@@ -49,6 +52,7 @@ export default function KokDuzen() {
               <Stack.Screen name="uzerimde" />
               <Stack.Screen name="hosgeldin" options={{ gestureEnabled: false, animation: 'fade' }} />
             </Stack>
+            </OrnekSaglayici>
             </KombinSaglayici>
           </GardiropSaglayici>
         </ProfilSaglayici>
