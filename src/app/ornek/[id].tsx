@@ -3,11 +3,11 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrnekGorsel } from '@/components/OrnekGorsel';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
-import { KaydirmaliGecis } from '@/components/KaydirmaliGecis';
+import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { bedenDestekleniyor } from '@/lib/beden';
@@ -69,8 +69,8 @@ export default function OrnekDetay() {
 
   return (
     <View style={st.ekran}>
-      <KaydirmaliGecis liste={sira} id={ornek.id} onGit={(yeni) => router.setParams({ id: yeni })} sayacUst={top + 12}>
-      <ScrollView key={ornek.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+      <KaydirmaliGecis liste={sira} id={ornek.id} onGit={(yeni) => router.setParams({ id: yeni })} onKapat={geriDon} sayacUst={top + 12}>
+      <GecisScroll key={ornek.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
           <OrnekGorsel ornek={ornek} />
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, { top: top + 4 }]}>
@@ -134,7 +134,7 @@ export default function OrnekDetay() {
             />
           </View>
         </View>
-      </ScrollView>
+      </GecisScroll>
       </KaydirmaliGecis>
     </View>
   );

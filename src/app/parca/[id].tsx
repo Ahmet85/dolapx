@@ -2,10 +2,10 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Buton, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/components/Ortak';
-import { KaydirmaliGecis } from '@/components/KaydirmaliGecis';
+import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { arkaPlanDestekleniyor, arkaPlaniKaldir } from '@/lib/arkaPlan';
@@ -120,8 +120,8 @@ export default function ParcaDetay() {
 
   return (
     <View style={st.ekran}>
-      <KaydirmaliGecis liste={sira} id={parca.id} onGit={(yeni) => router.setParams({ id: yeni })} sayacUst={top + 12}>
-      <ScrollView key={parca.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+      <KaydirmaliGecis liste={sira} id={parca.id} onGit={(yeni) => router.setParams({ id: yeni })} onKapat={geriDon} sayacUst={top + 12}>
+      <GecisScroll key={parca.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={[st.sahne, { height: 400 + top }]}>
           <Spot merkez="#2E2925" kenar="#161412" cy="52%" />
           <Pressable
@@ -219,7 +219,7 @@ export default function ParcaDetay() {
             />
           </View>
         </View>
-      </ScrollView>
+      </GecisScroll>
       </KaydirmaliGecis>
     </View>
   );

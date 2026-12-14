@@ -2,11 +2,11 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
-import { KaydirmaliGecis } from '@/components/KaydirmaliGecis';
+import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
@@ -70,8 +70,8 @@ export default function KombinDetay() {
 
   return (
     <View style={st.ekran}>
-      <KaydirmaliGecis liste={sira} id={kombin.id} onGit={(yeni) => router.setParams({ id: yeni })} sayacUst={top + 12}>
-      <ScrollView key={kombin.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+      <KaydirmaliGecis liste={sira} id={kombin.id} onGit={(yeni) => router.setParams({ id: yeni })} onKapat={geriDon} sayacUst={top + 12}>
+      <GecisScroll key={kombin.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
           <KombinKolaj ogeler={ogeler} yukseklik={440} />
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, st.sol, { top: top + 4 }]}>
@@ -135,7 +135,7 @@ export default function KombinDetay() {
             />
           </View>
         </View>
-      </ScrollView>
+      </GecisScroll>
       </KaydirmaliGecis>
     </View>
   );

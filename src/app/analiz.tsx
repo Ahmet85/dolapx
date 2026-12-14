@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
+import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { useDil } from '@/i18n';
 import { eksikleriBul } from '@/lib/eksik';
 import { RENKLER } from '@/lib/etiketler';
@@ -95,7 +96,8 @@ export default function Analiz() {
   const seciliParcalar = seciliGun ? (v.gunler.get(seciliGun) ?? []) : [];
 
   return (
-    <ScrollView style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: top + 12, paddingBottom: bottom + 40 }]}>
+    <KaydirmaliGecis onKapat={geriDon}>
+    <GecisScroll style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: top + 12, paddingBottom: bottom + 40 }]}>
       <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()}>
         <Simge ad="geri" boyut={18} kalinlik={1.5} />
       </YuvarlakButon>
@@ -289,7 +291,8 @@ export default function Analiz() {
           </Bolum>
         </>
       )}
-    </ScrollView>
+    </GecisScroll>
+    </KaydirmaliGecis>
   );
 }
 

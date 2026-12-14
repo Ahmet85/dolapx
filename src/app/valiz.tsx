@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
+import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop, type Parca } from '@/lib/gardirop';
@@ -79,7 +80,8 @@ export default function Valiz() {
   }
 
   return (
-    <ScrollView ref={kaydirma} style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: top + 12, paddingBottom: bottom + 40 }]}>
+    <KaydirmaliGecis onKapat={geriDon}>
+    <GecisScroll ref={kaydirma} style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: top + 12, paddingBottom: bottom + 40 }]}>
       <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()}>
         <Simge ad="geri" boyut={18} kalinlik={1.5} />
       </YuvarlakButon>
@@ -215,7 +217,8 @@ export default function Valiz() {
       {parcalar.length === 0 ? (
         <Buton yazi={t.gardirop.ekle} tur="ikincil" onPress={() => router.push('/parca-ekle')} />
       ) : null}
-    </ScrollView>
+    </GecisScroll>
+    </KaydirmaliGecis>
   );
 }
 

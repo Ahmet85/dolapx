@@ -2,11 +2,12 @@
 // Parametre: parcalar=id,id,... ve isteğe bağlı ad.
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
+import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { useDil } from '@/i18n';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { fotoAdresi } from '@/lib/fotoDepo';
@@ -33,7 +34,8 @@ export default function KombinOnizle() {
 
   return (
     <View style={st.ekran}>
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+      <KaydirmaliGecis onKapat={geriDon}>
+      <GecisScroll contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
           <KombinKolaj ogeler={ogeler} yukseklik={460} />
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, { top: top + 4 }]}>
@@ -94,7 +96,8 @@ export default function KombinOnizle() {
             />
           </View>
         </View>
-      </ScrollView>
+      </GecisScroll>
+      </KaydirmaliGecis>
     </View>
   );
 }
