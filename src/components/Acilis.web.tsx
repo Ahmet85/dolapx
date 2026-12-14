@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TABAN } from '@/lib/onnx.web';
 
 const ISIK = '#F2DCAB'; // videonun son karesinin rengi
-const GORULDU = 'dolapx.acilis';
+const GORULDU = 'dolapx.acilis2'; // 2: ilk sürümde işaret video oynamadan yazılıyordu
 const KISA_BASLANGIC = 1.5; // sn: kapakların açılmaya başladığı an
 const GECIS_MS = 1100;
 
