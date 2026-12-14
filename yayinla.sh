@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-npm run web:paket
+# Profil'in altında görünen yayın damgası (telefonda hangi sürümün açık olduğunu görmek için)
+EXPO_PUBLIC_YAYIN="$(date '+%d.%m.%Y %H:%M')" npm run web:paket
 
 GECICI=$(mktemp -d)
 trap 'rm -rf "$GECICI"' EXIT

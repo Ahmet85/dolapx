@@ -151,7 +151,9 @@ export default function Profil() {
         <Text style={[st.not, { color: renk.vurgu }]}>{t.profil.kurulum}</Text>
       </Pressable>
 
-      <Text style={st.surum}>{t.profil.surum} {Constants.expoConfig?.version ?? '1.0.0'}</Text>
+      <Text style={st.surum}>{t.profil.surum} {Constants.expoConfig?.version ?? '1.0.0'}
+        {process.env.EXPO_PUBLIC_YAYIN ? ` · ${process.env.EXPO_PUBLIC_YAYIN}` : ''}
+      </Text>
     </ScrollView>
   );
 }
