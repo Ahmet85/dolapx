@@ -9,6 +9,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Acilis } from '@/components/Acilis';
 import { DilSaglayici } from '@/i18n';
 import { GardiropSaglayici } from '@/lib/gardirop';
 import { KombinSaglayici } from '@/lib/kombinler';
@@ -27,9 +28,17 @@ export default function KokDuzen() {
     Manrope_700Bold,
   });
 
-  if (!yuklendi) return <View style={{ flex: 1, backgroundColor: renk.zemin }} />;
+  // Açılış videosu her iki durumda da aynı yerde durur: yazı tipleri yüklenince yeniden başlamaz
+  if (!yuklendi)
+    return (
+      <>
+        <View style={{ flex: 1, backgroundColor: renk.zemin }} />
+        <Acilis />
+      </>
+    );
 
   return (
+    <>
     <SafeAreaProvider>
       <DilSaglayici>
         <ProfilSaglayici>
@@ -60,5 +69,7 @@ export default function KokDuzen() {
         </ProfilSaglayici>
       </DilSaglayici>
     </SafeAreaProvider>
+    <Acilis />
+    </>
   );
 }
