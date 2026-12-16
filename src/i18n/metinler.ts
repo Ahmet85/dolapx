@@ -426,14 +426,17 @@ export const tr = {
     disaHazirlaniyor: 'Hazırlanıyor…',
     ice: 'Dosyadan içe aktar',
     iceOkunuyor: 'Ekleniyor…',
-    not: 'Dışa aktar tüm parçaları, fotoğrafları ve kombinleri tek bir .json dosyasına yazar: yedek olarak sakla ya da başka cihaza taşı. İçe aktar o dosyadaki parçaları dolabına ekler; zaten olanlar tekrar eklenmez.',
+    not: 'Dışa aktar tüm parçaları, fotoğrafları ve kombinleri tek bir .json dosyasına yazar: yedek olarak sakla ya da başka cihaza taşı. İçe aktar o dosyadaki parçaları dolabına ekler. Dolabında zaten olan parçalar için sorar: istersen fotoğrafları ve bilgileri pakettekiyle güncellenir, giyilme geçmişi korunur.',
     bos: 'Dolabın boş, dışa aktarılacak parça yok.',
     gecersiz: 'Bu dosya bir DolapX dosyası değil.',
     hata: 'Bir sorun çıktı, dosya okunamadı.',
     telefonda: 'İçe aktarma şimdilik web sürümünde.',
     ornek: (n: number) => `${n} örnek kombin eklendi.`,
-    sonuc: (eklenen: number, atlanan: number, hatali: number) =>
-      [eklenen ? `${eklenen} parça eklendi.` : 'Yeni parça eklenmedi.', atlanan ? `${atlanan} parça zaten dolabındaydı.` : '', hatali ? `${hatali} parça okunamadı.` : '']
+    guncelleSor: (n: number) => `Bu dosyadaki ${n} parça dolabında zaten var. Fotoğraflarını ve bilgilerini dosyadakiyle güncelleyeyim mi? Giyilme geçmişi korunur.`,
+    guncelleEvet: 'Güncelle',
+    guncelleHayir: 'Atla',
+    sonuc: (eklenen: number, atlanan: number, hatali: number, guncellenen = 0) =>
+      [eklenen ? `${eklenen} parça eklendi.` : guncellenen ? '' : 'Yeni parça eklenmedi.', guncellenen ? `${guncellenen} parça güncellendi.` : '', atlanan ? `${atlanan} parça zaten dolabındaydı.` : '', hatali ? `${hatali} parça okunamadı.` : '']
         .filter(Boolean)
         .join(' '),
   },
@@ -911,14 +914,17 @@ export const en: Metinler = {
     disaHazirlaniyor: 'Preparing…',
     ice: 'Import from file',
     iceOkunuyor: 'Adding…',
-    not: 'Export writes all pieces, photos and outfits to a single .json file: keep it as a backup or move it to another device. Import adds the pieces in that file to your wardrobe; ones already there are not added again.',
+    not: 'Export writes all pieces, photos and outfits to a single .json file: keep it as a backup or move it to another device. Import adds the pieces in that file to your wardrobe. For pieces already there it asks: if you like, their photos and details are updated from the file and wear history is kept.',
     bos: 'Your wardrobe is empty, nothing to export.',
     gecersiz: 'This is not a DolapX file.',
     hata: 'Something went wrong, the file could not be read.',
     telefonda: 'Import is available in the web version for now.',
     ornek: (n: number) => `${n} sample outfits added.`,
-    sonuc: (eklenen: number, atlanan: number, hatali: number) =>
-      [eklenen ? `${eklenen} ${eklenen === 1 ? 'piece' : 'pieces'} added.` : 'No new pieces added.', atlanan ? `${atlanan} already in your wardrobe.` : '', hatali ? `${hatali} could not be read.` : '']
+    guncelleSor: (n: number) => `${n} ${n === 1 ? 'piece in this file is' : 'pieces in this file are'} already in your wardrobe. Update their photos and details from the file? Wear history is kept.`,
+    guncelleEvet: 'Update',
+    guncelleHayir: 'Skip',
+    sonuc: (eklenen: number, atlanan: number, hatali: number, guncellenen = 0) =>
+      [eklenen ? `${eklenen} ${eklenen === 1 ? 'piece' : 'pieces'} added.` : guncellenen ? '' : 'No new pieces added.', guncellenen ? `${guncellenen} updated.` : '', atlanan ? `${atlanan} already in your wardrobe.` : '', hatali ? `${hatali} could not be read.` : '']
         .filter(Boolean)
         .join(' '),
   },

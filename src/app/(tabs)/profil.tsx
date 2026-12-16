@@ -34,6 +34,16 @@ export default function Profil() {
     else Alert.alert(m);
   }
 
+  function sor(m: string): Promise<boolean> {
+    if (Platform.OS === 'web') return Promise.resolve(window.confirm(m));
+    return new Promise((coz) =>
+      Alert.alert(m, undefined, [
+        { text: t.aktarim.guncelleHayir, style: 'cancel', onPress: () => coz(false) },
+        { text: t.aktarim.guncelleEvet, onPress: () => coz(true) },
+      ], { cancelable: true, onDismiss: () => coz(false) }),
+    );
+  }
+
   async function disaAktar() {
     if (!gardirop.parcalar.length) return uyar(t.aktarim.bos);
     setIslem('disa');
@@ -53,13 +63,16 @@ export default function Profil() {
     if (icerik === null) return;
     const paket = paketOku(icerik);
     if (!paket) return uyar(t.aktarim.gecersiz);
+    const varolan = new Set(gardirop.parcalar.map((p) => p.id));
+    const ortak = paket.parcalar.filter((p) => varolan.has(p.id)).length;
+    const guncelle = ortak > 0 && (await sor(t.aktarim.guncelleSor(ortak)));
     setIslem('ice');
     try {
-      const { eklenen, atlanan } = await gardirop.iceAktar(paket.parcalar);
+      const { eklenen, guncellenen, atlanan } = await gardirop.iceAktar(paket.parcalar, guncelle);
       const idler = new Set([...gardirop.parcalar, ...eklenen].map((p) => p.id));
       kombin.iceAktar(paket.kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))));
       const ornekSayisi = paket.ornekler.length ? await ornek.iceAktar(paket.ornekler) : 0;
-      uyar([t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : ''].filter(Boolean).join(' '));
+      uyar([t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali, guncellenen), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : ''].filter(Boolean).join(' '));
     } catch {
       uyar(t.aktarim.hata);
     } finally {

@@ -54,8 +54,11 @@ interface GardiropBaglami {
   orijinaleDon: (id: string) => void;
   utuUygula: (id: string, uri: string) => Promise<void>;
   utuGeriAl: (id: string) => void;
-  /** Paketten gelen parçaları ekler (fotoğraflar data: adresi). Aynı id'li parça zaten varsa atlanır. */
-  iceAktar: (gelen: Parca[]) => Promise<{ eklenen: Parca[]; atlanan: number }>;
+  /**
+   * Paketten gelen parçaları ekler (fotoğraflar data: adresi). Aynı id'li parça zaten varsa atlanır;
+   * guncelle true ise o parçanın fotoğrafı ve bilgileri paketteki ile değişir, giyilme geçmişi ve durumu korunur.
+   */
+  iceAktar: (gelen: Parca[], guncelle?: boolean) => Promise<{ eklenen: Parca[]; guncellenen: number; atlanan: number }>;
 }
 
 const Baglam = createContext<GardiropBaglami | null>(null);
@@ -166,27 +169,49 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
             return { ...x, foto: x.fotoUtusuz, fotoUtusuz: undefined };
           }),
         ),
-      iceAktar: async (gelen) => {
-        const varolan = new Set(parcalar.map((x) => x.id));
+      iceAktar: async (gelen, guncelle = false) => {
+        const mevcut = new Map(parcalar.map((x) => [x.id, x]));
+        const goruldu = new Set<string>();
         const eklenen: Parca[] = [];
+        const yenilenen = new Map<string, Parca>();
+        const silinecek: (string | undefined)[] = [];
         for (const g of gelen) {
-          if (varolan.has(g.id)) continue;
-          varolan.add(g.id);
+          if (goruldu.has(g.id)) continue;
+          goruldu.add(g.id);
+          const eski = mevcut.get(g.id);
+          if (eski && !guncelle) continue;
+          // Yeni anahtar: eski fotoğrafın üstüne yazılmaz, eskisi kayıttan sonra silinir
+          const ek = eski ? `-${Date.now().toString(36)}` : '';
           // 'kesik' türü fotoğrafı olduğu gibi (saydamlığıyla) saklar
-          eklenen.push({
+          const fotolar = {
+            foto: await fotoyuSakla(g.foto, `${g.id}-ice${ek}`, 'kesik'),
+            fotoOrijinal: g.fotoOrijinal ? await fotoyuSakla(g.fotoOrijinal, `${g.id}${ek}`, 'kesik') : undefined,
+            fotoUtusuz: g.fotoUtusuz ? await fotoyuSakla(g.fotoUtusuz, `${g.id}-utusuz${ek}`, 'kesik') : undefined,
+          };
+          if (!eski) {
+            eklenen.push({ ...g, ...fotolar });
+            continue;
+          }
+          silinecek.push(eski.foto, eski.fotoOrijinal, eski.fotoUtusuz);
+          yenilenen.set(g.id, {
             ...g,
-            foto: await fotoyuSakla(g.foto, `${g.id}-ice`, 'kesik'),
-            fotoOrijinal: g.fotoOrijinal ? await fotoyuSakla(g.fotoOrijinal, g.id, 'kesik') : undefined,
-            fotoUtusuz: g.fotoUtusuz ? await fotoyuSakla(g.fotoUtusuz, `${g.id}-utusuz`, 'kesik') : undefined,
+            ...fotolar,
+            fiyat: g.fiyat ?? eski.fiyat,
+            durum: eski.durum,
+            giyilmeSayisi: Math.max(eski.giyilmeSayisi, g.giyilmeSayisi),
+            sonGiyilme: eski.sonGiyilme ?? g.sonGiyilme,
+            giyilmeGecmisi: eski.giyilmeGecmisi ?? g.giyilmeGecmisi,
+            eklenme: eski.eklenme,
           });
         }
-        if (eklenen.length) {
-          kaydet((eski) => {
-            const idler = new Set(eski.map((x) => x.id));
-            return [...eklenen.filter((x) => !idler.has(x.id)), ...eski];
+        if (eklenen.length || yenilenen.size) {
+          kaydet((eskiler) => {
+            const idler = new Set(eskiler.map((x) => x.id));
+            return [...eklenen.filter((x) => !idler.has(x.id)), ...eskiler.map((x) => yenilenen.get(x.id) ?? x)];
           });
+          silinecek.forEach(fotoyuSil);
         }
-        return { eklenen, atlanan: gelen.length - eklenen.length };
+        return { eklenen, guncellenen: yenilenen.size, atlanan: goruldu.size - eklenen.length - yenilenen.size };
       },
     }),
     [parcalar, hazir, kaydet],
