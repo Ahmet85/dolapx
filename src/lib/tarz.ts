@@ -240,6 +240,7 @@ function tarzOrtalamasi(p: Parca, tarzlar: TarzTercihi[]): number {
 /** Parçanın bu etkinlik ve havaya uygunluk puanı; null: önerilmez. */
 function uygunluk(p: Parca, rol: Rol, hedefResmiyet: number, istek: TarzIstegi, tolerans: number): number | null {
   if (p.durum === 'temizlemede') return null;
+  if (p.kategori === 'parfum') return null;
   if (evGiyimiMi(p) && istek.etkinlik !== 'ev') return null;
   if (sporGiyimMi(p) && istek.etkinlik !== 'spor' && istek.etkinlik !== 'ev') return null;
   const h = HAVALAR[istek.hava];

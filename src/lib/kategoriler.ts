@@ -143,6 +143,14 @@ export const KATEGORILER: Kategori[] = [
     ],
   },
   {
+    // Kombine parça olarak girmez (lib/tarz.ts uygunluk); koku önerisi ayrıca kurulacak.
+    id: 'parfum', ad: a('Parfüm', 'Fragrance'), kisa: a('Parfüm', 'Fragrance'),
+    alt: [
+      { id: 'parfum', ad: a('Parfüm', 'Fragrance') },
+      { id: 'kolonya', ad: a('Kolonya', 'Cologne') },
+    ],
+  },
+  {
     id: 'spor', ad: a('Spor', 'Activewear'), kisa: a('Spor', 'Active'),
     alt: [
       { id: 'tayt', ad: a('Tayt', 'Leggings') },
