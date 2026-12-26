@@ -1,14 +1,20 @@
 // Gardırop'un başında "günün kombini": şehrin havasına ve tarzına göre tek öneri. Uygulama her açıldığında yenisi gelir;
 // son önerilerdeki parçalar dinlendirilir. "Bunu giyeceğim" denen kombin gün boyu kalır. Seçim cihazda saklanır; "Başka" bir sonrakine geçer, "Bunu giyeceğim" parçaları bugün giyildi yapar.
-// Kolaja ya da parça adlarına dokununca kombin büyük açılır (kombin-onizle).
+// Örnekler'deki giyilmiş tasarımlardan havaya uyanlar, dolaptan kurulan kombinlerle sırayla gelir.
+// Dokununca kombin büyük açılır: dolap kombini kombin-onizle'de, tasarım Örnekler'deki kendi sayfasında.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDil } from '@/i18n';
+import { fotoAdresi } from '@/lib/fotoDepo';
 import { giyimGunleri, gunAnahtari, useGardirop, type Parca } from '@/lib/gardirop';
+import { siraKaydet } from '@/lib/gezinti';
 import { useHava } from '@/lib/hava';
-import { useKombinler } from '@/lib/kombinler';
+import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
+import { ornekHavalari } from '@/lib/ornekHava';
+import { useOrnekler, type OrnekKombin } from '@/lib/ornekler';
 import { parfumOner, uygunParfumler } from '@/lib/parfum';
 import { useProfil, type TarzTercihi } from '@/lib/profil';
 import { mevsimHavasi, roleGoreSirala, rolu, tarzYap, type HavaId } from '@/lib/tarz';
@@ -24,6 +30,8 @@ interface Kayit {
   ids: string[];
   gosterilen: string[]; // bugün gösterilen kombin anahtarları ("Başka" tekrar etmesin)
   son?: string[]; // son önerilerde görünen parçalar, en yeni başta; günler arasında taşınır
+  ornekId?: string; // öneri Örnekler'deki bir tasarımsa
+  sonOrnekler?: string[]; // gösterilen tasarımlar, en yeni başta: hepsi görülmeden tekrar gelmez
 }
 
 const DINLENEN_SAYISI = 24; // yaklaşık son 4 önerinin parçaları
@@ -33,16 +41,28 @@ function gunTohumu(gun: string) {
   return [...gun].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 }
 
-function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], tesettur: boolean, begenilmeyen: string[], eski: Kayit | null): Kayit {
+function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], tesettur: boolean, begenilmeyen: string[], eski: Kayit | null, tasarimlar: OrnekKombin[]): Kayit {
   const onceki = eski?.gun === gun ? eski.gosterilen : [];
   const son = eski?.son ?? eski?.ids ?? [];
+  const dinlendir = (ids: string[]) => [...new Set([...ids, ...son])].slice(0, DINLENEN_SAYISI);
+  const sonOrnekler = eski?.sonOrnekler ?? [];
+  const tasarimKaydi = (): Kayit => {
+    // Hiç görülmemişler önce; hepsi görüldüyse en eski görülen
+    const yeniler = tasarimlar.filter((o) => !sonOrnekler.includes(o.id));
+    const o = yeniler.length
+      ? yeniler[Math.abs(gunTohumu(gun) + sonOrnekler.length) % yeniler.length]
+      : [...tasarimlar].sort((a, b) => sonOrnekler.indexOf(b.id) - sonOrnekler.indexOf(a.id))[0];
+    return { gun, ids: o.parcaIdler, ornekId: o.id, gosterilen: [...onceki, `ornek:${o.id}`], son: dinlendir(o.parcaIdler), sonOrnekler: [o.id, ...sonOrnekler.filter((x) => x !== o.id)] };
+  };
+  if (tasarimlar.length && !eski?.ornekId) return tasarimKaydi(); // bir tasarım, bir dolap kombini
   const istek = (haric: string[]) =>
     tarzYap(parcalar, { etkinlik: 'gunluk', hava, tarzlar, tesettur, reddedilen: new Set(begenilmeyen), haric: new Set(haric), dinlenen: new Set(son), tohum: gunTohumu(gun) + haric.length, adet: 1 });
   let r = istek(onceki);
   if (!r.kombinler.length && onceki.length) r = istek([]); // hepsi gösterildiyse baştan
   const k = r.kombinler[0];
+  if (!k && tasarimlar.length) return tasarimKaydi();
   const ids = k ? k.ogeler.map((o) => o.parca.id) : [];
-  return { gun, ids, gosterilen: k ? [...onceki, k.anahtar] : onceki, son: [...new Set([...ids, ...son])].slice(0, DINLENEN_SAYISI) };
+  return { gun, ids, gosterilen: k ? [...onceki, k.anahtar] : onceki, son: dinlendir(ids), sonOrnekler };
 }
 
 export function GununKombini() {
@@ -50,14 +70,25 @@ export function GununKombini() {
   const { parcalar, hazir, bugunGiydim } = useGardirop();
   const { sehir, tarzlar, tesettur, hazir: profilHazir } = useProfil();
   const { begenilmeyen, hazir: kombinHazir } = useKombinler();
+  const { ornekler, hazir: ornekHazir } = useOrnekler();
   const hava = useHava(sehir);
   const [gun] = useState(() => gunAnahtari(new Date()));
   const [kayit, setKayit] = useState<Kayit | null>(null);
   const havaId = hava.durum?.oneri ?? mevsimHavasi();
+  // Giyilmiş görseli olan, parçaları eksiksiz ve bugünkü havaya uyan tasarımlar
+  const tasarimlar = useMemo(
+    () =>
+      ornekler.filter((o) => {
+        if (!o.gorsel || o.kolaj) return false;
+        const og = kombinOgeleri(o, parcalar);
+        return og.length > 1 && og.length === o.parcaIdler.length && ornekHavalari(og).includes(havaId);
+      }),
+    [ornekler, parcalar, havaId],
+  );
 
   useEffect(() => {
     const gecerli = kayit?.gun === gun && kayit.ids.every((id) => parcalar.some((p) => p.id === id)); // parça silindiyse yeniden kur
-    if (gecerli || !hazir || !profilHazir || !kombinHazir || hava.yukleniyor || parcalar.length === 0) return;
+    if (gecerli || !hazir || !profilHazir || !kombinHazir || !ornekHazir || hava.yukleniyor || parcalar.length === 0) return;
     let iptal = false;
     AsyncStorage.getItem(ANAHTAR)
       .catch(() => null)
@@ -69,14 +100,14 @@ export function GununKombini() {
         const giyilen = durur && o.ids.every((id) => giyimGunleri(parcaBul(id)!).includes(gun));
         if (durur && (buAcilistaKuruldu || giyilen)) return setKayit(o);
         buAcilistaKuruldu = true;
-        const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, o);
+        const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, o, tasarimlar);
         setKayit(yeni);
         AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
       });
     return () => {
       iptal = true;
     };
-  }, [kayit, gun, hazir, profilHazir, kombinHazir, hava.yukleniyor, parcalar, havaId, tarzlar, tesettur, begenilmeyen]);
+  }, [kayit, gun, hazir, profilHazir, kombinHazir, ornekHazir, hava.yukleniyor, parcalar, havaId, tarzlar, tesettur, begenilmeyen, tasarimlar]);
 
   const ogeler = roleGoreSirala(
     (kayit?.ids ?? []).flatMap((id) => {
@@ -86,24 +117,37 @@ export function GununKombini() {
   );
   if (ogeler.length < 2) return null;
 
-  // Öneriden öneriye parfüm de değişsin: iki öneride bir ilk sıradaki geri çekilir
-  const uygunlar = uygunParfumler(parcalar, { etkinlik: 'gunluk', hava: havaId });
+  const ornek = kayit?.ornekId ? ornekler.find((o) => o.id === kayit.ornekId) : undefined;
+  // Öneriden öneriye parfüm de değişsin: iki öneride bir ilk sıradaki geri çekilir (tasarımlarla sırayla gelirken iki turda bir)
+  const sayac = kayit?.gosterilen.length ?? 0;
+  const parfumSirasi = tasarimlar.length ? Math.ceil(sayac / 2) : sayac;
+  const uygunlar = uygunParfumler(parcalar, { etkinlik: ornek?.etkinlik ?? 'gunluk', hava: havaId });
   const ilkParfum = parfumOner(ogeler, uygunlar);
-  const parfum = ilkParfum && (kayit?.gosterilen.length ?? 0) % 2 === 0 ? parfumOner(ogeler, uygunlar, new Set([ilkParfum.parca.id])) : ilkParfum;
+  const parfum = ilkParfum && parfumSirasi % 2 === 0 ? parfumOner(ogeler, uygunlar, new Set([ilkParfum.parca.id])) : ilkParfum;
   const giyildi = ogeler.every((o) => giyimGunleri(o.parca).includes(gun));
   const baska = () => {
-    const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, kayit);
+    const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, kayit, tasarimlar);
     setKayit(yeni);
     AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
   };
-  const ac = () => router.push({ pathname: '/kombin-onizle', params: { parcalar: ogeler.map((o) => o.parca.id).join(','), ad: t.gunun.etiket, parfum: parfum?.parca.id } });
+  const ac = () => {
+    if (ornek) {
+      siraKaydet('ornek', [...new Set([ornek.id, ...tasarimlar.map((o) => o.id)])]);
+      return router.push({ pathname: '/ornek/[id]', params: { id: ornek.id } });
+    }
+    return router.push({ pathname: '/kombin-onizle', params: { parcalar: ogeler.map((o) => o.parca.id).join(','), ad: t.gunun.etiket, parfum: parfum?.parca.id } });
+  };
   const d = hava.durum;
   const bilgi = sehir && d ? `${sehir.ad} · ${d.sicaklik}° · ${t.stil.havaKisa[havaId]}` : `${t.gunun.havaYok} · ${t.stil.havaKisa[havaId]}`;
 
   return (
     <View style={st.kart}>
       <Pressable accessibilityRole="button" accessibilityLabel={t.gunun.buyut} onPress={ac} style={({ pressed }) => [st.kolaj, { opacity: pressed ? 0.85 : 1 }]}>
-        <KombinKolaj ogeler={ogeler} parfum={parfum?.parca} yukseklik={190} />
+        {ornek?.gorsel ? (
+          <Image source={{ uri: fotoAdresi(ornek.gorsel) }} style={[st.tasarim, { aspectRatio: ornek.oran ?? 1 }]} contentFit="cover" transition={180} />
+        ) : (
+          <KombinKolaj ogeler={ogeler} parfum={parfum?.parca} yukseklik={190} />
+        )}
         <View style={st.buyut} pointerEvents="none">
           <Simge ad="ara" boyut={13} renk={renk.metin} kalinlik={1.6} />
         </View>
@@ -114,6 +158,7 @@ export function GununKombini() {
           <Text style={st.bilgi} numberOfLines={2}>{bilgi}</Text>
         </View>
         <Pressable accessibilityRole="link" onPress={ac} style={{ gap: 3 }}>
+          {ornek ? <Text style={st.tasarimAd} numberOfLines={2}>{ornek.ad} ›</Text> : null}
           {ogeler.slice(0, 4).map((o) => (
             <Text key={o.parca.id} style={st.parca} numberOfLines={1}>{o.parca.ad}</Text>
           ))}
@@ -147,6 +192,8 @@ const st = StyleSheet.create({
   kolaj: { width: 150 },
   buyut: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,14,13,0.62)' },
   sag: { flex: 1, justifyContent: 'space-between', paddingVertical: 4 },
+  tasarim: { width: '100%' },
+  tasarimAd: { fontFamily: yazi.serifItalik, fontSize: 18, lineHeight: 21, color: renk.vurgu },
   bilgi: { fontFamily: yazi.serif, fontSize: 20, lineHeight: 24, color: renk.metin },
   parca: { fontFamily: yazi.govde, fontSize: 12, color: renk.ikincil },
   bag: { flexDirection: 'row', alignItems: 'center', gap: 8 },
