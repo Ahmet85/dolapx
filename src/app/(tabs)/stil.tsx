@@ -17,6 +17,7 @@ import { useGardirop } from '@/lib/gardirop';
 import { useHava } from '@/lib/hava';
 import { useKombinler } from '@/lib/kombinler';
 import { useProfil } from '@/lib/profil';
+import { KAYNAKLAR, SEZON_ADI, trendBul } from '@/lib/trendler';
 import { havaMetni, stilisteSor, type StilistDurumu } from '@/lib/stilist';
 import { ETKINLIKLER, HAVA_IDLERI, mevsimHavasi, type EtkinlikId, type HavaId, type Kombin, type Neden, type Uyari } from '@/lib/tarz';
 import { renk, urunGolgesi, yazi } from '@/theme';
@@ -166,6 +167,12 @@ export default function Stil() {
             <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={11} renk={renk.vurgu} kalinlik={1.8} /></View>
           </Pressable>
         ) : null}
+        {!bos ? (
+          <Pressable accessibilityRole="link" onPress={() => router.push('/sezon')} hitSlop={6} style={st.valiz}>
+            <Etiket renk={renk.vurgu} boyut={10}>{t.sezon.bag}</Etiket>
+            <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={11} renk={renk.vurgu} kalinlik={1.8} /></View>
+          </Pressable>
+        ) : null}
       </View>
 
       {bos ? (
@@ -283,6 +290,7 @@ export default function Stil() {
                       <View style={{ gap: 6 }}>
                         <Etiket renk={renk.vurgu} boyut={9}>{t.stil.stilistNotu}</Etiket>
                         <Text style={st.aciklama}>{k.aciklama}</Text>
+                        <Ilham id={k.ilham} />
                       </View>
                     ) : (
                       <View style={{ gap: 6 }}>
@@ -361,6 +369,27 @@ export default function Stil() {
         </>
       )}
     </ScrollView>
+  );
+}
+
+/** Kombinin dayandığı trend ve kaynağı (dokununca sezon notları); trend yoksa kişisel tarz. */
+function Ilham({ id }: { id?: string }) {
+  const { t, dil } = useDil();
+  const trend = trendBul(id);
+  const yayinlar = trend ? [...new Set(trend.kaynaklar.map((k) => KAYNAKLAR[k].yayin))].join(', ') : '';
+  return (
+    <View style={{ gap: 4, marginTop: 6 }}>
+      <Etiket boyut={9}>{t.stil.ilham}</Etiket>
+      {trend ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/sezon')} hitSlop={8}>
+          <Text style={[st.havaYazi, { color: renk.vurgu }]}>
+            {trend.ad[dil]} · {SEZON_ADI[trend.sezon][dil]} · {yayinlar}
+          </Text>
+        </Pressable>
+      ) : (
+        <Text style={st.havaYazi}>{t.stil.ilhamKisisel}</Text>
+      )}
+    </View>
   );
 }
 

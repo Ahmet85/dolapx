@@ -106,6 +106,8 @@ export const tr = {
     notYer: 'İsteğe bağlı: "rahat olsun", "beyaz sneaker giymek istiyorum"…',
     dusunuyor: 'Stilist düşünüyor…',
     stilistNotu: 'Stilistin notu',
+    ilham: 'İlham',
+    ilhamKisisel: 'Trend değil, senin dolabın ve tarzın.',
     stilistDurum: {
       stilist: '',
       karisik: 'Bir kısmı stilistten, kalanı kurallarla hazırlandı.',
@@ -298,6 +300,14 @@ export const tr = {
       sik: 'İş ve akşam davetleri için resmî bir parça yok.',
     } as Record<string, string>,
     etkinlik: (liste: string) => `Şu etkinlikler için kombin kurulamıyor: ${liste}.`,
+  },
+  sezon: {
+    baslik: 'Bu sezonun notları',
+    giris: 'Stilist, kombinlerine bu notlardan küçük dokunuşlar ekler; öncelik her zaman senin tarzında. Kaynağa dokununca yazının kendisi açılır.',
+    bag: 'Sezon notları',
+    simdi: 'Şimdi',
+    siradaki: 'Diğer sezon',
+    not: 'Özetler bize ait; yazılar yayınların kendi sitelerinde ve İngilizce.',
   },
   valiz: {
     etiket: 'Valiz',
@@ -594,6 +604,8 @@ export const en: Metinler = {
     notYer: 'Optional: "keep it relaxed", "I want to wear white sneakers"…',
     dusunuyor: 'The stylist is thinking…',
     stilistNotu: "Stylist's note",
+    ilham: 'Inspiration',
+    ilhamKisisel: 'Not a trend: your own wardrobe and style.',
     stilistDurum: {
       stilist: '',
       karisik: 'Some looks are from the stylist, the rest from the rules.',
@@ -786,6 +798,14 @@ export const en: Metinler = {
       sik: 'Nothing formal for work or evening events.',
     },
     etkinlik: (liste: string) => `No outfit possible for: ${liste}.`,
+  },
+  sezon: {
+    baslik: 'Notes on the season',
+    giris: 'The stylist adds small touches from these notes; your own style always comes first. Tap a source to open the article.',
+    bag: 'Season notes',
+    simdi: 'Now',
+    siradaki: 'The other season',
+    not: 'The summaries are ours; the articles live on the publishers’ own sites.',
   },
   valiz: {
     etiket: 'Packing',

@@ -24,6 +24,7 @@ import {
   type TarzIstegi,
   type TarzSonucu,
 } from './tarz';
+import { trendBul, trendeUyarMi } from './trendler';
 
 const AYAR_ANAHTARI = 'dolapx.stilist';
 const ZAMAN_ASIMI = 25_000;
@@ -116,6 +117,7 @@ function gecmis(parcalar: Parca[], b: StilistBaglami, reddedilen: ReadonlySet<st
 interface GelenKombin {
   parcaIdler: string[];
   aciklama: string;
+  ilham?: string;
 }
 
 /** Stilistin önerisini kurallarla denetler; geçerliyse Kombin, değilse null. */
@@ -136,7 +138,10 @@ function dogrula(g: GelenKombin, uygunlar: Map<string, Parca>, istek: TarzIstegi
   if (gorulen.has(anahtar) || istek.reddedilen.has(anahtar) || istek.haric?.has(anahtar)) return null;
   gorulen.add(anahtar);
   const aciklama = g.aciklama.trim().slice(0, 300);
-  return { anahtar, ogeler: roleGoreSirala(ogeler), nedenler: [], aciklama: aciklama || undefined };
+  // Trend iddiası yalnız kombindeki bir parça onu etiketleriyle taşıyorsa gösterilir
+  const trend = trendBul(g.ilham);
+  const ilham = trend && ogeler.some((o) => trendeUyarMi(trend, o.parca)) ? trend.id : undefined;
+  return { anahtar, ogeler: roleGoreSirala(ogeler), nedenler: [], aciklama: aciklama || undefined, ilham };
 }
 
 async function workeraSor(ayar: StilistAyari, govde: unknown): Promise<{ durum: number; veri: unknown }> {

@@ -3,7 +3,7 @@
 // Uygulama buraya yalnız parçaların etiket satırlarını, havayı, etkinliği ve notu yollar; talimat, model ve
 // çıktı şeması burada sabittir, uygulama bunları değiştiremez.
 import Anthropic from '@anthropic-ai/sdk';
-import { SEZON_TREND_RAPORU } from './trend';
+import { SEZON_TREND_RAPORU, TREND_IDLERI } from './trend';
 
 export interface Env {
   ANTHROPIC_API_KEY: string; // gizli: `npx wrangler secret put ANTHROPIC_API_KEY`
@@ -105,11 +105,14 @@ Cevabı vermeden önce her kombini 1-5. kurallara göre parça satırlarındaki 
 
 SEÇİM AĞIRLIĞI
 - %80 kişisel tarz: kullanıcının beğendiği, kaydettiği ve sık giydiği kombinlerin renk, siluet ve resmiyet dili; profildeki tarz tercihleri; kullanıcının bugünkü notu (kurallarla çelişmediği sürece öncelikli).
-- %20 sezon trendi: yalnız dolapta karşılığı olan bir trend kombine küçük bir dokunuş olarak girer; trend uğruna kişisel tarzdan vazgeçme.
+- %20 sezon trendi: yalnız dolapta karşılığı olan bir trend kombine küçük bir dokunuş olarak girer; trend uğruna kişisel tarzdan vazgeçme. Üç kombinin hepsinde trend olması gerekmez.
 - Son günlerde giyilen parçaları mümkünse dinlendir, az giyilenlere şans ver.
 
 AÇIKLAMA
-Her kombin için kısa, Türkçe, stilist dilinde bir açıklama yaz (1-2 cümle, en çok 220 karakter): kombinin neden seçildiğini, parçaların birbirini nasıl tamamladığını ve varsa trend dokunuşunu söyle. Parça id'lerini açıklamaya yazma; parçaları renk ve türüyle an.
+Her kombin için kısa, Türkçe, stilist dilinde bir açıklama yaz (1-2 cümle, en çok 220 karakter): kombinin neden seçildiğini, parçaların birbirini nasıl tamamladığını ve varsa trend dokunuşunu söyle. Parça id'lerini açıklamaya yazma; parçaları renk ve türüyle an. Yalnız aşağıdaki rapordaki trendlerden söz et; raporda olmayan bir şeye "trend" ya da "sezonun" deme.
+
+İLHAM
+Her kombin için "ilham" alanına, kombindeki bir parçanın somut olarak taşıdığı tek trendin köşeli parantez içindeki kimliğini yaz (ör. ekose bir kaban varsa ekose). Kombin bir trend yüzünden değil kişisel tarz için seçildiyse "kisisel" yaz; açıklamada da trendden söz etme.
 
 SEZON TREND RAPORU
 ${SEZON_TREND_RAPORU}`;
@@ -125,8 +128,9 @@ const SEMA = {
         properties: {
           parca_idleri: { type: 'array', items: { type: 'string' }, description: "Listeden parça id'leri" },
           aciklama: { type: 'string', description: 'Kısa Türkçe stilist açıklaması' },
+          ilham: { type: 'string', enum: ['kisisel', ...TREND_IDLERI], description: 'Trend kimliği ya da kisisel' },
         },
-        required: ['parca_idleri', 'aciklama'],
+        required: ['parca_idleri', 'aciklama', 'ilham'],
         additionalProperties: false,
       },
     },
@@ -214,10 +218,11 @@ export default {
       if (yanit.stop_reason === 'refusal') return cevap({ hata: 'ret' }, 502, origin);
       if (yanit.stop_reason === 'max_tokens') return cevap({ hata: 'kesik' }, 502, origin);
       const yazi = yanit.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
-      const veri = JSON.parse(yazi) as { kombinler?: { parca_idleri?: unknown; aciklama?: unknown }[] };
+      const veri = JSON.parse(yazi) as { kombinler?: { parca_idleri?: unknown; aciklama?: unknown; ilham?: unknown }[] };
       const kombinler = (veri.kombinler ?? []).slice(0, 5).map((k) => ({
         parcaIdler: liste(k.parca_idleri, 12, 80),
         aciklama: metin(k.aciklama, 400),
+        ilham: metin(k.ilham, 40),
       }));
       return cevap({ kombinler, model: yanit.model }, 200, origin);
     } catch (e) {

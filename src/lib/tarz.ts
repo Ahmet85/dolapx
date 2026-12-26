@@ -172,6 +172,7 @@ export interface Kombin {
   ogeler: KombinOgesi[];
   nedenler: Neden[];
   aciklama?: string; // yapay zekâ stilistin açıklaması (varsa nedenlerin yerine gösterilir)
+  ilham?: string; // stilistin dayandığı trend (lib/trendler.ts kimliği); yoksa kişisel tarz
 }
 
 export type Uyari = 'iskeletYok' | 'ayakkabiYok' | 'disYok' | 'gevsetildi' | 'ortuYok';
