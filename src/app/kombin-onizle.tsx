@@ -18,7 +18,7 @@ import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
 export default function KombinOnizle() {
-  const { parcalar: ham, ad } = useLocalSearchParams<{ parcalar?: string; ad?: string }>();
+  const { parcalar: ham, ad, parfum } = useLocalSearchParams<{ parcalar?: string; ad?: string; parfum?: string }>();
   const { t, dil } = useDil();
   const { parcalar, bugunGiydim } = useGardirop();
   const { kombinler, kaydet } = useKombinler();
@@ -37,7 +37,7 @@ export default function KombinOnizle() {
       <KaydirmaliGecis onKapat={geriDon}>
       <GecisScroll contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
-          <KombinKolaj ogeler={ogeler} yukseklik={460} />
+          <KombinKolaj ogeler={ogeler} parfum={parcalar.find((p) => p.id === parfum)} yukseklik={460} />
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, { top: top + 4 }]}>
             <Simge ad="geri" boyut={18} kalinlik={1.5} />
           </YuvarlakButon>

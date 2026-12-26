@@ -82,14 +82,14 @@ export function GununKombini() {
     setKayit(yeni);
     AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
   };
-  const ac = () => router.push({ pathname: '/kombin-onizle', params: { parcalar: ogeler.map((o) => o.parca.id).join(','), ad: t.gunun.etiket } });
+  const ac = () => router.push({ pathname: '/kombin-onizle', params: { parcalar: ogeler.map((o) => o.parca.id).join(','), ad: t.gunun.etiket, parfum: parfum?.parca.id } });
   const d = hava.durum;
   const bilgi = sehir && d ? `${sehir.ad} · ${d.sicaklik}° · ${t.stil.havaKisa[havaId]}` : `${t.gunun.havaYok} · ${t.stil.havaKisa[havaId]}`;
 
   return (
     <View style={st.kart}>
       <Pressable accessibilityRole="button" accessibilityLabel={t.gunun.buyut} onPress={ac} style={({ pressed }) => [st.kolaj, { opacity: pressed ? 0.85 : 1 }]}>
-        <KombinKolaj ogeler={ogeler} yukseklik={190} />
+        <KombinKolaj ogeler={ogeler} parfum={parfum?.parca} yukseklik={190} />
         <View style={st.buyut} pointerEvents="none">
           <Simge ad="ara" boyut={13} renk={renk.metin} kalinlik={1.6} />
         </View>

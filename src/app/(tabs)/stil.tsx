@@ -287,7 +287,7 @@ export default function Stil() {
                 return (
                   <View key={k.anahtar} style={st.kart}>
                     <Etiket renk={renk.vurgu}>{t.stil.kombinNo(i + 1, sonuc.kombinler.length)}</Etiket>
-                    <KombinKolaj ogeler={k.ogeler} yukseklik={360} />
+                    <KombinKolaj ogeler={k.ogeler} parfum={k.parfum?.parca} yukseklik={360} />
                     {k.aciklama ? (
                       <View style={{ gap: 6 }}>
                         <Etiket renk={renk.vurgu} boyut={9}>{t.stil.stilistNotu}</Etiket>
