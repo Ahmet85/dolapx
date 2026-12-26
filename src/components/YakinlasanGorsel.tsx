@@ -2,7 +2,7 @@
 // Büyütülmemişken sağa/sola kaydırmak bir sonraki/önceki görsele geçer (onKaydir), aşağı çekmek kapatır (onKapat).
 // Ek kütüphane yok: React Native'in PanResponder'ı (web'de de dokunmatik çalışır).
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 
 const EN_COK = 4;
@@ -138,12 +138,13 @@ function kur() {
 }
 
 interface Ozellikler {
-  uri: string;
+  uri?: string;
+  children?: ReactNode; // görsel yerine çizilen içerik (ör. açıklama kartı)
   onKaydir?: (yon: 1 | -1) => boolean;
   onKapat?: () => void;
 }
 
-export function YakinlasanGorsel({ uri, onKaydir, onKapat }: Ozellikler) {
+export function YakinlasanGorsel({ uri, children, onKaydir, onKapat }: Ozellikler) {
   const [{ yonetici, donusum, boyut, ayarla, kapanis }] = useState(kur);
   useEffect(() => {
     ayarla(onKaydir, onKapat);
@@ -157,7 +158,7 @@ export function YakinlasanGorsel({ uri, onKaydir, onKapat }: Ozellikler) {
     >
       <Animated.View style={[StyleSheet.absoluteFill, kapanis]}>
         <Animated.View style={[StyleSheet.absoluteFill, { transform: donusum }]}>
-          <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
+          {children ?? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" />}
         </Animated.View>
       </Animated.View>
     </View>

@@ -28,6 +28,13 @@ export interface OrnekKombin {
   oran?: number;
 }
 
+/** Dokundukça sırayla gelen görünümler: fotoğraf, (varsa) ikinci fotoğraf, parçaların yazdığı açıklama kartı. */
+export type OrnekGorunumu = 'ana' | 'ikinci' | 'kart';
+export function ornekGorunumleri(o: OrnekKombin): OrnekGorunumu[] {
+  // Eski paketlerde 2. görsel kolaj resmiydi; onun yerini uygulamanın çizdiği kart aldı
+  return [...(o.gorsel ? ['ana' as const] : []), ...(o.gorsel2 && !o.ikinciKolaj ? ['ikinci' as const] : []), 'kart'];
+}
+
 interface OrnekBaglami {
   ornekler: OrnekKombin[];
   hazir: boolean;

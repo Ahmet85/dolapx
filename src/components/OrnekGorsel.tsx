@@ -1,4 +1,4 @@
-// Örnek kombinin görseli: dokununca ana görsel ile 2. seçenek arasında geçer; köşede hangisi olduğu yazar.
+// Örnek kombinin görseli: dokundukça fotoğraf → 2. fotoğraf → açıklama kartı döner; köşede hangisi olduğu yazar.
 // Sağ üstteki büyüteç görseli tam ekranda açar (iki parmakla büyütülür).
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -7,46 +7,52 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
-import type { OrnekKombin } from '@/lib/ornekler';
+import { ornekGorunumleri, type OrnekKombin } from '@/lib/ornekler';
 import { renk, yazi } from '@/theme';
+import { OrnekKart } from './OrnekKart';
 
 export function OrnekGorsel({ ornek, kompakt }: { ornek: OrnekKombin; kompakt?: boolean }) {
   const { t, buyuk } = useDil();
-  const [ikinci, setIkinci] = useState(false);
-  const ikinciVar = !!ornek.gorsel2;
-  const ref = ikinci && ikinciVar ? ornek.gorsel2 : ornek.gorsel;
-  const anaAd = ornek.kolaj ? t.ornek.kolaj : t.ornek.gercekci;
-  const ikinciAd = ornek.ikinciKolaj ? t.ornek.kolaj : t.ornek.ikinci;
-  const etiket = ikinci && ikinciVar ? ikinciAd : anaAd;
+  const [sira, setSira] = useState(0);
+  const gorunumler = ornekGorunumleri(ornek);
+  const cok = gorunumler.length > 1;
+  const gorunum = gorunumler[sira % gorunumler.length];
+  const ref = gorunum === 'ikinci' ? ornek.gorsel2 : ornek.gorsel;
+  const adlar = { ana: ornek.kolaj ? t.ornek.kolaj : t.ornek.gercekci, ikinci: t.ornek.ikinci, kart: t.ornek.kart };
+  const etiket = adlar[gorunum];
 
   return (
     <View style={[st.kutu, { aspectRatio: ornek.oran ?? 1 }]}>
       <Pressable
-        accessibilityRole={ikinciVar ? 'button' : 'image'}
+        accessibilityRole={cok ? 'button' : 'image'}
         accessibilityLabel={`${ornek.ad}, ${etiket}`}
-        disabled={!ikinciVar}
-        onPress={() => setIkinci((x) => !x)}
+        disabled={!cok}
+        onPress={() => setSira((x) => x + 1)}
         style={StyleSheet.absoluteFill}
       >
-        {ref ? <Image source={{ uri: fotoAdresi(ref) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} /> : null}
+        {gorunum === 'kart' ? (
+          <OrnekKart ornek={ornek} kompakt={kompakt} />
+        ) : ref ? (
+          <Image source={{ uri: fotoAdresi(ref) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} />
+        ) : null}
       </Pressable>
       <View style={[st.rozetler, kompakt ? st.kompakt : null]} pointerEvents="none">
         <Text numberOfLines={1} style={[st.rozet, st.secili, kompakt ? st.kucuk : null]}>
           {buyuk(etiket)}
-          {kompakt && ikinciVar ? '  ⇄' : ''}
+          {kompakt && cok ? '  ⇄' : ''}
         </Text>
-        {ikinciVar && !kompakt ? (
+        {cok && !kompakt ? (
           <Text numberOfLines={1} style={st.rozet}>
-            {buyuk(ikinci ? anaAd : ikinciAd)} ›
+            {buyuk(adlar[gorunumler[(sira + 1) % gorunumler.length]])} ›
           </Text>
         ) : null}
       </View>
-      {ref ? (
+      {gorunum === 'kart' || ref ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.ornek.buyut}
           hitSlop={8}
-          onPress={() => router.push({ pathname: '/ornek-gorsel', params: { id: ornek.id, ikinci: ikinci ? '1' : '0' } })}
+          onPress={() => router.push({ pathname: '/ornek-gorsel', params: { id: ornek.id, gorunum } })}
           style={[st.buyut, kompakt ? st.buyutKucuk : null]}
         >
           <Simge ad="ara" boyut={kompakt ? 14 : 18} renk={renk.metin} kalinlik={1.6} />

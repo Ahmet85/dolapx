@@ -1,31 +1,33 @@
-// Örnek kombin görseli tam ekran: iki parmakla büyüt, kaydır, çift dokun; üstten gerçekçi / 2. seçenek seçilir.
+// Örnek kombin görseli tam ekran: iki parmakla büyüt, kaydır, çift dokun; üstten fotoğraf / 2. fotoğraf / kart seçilir.
 // Büyütülmemişken sağa/sola kaydırınca komşu örnek kombin, aşağı çekince kapanır.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cip, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
+import { OrnekKart } from '@/components/OrnekKart';
 import { YakinlasanGorsel } from '@/components/YakinlasanGorsel';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { geriDon, komsular, siraAl, sonGoruleniYaz } from '@/lib/gezinti';
 import { onYukle } from '@/lib/onYukle';
-import { useOrnekler } from '@/lib/ornekler';
+import { ornekGorunumleri, useOrnekler, type OrnekGorunumu } from '@/lib/ornekler';
 import { renk, yazi } from '@/theme';
 
 export default function OrnekGorselTamEkran() {
-  const { id, ikinci: ilk } = useLocalSearchParams<{ id: string; ikinci?: string }>();
+  const { id, gorunum: ilk } = useLocalSearchParams<{ id: string; gorunum?: OrnekGorunumu }>();
   const { t, dil } = useDil();
   const { ornekler } = useOrnekler();
   const { top, bottom } = useSafeAreaInsets();
   const o = ornekler.find((x) => x.id === id);
-  const [ikinci, setIkinci] = useState(ilk === '1');
+  const { width, height } = useWindowDimensions();
+  const [secim, setSecim] = useState<OrnekGorunumu>(ilk ?? 'ana');
   const [sonId, setSonId] = useState(id);
   if (id !== sonId) {
     // Komşu örneğe geçildi: ana görselden başla
     setSonId(id);
-    setIkinci(false);
+    setSecim('ana');
   }
   const sira = siraAl('ornek', id, ornekler.map((x) => x.id));
   const konum = sira.indexOf(id);
@@ -38,26 +40,39 @@ export default function OrnekGorselTamEkran() {
   const kaydir = (yon: 1 | -1) => {
     const hedef = sira[konum + yon];
     if (!hedef) return false;
-    router.setParams({ id: hedef, ikinci: '0' });
+    router.setParams({ id: hedef, gorunum: 'ana' });
     return true;
   };
 
-  const ref = o && (ikinci && o.gorsel2 ? o.gorsel2 : o.gorsel);
-  const anaAd = o?.kolaj ? t.ornek.kolaj : t.ornek.gercekci;
+  const gorunumler = o ? ornekGorunumleri(o) : [];
+  const gorunum = gorunumler.includes(secim) ? secim : gorunumler[0];
+  const ref = gorunum === 'ikinci' ? o?.gorsel2 : o?.gorsel;
+  const adlar = { ana: o?.kolaj ? t.ornek.kolaj : t.ornek.gercekci, ikinci: t.ornek.ikinci, kart: t.ornek.kart };
+  const oran = o?.oran ?? 2 / 3;
+  const kartEn = Math.min(width, (height - top - bottom - 170) * oran);
 
   return (
     <View style={st.ekran}>
       {/* key: görsel değişince yakınlaştırma sıfırlanır */}
-      {ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} /> : null}
+      {o && gorunum === 'kart' ? (
+        <YakinlasanGorsel key={`kart-${o.id}`} onKaydir={kaydir} onKapat={geriDon}>
+          <View style={st.kartAlan}>
+            <View style={{ width: kartEn, aspectRatio: oran }}>
+              <OrnekKart ornek={o} />
+            </View>
+          </View>
+        </YakinlasanGorsel>
+      ) : ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} /> : null}
 
       <View style={[st.ust, { top: top + 4 }]} pointerEvents="box-none">
         <YuvarlakButon etiket={dil === 'tr' ? 'Kapat' : 'Close'} onPress={() => geriDon()} style={st.yuvarlak}>
           <Simge ad="kapat" boyut={18} kalinlik={1.5} />
         </YuvarlakButon>
-        {o?.gorsel2 ? (
+        {gorunumler.length > 1 ? (
           <View style={st.cipler}>
-            <Cip yazi={anaAd} secili={!ikinci} onPress={() => setIkinci(false)} />
-            <Cip yazi={o.ikinciKolaj ? t.ornek.kolaj : t.ornek.ikinci} secili={ikinci} onPress={() => setIkinci(true)} />
+            {gorunumler.map((g) => (
+              <Cip key={g} yazi={adlar[g]} secili={g === gorunum} onPress={() => setSecim(g)} />
+            ))}
           </View>
         ) : null}
       </View>
@@ -75,6 +90,7 @@ const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: '#000' },
   ust: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   yuvarlak: { borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  kartAlan: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   cipler: { flexDirection: 'row', gap: 8 },
   alt: { position: 'absolute', left: 24, right: 24, alignItems: 'center', gap: 4 },
   ad: { fontFamily: yazi.serifItalik, fontSize: 22, color: renk.metin, textShadowColor: '#000', textShadowRadius: 8 },
