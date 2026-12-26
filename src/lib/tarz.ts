@@ -185,6 +185,7 @@ export interface TarzIstegi {
   sabitId?: string; // "bu parçayla"
   reddedilen: ReadonlySet<string>; // 👎 alan kombin anahtarları
   haric?: ReadonlySet<string>; // ekranda zaten gösterilenler (yeniden karıştırınca)
+  dinlenen?: ReadonlySet<string>; // son önerilerde görünen parçalar: geri düşer, seçenek varsa başkası gelir
   tohum?: number; // verilmezse her çağrıda farklı öneriler
   tarzlar?: TarzTercihi[]; // profildeki tarz tercihleri: uyan parçalar öne çıkar
   adet?: number;
@@ -420,6 +421,7 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
     if (p.id === sabit?.id) puan = Math.max(puan ?? 0, 0) + 5; // kullanıcı bu parçayı istedi
     else if (sabitRol === rol && ANA_ROLLER.includes(rol)) continue; // aynı yere başka parça girmesin
     if (puan === null) continue;
+    if (istek.dinlenen?.has(p.id) && p.id !== sabit?.id) puan -= 3;
     const liste = adaylar.get(rol) ?? [];
     liste.push({ parca: p, puan });
     adaylar.set(rol, liste);

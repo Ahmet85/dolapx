@@ -1,5 +1,5 @@
-// Gardırop'un başında "günün kombini": şehrin havasına ve tarzına göre, gün boyu aynı kalan tek öneri.
-// Seçim cihazda saklanır; "Başka" bir sonrakine geçer, "Bunu giyeceğim" parçaları bugün giyildi yapar.
+// Gardırop'un başında "günün kombini": şehrin havasına ve tarzına göre tek öneri. Uygulama her açıldığında yenisi gelir;
+// son önerilerdeki parçalar dinlendirilir. "Bunu giyeceğim" denen kombin gün boyu kalır. Seçim cihazda saklanır; "Başka" bir sonrakine geçer, "Bunu giyeceğim" parçaları bugün giyildi yapar.
 // Kolaja ya da parça adlarına dokununca kombin büyük açılır (kombin-onizle).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
@@ -23,19 +23,26 @@ interface Kayit {
   gun: string;
   ids: string[];
   gosterilen: string[]; // bugün gösterilen kombin anahtarları ("Başka" tekrar etmesin)
+  son?: string[]; // son önerilerde görünen parçalar, en yeni başta; günler arasında taşınır
 }
+
+const DINLENEN_SAYISI = 24; // yaklaşık son 4 önerinin parçaları
+let buAcilistaKuruldu = false; // uygulama açık kaldıkça (sekme değişince) öneri aynı kalır
 
 function gunTohumu(gun: string) {
   return [...gun].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 }
 
-function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], tesettur: boolean, begenilmeyen: string[], onceki: string[]): Kayit {
+function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], tesettur: boolean, begenilmeyen: string[], eski: Kayit | null): Kayit {
+  const onceki = eski?.gun === gun ? eski.gosterilen : [];
+  const son = eski?.son ?? eski?.ids ?? [];
   const istek = (haric: string[]) =>
-    tarzYap(parcalar, { etkinlik: 'gunluk', hava, tarzlar, tesettur, reddedilen: new Set(begenilmeyen), haric: new Set(haric), tohum: gunTohumu(gun) + haric.length, adet: 1 });
+    tarzYap(parcalar, { etkinlik: 'gunluk', hava, tarzlar, tesettur, reddedilen: new Set(begenilmeyen), haric: new Set(haric), dinlenen: new Set(son), tohum: gunTohumu(gun) + haric.length, adet: 1 });
   let r = istek(onceki);
   if (!r.kombinler.length && onceki.length) r = istek([]); // hepsi gösterildiyse baştan
   const k = r.kombinler[0];
-  return { gun, ids: k ? k.ogeler.map((o) => o.parca.id) : [], gosterilen: k ? [...onceki, k.anahtar] : onceki };
+  const ids = k ? k.ogeler.map((o) => o.parca.id) : [];
+  return { gun, ids, gosterilen: k ? [...onceki, k.anahtar] : onceki, son: [...new Set([...ids, ...son])].slice(0, DINLENEN_SAYISI) };
 }
 
 export function GununKombini() {
@@ -57,8 +64,12 @@ export function GununKombini() {
       .then((v) => {
         if (iptal) return;
         const o = v ? (JSON.parse(v) as Kayit) : null;
-        if (o && o.gun === gun && o.ids.length && o.ids.every((id) => parcalar.some((p) => p.id === id))) return setKayit(o);
-        const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, []);
+        const parcaBul = (id: string) => parcalar.find((p) => p.id === id);
+        const durur = !!o && o.gun === gun && o.ids.length > 0 && o.ids.every((id) => !!parcaBul(id));
+        const giyilen = durur && o.ids.every((id) => giyimGunleri(parcaBul(id)!).includes(gun));
+        if (durur && (buAcilistaKuruldu || giyilen)) return setKayit(o);
+        buAcilistaKuruldu = true;
+        const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, o);
         setKayit(yeni);
         AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
       });
@@ -75,10 +86,13 @@ export function GununKombini() {
   );
   if (ogeler.length < 2) return null;
 
-  const parfum = parfumOner(ogeler, uygunParfumler(parcalar, { etkinlik: 'gunluk', hava: havaId }));
+  // Öneriden öneriye parfüm de değişsin: iki öneride bir ilk sıradaki geri çekilir
+  const uygunlar = uygunParfumler(parcalar, { etkinlik: 'gunluk', hava: havaId });
+  const ilkParfum = parfumOner(ogeler, uygunlar);
+  const parfum = ilkParfum && (kayit?.gosterilen.length ?? 0) % 2 === 0 ? parfumOner(ogeler, uygunlar, new Set([ilkParfum.parca.id])) : ilkParfum;
   const giyildi = ogeler.every((o) => giyimGunleri(o.parca).includes(gun));
   const baska = () => {
-    const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, kayit?.gosterilen ?? []);
+    const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, kayit);
     setKayit(yeni);
     AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
   };
