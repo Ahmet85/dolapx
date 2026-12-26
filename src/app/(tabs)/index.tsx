@@ -90,6 +90,8 @@ export default function Gardirop() {
 
   const sekmeler = [{ id: 'tumu', ad: t.gardirop.tumu }, ...doluKategoriler.map((k) => ({ id: k.id, ad: k.kisa[dil] }))];
   const bos = hazir && parcalar.length === 0;
+  // Sekme, filtre ya da sıralama değişince liste baştan kurulur: hep en üstten başlar
+  const listeAnahtari = [aktif, renkF, mevsimF, resmiyetF, durumF, siralama].join('|');
 
   return (
     <View style={st.ekran}>
@@ -208,6 +210,7 @@ export default function Gardirop() {
             </ScrollView>
           </View>
           <FlatList
+            key={listeAnahtari}
             data={gorunen}
             keyExtractor={(p) => p.id}
             numColumns={2}
