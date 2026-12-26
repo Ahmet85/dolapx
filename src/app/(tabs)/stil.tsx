@@ -12,6 +12,7 @@ import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { siraKaydet } from '@/lib/gezinti';
 import { DESENLER, RENKLER, secenekAdi } from '@/lib/etiketler';
+import { bedenDestekleniyor } from '@/lib/beden';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
 import { useHava } from '@/lib/hava';
@@ -354,6 +355,14 @@ export default function Stil() {
                         simge={<Simge ad="tik" boyut={16} kalinlik={1.8} />}
                       />
                     </View>
+                    {bedenDestekleniyor ? (
+                      <Buton
+                        yazi={t.uzerimde.ac}
+                        tur="ikincil"
+                        onPress={() => router.push({ pathname: '/uzerimde', params: { parcalar: k.ogeler.map((o) => o.parca.id).join(',') } })}
+                        simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
+                      />
+                    ) : null}
                     <View style={st.begeniSatir}>
                       <Pressable
                         accessibilityRole="button"
