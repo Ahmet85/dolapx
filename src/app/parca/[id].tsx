@@ -19,7 +19,7 @@ import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketl
 import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategoriBul } from '@/lib/kategoriler';
 import { mevsimMetni, para } from '@/lib/ozet';
-import { notaMetni, parfumBilgisi } from '@/lib/parfum';
+import { parfumBilgisi } from '@/lib/parfum';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
 export default function ParcaDetay() {
@@ -55,6 +55,7 @@ export default function ParcaDetay() {
   const parca = p;
   const giyildi = ayniGun(parca.sonGiyilme);
   const temizlemede = parca.durum === 'temizlemede';
+  const parfumMu = parca.kategori === 'parfum'; // giyilmez: giyilme, temizleme, ütü ve "bu parçayla" yok
 
   function uyar(metin: string) {
     if (Platform.OS === 'web') window.alert(metin);
@@ -110,12 +111,16 @@ export default function ParcaDetay() {
     [t.alan.resmiyet, <PuanNoktalari key="r" deger={parca.resmiyet} etiket={t.alan.puan(parca.resmiyet)} />],
     [t.alan.sicaklik, <PuanNoktalari key="s" deger={parca.sicaklik} etiket={t.alan.puan(parca.sicaklik)} />],
   ];
-  if (parca.kategori === 'parfum') {
+  if (parfumMu) {
     // Şişede kumaş, mevsim ve kalınlık anlamsız: yerine koku bilgisi
     satirlar.splice(2);
+    satirlar.shift(); // kategori zaten başlığın üstünde yazıyor
     const koku = parfumBilgisi(parca);
-    if (koku) satirlar.push([t.stil.koku, koku.aile[dil]], [t.stil.notalar, notaMetni(koku, dil)], [t.stil.kokuKaynak, koku.kaynak]);
-    else satirlar.push([t.stil.koku, t.stil.kokuYok]);
+    if (koku) {
+      satirlar.push([t.stil.koku, koku.aile[dil]], [t.stil.ustNota, koku.ust[dil]]);
+      if (koku.orta) satirlar.push([t.stil.ortaNota, koku.orta[dil]]);
+      satirlar.push([t.stil.altNota, koku.alt[dil]], [t.stil.kokuKaynak, koku.kaynak]);
+    } else satirlar.push([t.stil.koku, t.stil.kokuYok]);
   }
   if (parca.kalip) satirlar.push([t.alan.kalip, secenekAdi(KALIPLAR, parca.kalip, dil)]);
   if (parca.marka) satirlar.push([t.alan.marka, parca.marka]);
@@ -153,7 +158,7 @@ export default function ParcaDetay() {
 
         <View style={st.icerik}>
           <View style={{ gap: 6 }}>
-            <Etiket renk={renk.vurgu}>{t.detay.giyilme(parca.giyilmeSayisi)}</Etiket>
+            <Etiket renk={renk.vurgu}>{parfumMu ? t.detay.kullanim(parca.giyilmeSayisi) : t.detay.giyilme(parca.giyilmeSayisi)}</Etiket>
             <Text style={st.ad}>{parca.ad}</Text>
             {temizlemede ? <Etiket>{t.detay.temizlemede}</Etiket> : null}
           </View>
@@ -169,17 +174,19 @@ export default function ParcaDetay() {
 
           <View style={{ gap: 12 }}>
             <Buton
-              yazi={giyildi ? t.detay.giydimTamam : t.detay.giydim}
+              yazi={parfumMu ? (giyildi ? t.detay.kullandimTamam : t.detay.kullandim) : giyildi ? t.detay.giydimTamam : t.detay.giydim}
               onPress={() => bugunGiydim(parca.id)}
               devreDisi={giyildi}
               simge={<Simge ad="tik" boyut={16} renk={renk.zemin} kalinlik={2} />}
             />
-            <Buton
-              yazi={temizlemede ? t.detay.temizlemedenAl : t.detay.temizlemede}
-              tur="ikincil"
-              onPress={() => guncelle(parca.id, { durum: temizlemede ? 'dolapta' : 'temizlemede' })}
-              simge={<Simge ad="damla" boyut={16} kalinlik={1.4} />}
-            />
+            {!parfumMu ? (
+              <Buton
+                yazi={temizlemede ? t.detay.temizlemedenAl : t.detay.temizlemede}
+                tur="ikincil"
+                onPress={() => guncelle(parca.id, { durum: temizlemede ? 'dolapta' : 'temizlemede' })}
+                simge={<Simge ad="damla" boyut={16} kalinlik={1.4} />}
+              />
+            ) : null}
             {bedenDestekleniyor && yuvasi(parca) ? (
               <Buton
                 yazi={t.uzerimde.ac}
@@ -188,7 +195,7 @@ export default function ParcaDetay() {
                 simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
               />
             ) : null}
-            {utuDestekleniyor ? (
+            {utuDestekleniyor && !parfumMu ? (
               <Buton
                 yazi={parca.fotoUtusuz ? t.utu.duzenle : t.utu.ac}
                 tur="ikincil"
@@ -207,12 +214,14 @@ export default function ParcaDetay() {
                 simge={isleniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="yildiz" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
               />
             ) : null}
-            <Buton
-              yazi={t.detay.bunlaKombin}
-              tur="ikincil"
-              onPress={() => router.navigate({ pathname: '/stil', params: { parca: parca.id } })}
-              simge={<Simge ad="stil" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
-            />
+            {!parfumMu ? (
+              <Buton
+                yazi={t.detay.bunlaKombin}
+                tur="ikincil"
+                onPress={() => router.navigate({ pathname: '/stil', params: { parca: parca.id } })}
+                simge={<Simge ad="stil" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
+              />
+            ) : null}
             <Buton
               yazi={t.detay.duzenle}
               tur="ikincil"

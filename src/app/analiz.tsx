@@ -23,7 +23,8 @@ const GUN = 86400000;
 
 export default function Analiz() {
   const { t, dil } = useDil();
-  const { parcalar } = useGardirop();
+  const { parcalar: tumu } = useGardirop();
+  const parcalar = useMemo(() => tumu.filter((p) => p.kategori !== 'parfum'), [tumu]); // giyim analizi: parfüm sayılmaz
   const { tarzlar, tesettur } = useProfil();
   const eksik = useMemo(() => eksikleriBul(parcalar, tarzlar, tesettur), [parcalar, tarzlar, tesettur]);
   const { top, bottom } = useSafeAreaInsets();
