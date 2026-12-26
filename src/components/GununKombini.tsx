@@ -9,6 +9,7 @@ import { useDil } from '@/i18n';
 import { giyimGunleri, gunAnahtari, useGardirop, type Parca } from '@/lib/gardirop';
 import { useHava } from '@/lib/hava';
 import { useKombinler } from '@/lib/kombinler';
+import { parfumOner, uygunParfumler } from '@/lib/parfum';
 import { useProfil, type TarzTercihi } from '@/lib/profil';
 import { mevsimHavasi, roleGoreSirala, rolu, tarzYap, type HavaId } from '@/lib/tarz';
 import { renk, yazi } from '@/theme';
@@ -74,6 +75,7 @@ export function GununKombini() {
   );
   if (ogeler.length < 2) return null;
 
+  const parfum = parfumOner(ogeler, uygunParfumler(parcalar, { etkinlik: 'gunluk', hava: havaId }));
   const giyildi = ogeler.every((o) => giyimGunleri(o.parca).includes(gun));
   const baska = () => {
     const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, kayit?.gosterilen ?? []);
@@ -101,6 +103,7 @@ export function GununKombini() {
           {ogeler.slice(0, 4).map((o) => (
             <Text key={o.parca.id} style={st.parca} numberOfLines={1}>{o.parca.ad}</Text>
           ))}
+          {parfum ? <Text style={st.parca} numberOfLines={1}>{`${t.stil.parfum}: ${parfum.parca.ad}`}</Text> : null}
         </Pressable>
         <View style={{ gap: 10 }}>
           <Pressable

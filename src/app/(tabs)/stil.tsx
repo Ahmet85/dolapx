@@ -16,6 +16,7 @@ import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
 import { useHava } from '@/lib/hava';
 import { useKombinler } from '@/lib/kombinler';
+import { koyuKombinMi, notaMetni } from '@/lib/parfum';
 import { useProfil } from '@/lib/profil';
 import { KAYNAKLAR, SEZON_ADI, trendBul } from '@/lib/trendler';
 import { havaMetni, stilisteSor, type StilistDurumu } from '@/lib/stilist';
@@ -140,6 +141,7 @@ export default function Stil() {
 
   function kombinGiydim(k: Kombin) {
     k.ogeler.forEach((o) => bugunGiydim(o.parca.id));
+    if (k.parfum) bugunGiydim(k.parfum.parca.id);
     const kayitId = kaydedilen[k.anahtar];
     if (kayitId) giydim(kayitId);
     setGiyilen((o) => new Set(o).add(k.anahtar));
@@ -318,6 +320,23 @@ export default function Stil() {
                         </Pressable>
                       ))}
                     </View>
+                    {k.parfum ? (
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() => router.push({ pathname: '/parca/[id]', params: { id: k.parfum!.parca.id } })}
+                        style={({ pressed }) => [st.parfum, { opacity: pressed ? 0.7 : 1 }]}
+                      >
+                        <Image source={{ uri: fotoAdresi(k.parfum.parca.foto) }} style={st.parfumFoto} contentFit="contain" />
+                        <View style={{ flex: 1, gap: 4 }}>
+                          <Etiket renk={renk.vurgu} boyut={9}>{t.stil.parfum}</Etiket>
+                          <Text style={st.sabitAd}>{k.parfum.parca.ad}</Text>
+                          <Text style={st.havaYazi}>
+                            {k.parfum.not ?? `${t.stil.parfumNeden(t.stil.havaKisa[hava], t.stil.etkinlikAd[etkinlik], !!k.parfum.bilgi.koyu && koyuKombinMi(k.ogeler))} ${k.parfum.bilgi.karakter[dil]}`}
+                          </Text>
+                          <Text style={st.nota}>{notaMetni(k.parfum.bilgi, dil)}</Text>
+                        </View>
+                      </Pressable>
+                    ) : null}
                     <View style={st.butonlar}>
                       <Buton
                         yazi={kayitli ? t.stil.kaydedildi : t.stil.kaydet}
@@ -433,6 +452,9 @@ const st = StyleSheet.create({
   },
   parcaFoto: { width: 26, height: 26 },
   parcaAd: { fontFamily: yazi.govdeOrta, fontSize: 12, color: renk.metin, flexShrink: 1 },
+  parfum: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: renk.cizgi },
+  parfumFoto: { width: 64, height: 92, ...urunGolgesi(4, 6, 0.5) },
+  nota: { fontFamily: yazi.govde, fontSize: 12, lineHeight: 17, color: renk.soluk },
   butonlar: { flexDirection: 'row', gap: 12 },
   begeniSatir: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
   begenme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 },

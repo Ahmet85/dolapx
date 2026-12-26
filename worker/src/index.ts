@@ -49,6 +49,7 @@ interface Istek {
   tesettur: boolean;
   cinsiyet?: string;
   parcalar: string[];
+  parfumler: string[];
   sabitId?: string;
   begenilen: string[];
   begenilmeyen: string[];
@@ -75,6 +76,7 @@ function istegiOku(govde: unknown): Istek | null {
     tesettur: g.tesettur === true,
     cinsiyet: metin(g.cinsiyet, 10) || undefined,
     parcalar,
+    parfumler: liste(g.parfumler, 20, 500),
     sabitId: metin(g.sabitId, 80) || undefined,
     begenilen: liste(g.begenilen, 20, 400),
     begenilmeyen: liste(g.begenilmeyen, 20, 400),
@@ -98,7 +100,7 @@ KESİN KURALLAR (uymayan kombin uygulamada atılır)
 6. Ev giyimi ve pijama yalnız "Evde" etkinliğinde; spor giyim yalnız "Spor" ve "Evde" etkinliğinde.
 7. "Beğenilmeyen" ve "bu oturumda zaten gösterilen" kombinleri tekrarlama. Üç kombin birbirinden belirgin farklı olsun (aynı üst ve altı tekrar kullanma).
 8. "Bu parçayla" verildiyse o parça üç kombinde de yer alsın.
-9. Aksesuar (çanta, şapka, atkı, takı, kemer, saat, gözlük) isteğe bağlı, kombin başına en çok 3; renk ve desen sınırına dahildir.
+9. Aksesuar (çanta, şapka, atkı, takı, kemer, saat, gözlük) kombinin parçasıdır: listede uygunu varsa her kombine 1-3 aksesuar ekle. Önce bir saat ya da takı (Spor ve Taziye dışında); soğukta atkı ya da bere; resmiyeti düşük etkinliklerde şapka ya da kasket de olabilir. Üç kombinde farklı aksesuarlar seç. Metal ve deri tonunu ayakkabı ve kemerle uyumlu tut. Aksesuarlar 3. ve 4. kurala dahildir: ikinci bir desenli parça olacaksa düz bir aksesuar seç.
 10. Tesettür modu açıksa kombinler uzun ve bol kesimli olsun, listede başörtüsü varsa her kombine bir tane ekle.
 
 Cevabı vermeden önce her kombini 1-5. kurallara göre parça satırlarındaki sayılarla tek tek denetle; uymayanı değiştir.
@@ -110,6 +112,11 @@ SEÇİM AĞIRLIĞI
 
 AÇIKLAMA
 Her kombin için kısa, Türkçe, stilist dilinde bir açıklama yaz (1-2 cümle, en çok 220 karakter): kombinin neden seçildiğini, parçaların birbirini nasıl tamamladığını ve varsa trend dokunuşunu söyle. Parça id'lerini açıklamaya yazma; parçaları renk ve türüyle an. Yalnız aşağıdaki rapordaki trendlerden söz et; raporda olmayan bir şeye "trend" ya da "sezonun" deme.
+
+Aksesuarın kombine ne kattığını da açıklamada kısaca söyle.
+
+PARFÜM
+PARFÜMLER listesi verildiyse her kombin için oradan bir parfüm seç: parfum_id alanına kimliğini, parfum_notu alanına 1-2 cümlelik Türkçe gerekçeyi yaz (en çok 200 karakter). Gerekçe üç şeyi bağlasın: hava, kombinin tonu ve dokusu, etkinlik. Yalnız satırda yazan notalardan söz et, başka nota, kalıcılık ya da ten uyumu iddia etme. Liste zaten hava ve etkinliğe göre süzüldü; mümkünse kombinlere farklı parfümler dağıt. Liste yoksa iki alanı da boş bırak. Parfüm kimliğini parca_idleri içine yazma.
 
 İLHAM
 Her kombin için "ilham" alanına, kombindeki bir parçanın somut olarak taşıdığı tek trendin köşeli parantez içindeki kimliğini yaz (ör. ekose bir kaban varsa ekose). Kombin bir trend yüzünden değil kişisel tarz için seçildiyse "kisisel" yaz; açıklamada da trendden söz etme.
@@ -129,8 +136,10 @@ const SEMA = {
           parca_idleri: { type: 'array', items: { type: 'string' }, description: "Listeden parça id'leri" },
           aciklama: { type: 'string', description: 'Kısa Türkçe stilist açıklaması' },
           ilham: { type: 'string', enum: ['kisisel', ...TREND_IDLERI], description: 'Trend kimliği ya da kisisel' },
+          parfum_id: { type: 'string', description: 'PARFÜMLER listesinden kimlik; liste yoksa boş' },
+          parfum_notu: { type: 'string', description: 'Parfümün bu kombine neden yakıştığı; liste yoksa boş' },
         },
-        required: ['parca_idleri', 'aciklama', 'ilham'],
+        required: ['parca_idleri', 'aciklama', 'ilham', 'parfum_id', 'parfum_notu'],
         additionalProperties: false,
       },
     },
@@ -153,6 +162,7 @@ function kullaniciMesaji(i: Istek): string {
     bolum('GİYDİĞİ KOMBİNLER (en yeni önce)', i.giyilen) +
     bolum('BEĞENMEDİĞİ KOMBİNLER (tekrarlama)', i.begenilmeyen) +
     bolum('BU OTURUMDA ZATEN GÖSTERİLENLER (tekrarlama)', i.gosterilen) +
+    (i.parfumler.length ? `\n\nPARFÜMLER\n${i.parfumler.join('\n')}` : '') +
     `\n\nPARÇALAR\n${i.parcalar.join('\n')}`
   );
 }
@@ -218,11 +228,13 @@ export default {
       if (yanit.stop_reason === 'refusal') return cevap({ hata: 'ret' }, 502, origin);
       if (yanit.stop_reason === 'max_tokens') return cevap({ hata: 'kesik' }, 502, origin);
       const yazi = yanit.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
-      const veri = JSON.parse(yazi) as { kombinler?: { parca_idleri?: unknown; aciklama?: unknown; ilham?: unknown }[] };
+      const veri = JSON.parse(yazi) as { kombinler?: { parca_idleri?: unknown; aciklama?: unknown; ilham?: unknown; parfum_id?: unknown; parfum_notu?: unknown }[] };
       const kombinler = (veri.kombinler ?? []).slice(0, 5).map((k) => ({
         parcaIdler: liste(k.parca_idleri, 12, 80),
         aciklama: metin(k.aciklama, 400),
         ilham: metin(k.ilham, 40),
+        parfumId: metin(k.parfum_id, 80),
+        parfumNotu: metin(k.parfum_notu, 300),
       }));
       return cevap({ kombinler, model: yanit.model }, 200, origin);
     } catch (e) {

@@ -19,6 +19,7 @@ import { DESENLER, KALIPLAR, KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketl
 import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategoriBul } from '@/lib/kategoriler';
 import { mevsimMetni, para } from '@/lib/ozet';
+import { notaMetni, parfumBilgisi } from '@/lib/parfum';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
 export default function ParcaDetay() {
@@ -109,6 +110,13 @@ export default function ParcaDetay() {
     [t.alan.resmiyet, <PuanNoktalari key="r" deger={parca.resmiyet} etiket={t.alan.puan(parca.resmiyet)} />],
     [t.alan.sicaklik, <PuanNoktalari key="s" deger={parca.sicaklik} etiket={t.alan.puan(parca.sicaklik)} />],
   ];
+  if (parca.kategori === 'parfum') {
+    // Şişede kumaş, mevsim ve kalınlık anlamsız: yerine koku bilgisi
+    satirlar.splice(2);
+    const koku = parfumBilgisi(parca);
+    if (koku) satirlar.push([t.stil.koku, koku.aile[dil]], [t.stil.notalar, notaMetni(koku, dil)], [t.stil.kokuKaynak, koku.kaynak]);
+    else satirlar.push([t.stil.koku, t.stil.kokuYok]);
+  }
   if (parca.kalip) satirlar.push([t.alan.kalip, secenekAdi(KALIPLAR, parca.kalip, dil)]);
   if (parca.marka) satirlar.push([t.alan.marka, parca.marka]);
   if (parca.fiyat) {

@@ -8,8 +8,11 @@ import type { Parca } from './gardirop';
 import type { HavaDurumu } from './hava';
 import { altKategoriBul, type Cinsiyet } from './kategoriler';
 import type { KayitliKombin } from './kombinler';
+import { parfumOner, parfumSatiri, uygunParfumler } from './parfum';
 import {
   AKSESUAR_ROLLERI,
+  aksesuarTamamla,
+  ANA_ROLLER,
   etkinlikBul,
   etkinResmiyet,
   kombinAnahtari,
@@ -118,21 +121,28 @@ interface GelenKombin {
   parcaIdler: string[];
   aciklama: string;
   ilham?: string;
+  parfumId?: string;
+  parfumNotu?: string;
 }
 
 /** Stilistin önerisini kurallarla denetler; geçerliyse Kombin, değilse null. */
 function dogrula(g: GelenKombin, uygunlar: Map<string, Parca>, istek: TarzIstegi, gorulen: Set<string>): Kombin | null {
   const idler = [...new Set(g.parcaIdler)];
   if (idler.length !== g.parcaIdler.length) return null;
-  const ogeler: KombinOgesi[] = [];
+  let ogeler: KombinOgesi[] = [];
   for (const id of idler) {
     const p = uygunlar.get(id); // dolapta var mı ve ön elemeden geçti mi
     if (!p) return null;
     ogeler.push({ parca: p, rol: rolu(p) });
   }
-  if (kombinKuralHatasi(ogeler, istek)) return null;
-  const aksesuar = ogeler.filter((o) => AKSESUAR_ROLLERI.includes(o.rol)).length;
-  if (aksesuar > (istek.tesettur ? 4 : 3)) return null;
+  const ana = ogeler.filter((o) => ANA_ROLLER.includes(o.rol));
+  if (kombinKuralHatasi(ana, istek)) return null;
+  // Kombin sağlamsa uymayan aksesuar yüzünden atılmaz: yalnız kurala uyan aksesuarlar kalır
+  const enCok = istek.tesettur ? 4 : 3;
+  ogeler = ogeler.filter((o) => AKSESUAR_ROLLERI.includes(o.rol)).reduce((l, o) => {
+    if (o.parca.id !== istek.sabitId && (l.length - ana.length >= enCok || kombinKuralHatasi([...l, o], istek))) return l;
+    return [...l, o];
+  }, ana);
   if (istek.sabitId && !idler.includes(istek.sabitId)) return null;
   const anahtar = kombinAnahtari(ogeler);
   if (gorulen.has(anahtar) || istek.reddedilen.has(anahtar) || istek.haric?.has(anahtar)) return null;
@@ -160,11 +170,28 @@ async function workeraSor(ayar: StilistAyari, govde: unknown): Promise<{ durum: 
   }
 }
 
+/** Tarz Yap'ın sonucu: her kombinde aksesuar ve (dolapta uygunu varsa) gerekçeli bir parfüm bulunur. */
+export async function stilisteSor(parcalar: Parca[], istek: TarzIstegi, b: StilistBaglami): Promise<StilistSonucu> {
+  const sonuc = await onerileriAl(parcalar, istek, b);
+  const uygun = uygunParfumler(parcalar, istek);
+  const aksesuarlar = new Set<string>();
+  const parfumler = new Set(sonuc.kombinler.flatMap((k) => (k.parfum ? [k.parfum.parca.id] : [])));
+  const kombinler = sonuc.kombinler.map((k) => {
+    // aciklama yalnız stilistten gelir; kural motoru aksesuarını kendi ekler
+    const ogeler = k.aciklama ? roleGoreSirala(aksesuarTamamla(k.ogeler, parcalar, istek, aksesuarlar)) : k.ogeler;
+    ogeler.forEach((o) => AKSESUAR_ROLLERI.includes(o.rol) && aksesuarlar.add(o.parca.id));
+    const parfum = k.parfum ?? parfumOner(ogeler, uygun, parfumler);
+    if (parfum) parfumler.add(parfum.parca.id);
+    return { ...k, ogeler, parfum };
+  });
+  return { ...sonuc, kombinler };
+}
+
 /**
  * Tarz Yap: önce stilist (varsa), sonra kurallarla doğrulama ve tamamlama.
  * Stilist hiç cevap vermezse sonuç birebir eski kural motorunun sonucudur.
  */
-export async function stilisteSor(parcalar: Parca[], istek: TarzIstegi, b: StilistBaglami): Promise<StilistSonucu> {
+async function onerileriAl(parcalar: Parca[], istek: TarzIstegi, b: StilistBaglami): Promise<StilistSonucu> {
   const adet = istek.adet ?? 3;
   const kurallarla = (haric: ReadonlySet<string> | undefined, kac: number) => tarzYap(parcalar, { ...istek, haric, adet: kac });
   const ayar = await stilistAyariOku();
@@ -178,6 +205,8 @@ export async function stilisteSor(parcalar: Parca[], istek: TarzIstegi, b: Stili
   const { begenilen, giyilen, begenilmeyen } = gecmis(parcalar, b, istek.reddedilen);
   const gosterilen = [...(istek.haric ?? [])].map((a) => kombinTarifi(a.split('+'), harita)).filter((x): x is string => !!x);
 
+  const parfumler = uygunParfumler(parcalar, istek);
+
   let durum: StilistDurumu = 'cevrimdisi';
   const gecerli: Kombin[] = [];
   try {
@@ -190,6 +219,7 @@ export async function stilisteSor(parcalar: Parca[], istek: TarzIstegi, b: Stili
       tesettur: !!istek.tesettur,
       cinsiyet: b.cinsiyet ?? undefined,
       parcalar: uygunListe.map(parcaSatiri),
+      parfumler: parfumler.map(parfumSatiri),
       sabitId: istek.sabitId,
       begenilen,
       begenilmeyen,
@@ -204,7 +234,10 @@ export async function stilisteSor(parcalar: Parca[], istek: TarzIstegi, b: Stili
       for (const g of gelen) {
         if (!Array.isArray(g?.parcaIdler) || typeof g.aciklama !== 'string') continue;
         const k = dogrula(g, uygunlar, istek, gorulen);
-        if (k && gecerli.length < adet) gecerli.push(k);
+        if (!k || gecerli.length >= adet) continue;
+        const parfum = parfumler.find((x) => x.parca.id === g.parfumId);
+        const parfumNotu = typeof g.parfumNotu === 'string' ? g.parfumNotu.trim().slice(0, 240) : '';
+        gecerli.push(parfum && parfumNotu ? { ...k, parfum: { parca: parfum.parca, bilgi: parfum.bilgi, not: parfumNotu } } : k);
       }
     }
   } catch {

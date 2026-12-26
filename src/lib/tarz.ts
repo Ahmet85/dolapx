@@ -3,6 +3,7 @@
 import { NOTR_RENKLER } from './etiketler';
 import type { Parca } from './gardirop';
 import type { TarzTercihi } from './profil';
+import type { ParfumOnerisi } from './parfum';
 
 // Bir parçanın kombindeki yeri
 export type Rol = 'ust' | 'alt' | 'tek' | 'takim' | 'dis' | 'ayakkabi' | 'canta' | 'bas' | 'atki' | 'taki' | 'aksesuar';
@@ -172,6 +173,7 @@ export interface Kombin {
   ogeler: KombinOgesi[];
   nedenler: Neden[];
   aciklama?: string; // yapay zekâ stilistin açıklaması (varsa nedenlerin yerine gösterilir)
+  parfum?: ParfumOnerisi; // kombine önerilen parfüm (lib/parfum.ts)
   ilham?: string; // stilistin dayandığı trend (lib/trendler.ts kimliği); yoksa kişisel tarz
 }
 
@@ -422,7 +424,7 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
     liste.push({ parca: p, puan });
     adaylar.set(rol, liste);
   }
-  for (const [rol, liste] of adaylar) adaylar.set(rol, liste.sort((a, b) => b.puan - a.puan).slice(0, 6));
+  for (const [rol, liste] of adaylar) adaylar.set(rol, liste.sort((a, b) => b.puan - a.puan).slice(0, AKSESUAR_ROLLERI.includes(rol) ? 20 : 6));
   const al = (rol: Rol) => adaylar.get(rol) ?? [];
 
   // Gövde iskeleti: (üst + alt) | tek parça | takım
@@ -479,8 +481,9 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
     }
   }
 
+  const kullanilan = new Set<string>();
   const kombinler = secilen.map((a) => {
-    const ogeler = aksesuarEkle(a.ogeler, adaylar, istek, sabit, sabitRol, rastgele, enCokVurgu);
+    const ogeler = aksesuarEkle(a.ogeler, adaylar, istek, sabit, sabitRol, rastgele, enCokVurgu, kullanilan);
     return { anahtar: a.anahtar, ogeler: roleGoreSirala(ogeler), nedenler: nedenler(ogeler, h, istek) };
   });
   return { kombinler, uyarilar };
@@ -494,6 +497,7 @@ function aksesuarEkle(
   sabitRol: Rol | null,
   rastgele: () => number,
   enCokVurgu: number,
+  kullanilan: Set<string>, // aynı öneride daha önce kullanılan aksesuarlar: çeşit olsun
 ): KombinOgesi[] {
   const ogeler = [...temel];
   if (etkinlikBul(istek.etkinlik).ev) return ogeler;
@@ -510,21 +514,45 @@ function aksesuarEkle(
   }
   if (sabit && sabitRol && AKSESUAR_ROLLERI.includes(sabitRol)) dene(sabit, sabitRol, true);
   const sayi = () => ogeler.filter((o) => AKSESUAR_ROLLERI.includes(o.rol)).length;
-  const sec = (rol: Rol) => {
-    if (ogeler.some((o) => o.rol === rol)) return;
-    const liste = adaylar.get(rol) ?? [];
-    if (liste.length === 0) return;
-    // En iyi iki adaydan biri: her seferinde aynı çanta gelmesin
-    const aday = liste[liste.length > 1 && rastgele() < 0.4 ? 1 : 0];
-    dene(aday.parca, rol);
+  const sec = (rol: Rol, uyar2: (p: Parca) => boolean = () => true) => {
+    if (sayi() >= 3 || ogeler.some((o) => o.rol === rol && uyar2(o.parca))) return;
+    const sira = (adaylar.get(rol) ?? [])
+      .filter((x) => uyar2(x.parca) && !ORTULER.includes(x.parca.altKategori) && uyar(x.parca, rol))
+      .map((x) => ({ ...x, puan: x.puan + rastgele() - (kullanilan.has(x.parca.id) ? 2 : 0) }))
+      .sort((a, b) => b.puan - a.puan);
+    if (!sira[0]) return;
+    ogeler.push({ parca: sira[0].parca, rol });
+    kullanilan.add(sira[0].parca.id);
   };
-  if (istek.hava === 'soguk') {
-    sec('atki');
-    sec('bas');
+  const saatMi = (p: Parca) => p.altKategori === 'saat';
+  const e = etkinlikBul(istek.etkinlik);
+  const soguk = istek.hava === 'soguk';
+  const varMi = (rol: Rol, f: (p: Parca) => boolean = () => true) => ogeler.some((o) => o.rol === rol && f(o.parca));
+  // Önce bilek / boyun: her kombinde bir saat ya da takı (sporda yok); sonra hava ve etkinliğe göre diğerleri
+  if (istek.etkinlik !== 'spor' && !varMi('aksesuar', saatMi) && !varMi('taki')) {
+    const once = rastgele() < 0.6;
+    if (once) sec('aksesuar', saatMi);
+    if (!varMi('aksesuar', saatMi)) sec('taki');
+    if (!varMi('taki')) sec('aksesuar', saatMi);
   }
-  if (istek.etkinlik !== 'spor' && sayi() < 3) sec('canta');
-  if (sayi() < 3) sec(rastgele() < 0.5 ? 'taki' : 'aksesuar');
+  if (soguk) sec('atki');
+  if (soguk || (e.resmiyet <= 3 && !e.koyu && rastgele() < 0.6)) sec('bas');
+  if (istek.hava === 'sicak') sec('aksesuar', (p) => p.altKategori === 'gozluk');
+  if (istek.etkinlik !== 'spor') sec('canta');
   return ogeler;
+}
+
+/** Stilistin kombininde saat, takı ya da havanın gerektirdiği aksesuar eksikse dolaptan tamamlar. */
+export function aksesuarTamamla(ogeler: KombinOgesi[], parcalar: Parca[], istek: TarzIstegi, kullanilan: Set<string>): KombinOgesi[] {
+  const etk = etkinlikBul(istek.etkinlik);
+  const adaylar = new Map<Rol, { parca: Parca; puan: number }[]>();
+  for (const parca of parcalar) {
+    const rol = rolu(parca);
+    if (!AKSESUAR_ROLLERI.includes(rol)) continue;
+    const puan = uygunluk(parca, rol, etk.resmiyet, istek, 1);
+    if (puan !== null) adaylar.set(rol, [...(adaylar.get(rol) ?? []), { parca, puan }]);
+  }
+  return aksesuarEkle(ogeler, adaylar, istek, undefined, null, tohumlu(istek.tohum ?? Date.now()), etk.sade ? 1 : 3, kullanilan);
 }
 
 function nedenler(ogeler: KombinOgesi[], h: HavaKurali, istek: TarzIstegi): Neden[] {
