@@ -1,10 +1,13 @@
 // Profil > Yapay zekâ stilist: Worker adresi ve kişisel erişim kodu (yalnız bu cihazda saklanır).
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Buton, Etiket } from '@/components/Ortak';
 import { useDil } from '@/i18n';
 import { stilistAyariOku, stilistAyariYaz, stilistiDene } from '@/lib/stilist';
 import { renk, yazi } from '@/theme';
+
+/** Kopyalarken karışan tırnak, ` ve boşlukları atar. */
+const temizle = (v: string) => v.replace(/[\s`'"‘’“”´]/g, '');
 
 export function StilistAyari() {
   const { t } = useDil();
@@ -13,6 +16,7 @@ export function StilistAyari() {
   const [bagli, setBagli] = useState(false);
   const [deneniyor, setDeneniyor] = useState(false);
   const [sonuc, setSonuc] = useState('');
+  const [oldu, setOldu] = useState(false);
 
   useEffect(() => {
     stilistAyariOku().then((a) => {
@@ -24,14 +28,20 @@ export function StilistAyari() {
   }, []);
 
   async function kaydet() {
-    if (!/^https:\/\/\S+$/.test(adres.trim()) || kod.trim().length < 8) return setSonuc(t.stilist.eksik);
+    const a = { adres: temizle(adres).replace(/\/+$/, ''), kod: temizle(kod) };
+    setAdres(a.adres);
+    setKod(a.kod);
+    Keyboard.dismiss(); // telefonda sonuç klavyenin arkasında kalmasın
+    setOldu(false);
+    if (!/^https:\/\/\S+$/.test(a.adres) || a.kod.length < 8) return setSonuc(t.stilist.eksik);
     setDeneniyor(true);
     setSonuc('');
-    const d = await stilistiDene({ adres, kod });
+    const d = await stilistiDene(a);
     setDeneniyor(false);
     setSonuc(t.stilist.sonuc[d]);
+    setOldu(d === 'tamam');
     if (d === 'tamam' || d === 'anahtar') {
-      await stilistAyariYaz({ adres, kod });
+      await stilistAyariYaz(a);
       setBagli(true);
     }
   }
@@ -41,6 +51,7 @@ export function StilistAyari() {
     setAdres('');
     setKod('');
     setBagli(false);
+    setOldu(false);
     setSonuc(t.stilist.kaldirildi);
   }
 
@@ -70,9 +81,13 @@ export function StilistAyari() {
         style={st.girdi}
         accessibilityLabel={t.stilist.kod}
       />
+      {sonuc ? (
+        <View style={[st.sonuc, oldu && { borderColor: renk.vurgu }]} accessibilityLiveRegion="polite">
+          <Text style={st.sonucYazi}>{oldu ? `✓ ${sonuc}` : sonuc}</Text>
+        </View>
+      ) : null}
       <Buton yazi={deneniyor ? t.stilist.deneniyor : t.stilist.kaydet} onPress={kaydet} devreDisi={deneniyor} />
       {bagli ? <Buton yazi={t.stilist.kaldir} tur="ikincil" onPress={kaldir} /> : null}
-      {sonuc ? <Text style={[st.not, { color: renk.metin }]}>{sonuc}</Text> : null}
       <Text style={st.not}>{t.stilist.guvenlik}</Text>
     </View>
   );
@@ -81,6 +96,8 @@ export function StilistAyari() {
 const st = StyleSheet.create({
   bolum: { gap: 12, paddingTop: 18, borderTopWidth: 1, borderTopColor: renk.cizgi },
   not: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
+  sonuc: { borderWidth: 1, borderColor: renk.metin, padding: 12 },
+  sonucYazi: { fontFamily: yazi.govde, fontSize: 15, lineHeight: 21, color: renk.metin },
   girdi: {
     fontFamily: yazi.govde,
     fontSize: 14,
