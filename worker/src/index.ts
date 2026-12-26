@@ -90,16 +90,18 @@ id | tür | renk[/ikinci renk] | desen | kumaş | resmiyet (1 spor/ev … 5 çok
 Liste önceden kurallarla süzüldü: temizlemedekiler, etkinliğe uymayan ev/spor giyimi ve hava için fazla ince ya da kalın parçalar çıkarıldı.
 
 KESİN KURALLAR (uymayan kombin uygulamada atılır)
-1. Her kombinde gövde: bir üst + bir alt, ya da tek parça (elbise/tulum/pijama takımı), ya da takım elbise. İsteğe bağlı ikinci üst katman (gömlek üstüne kazak gibi) olabilir. En çok bir alt, bir ayakkabı, bir dış giyim.
+1. Her kombinde gövde: bir üst + bir alt, ya da tek parça (elbise/tulum/pijama takımı), ya da takım elbise. İsteğe bağlı ikinci üst katman (gömlek üstüne kazak gibi) olabilir. En çok bir alt, bir ayakkabı, bir dış giyim. Ceket, blazer, mont, kaban, trençkot ve yelek türlerinin hepsi dış giyimdir: blazer üstüne kaban ya da ceket üstüne yelek koyma, yalnız birini seç.
 2. Ayakkabı zorunlu (etkinlik "Evde" ise değil). Hava serin, soğuk ya da yağmurluysa dış giyim zorunlu; sıcakta dış giyim yok.
 3. En çok 3 ana renk. Nötrler sayılmaz: siyah, beyaz, krem, bej, gri, antrasit, lacivert, kahve, taba, deve tüyü, altın, gümüş; jean da nötrdür.
 4. En çok 1 baskın desenli parça (düz olmayan her desen sayılır).
-5. Resmiyet etkinliğe uygun olsun: hedef resmiyet verilir. Gövde parçaları ile ayakkabı arasındaki resmiyet farkı en çok 1; dış giyim bunlardan en çok 1 uzaklaşabilir.
+5. Resmiyet etkinliğe uygun olsun: hedef resmiyet verilir. Üst(ler), alt ve ayakkabının resmiyet sayılarına bak: en büyüğü ile en küçüğü arasındaki fark en çok 1 olabilir. Örnek: resmiyet 3 kazak + 4 pantolon + 5 klasik ayakkabı ATILIR (5-3=2); aynı kazakla resmiyet 3 ya da 4 ayakkabı seç, resmiyet 5 ayakkabıyı yalnız resmiyeti 4-5 olan üst ve altla kullan. Dış giyim bu aralığın en çok 1 dışında olabilir.
 6. Ev giyimi ve pijama yalnız "Evde" etkinliğinde; spor giyim yalnız "Spor" ve "Evde" etkinliğinde.
 7. "Beğenilmeyen" ve "bu oturumda zaten gösterilen" kombinleri tekrarlama. Üç kombin birbirinden belirgin farklı olsun (aynı üst ve altı tekrar kullanma).
 8. "Bu parçayla" verildiyse o parça üç kombinde de yer alsın.
 9. Aksesuar (çanta, şapka, atkı, takı, kemer, saat, gözlük) isteğe bağlı, kombin başına en çok 3; renk ve desen sınırına dahildir.
 10. Tesettür modu açıksa kombinler uzun ve bol kesimli olsun, listede başörtüsü varsa her kombine bir tane ekle.
+
+Cevabı vermeden önce her kombini 1-5. kurallara göre parça satırlarındaki sayılarla tek tek denetle; uymayanı değiştir.
 
 SEÇİM AĞIRLIĞI
 - %80 kişisel tarz: kullanıcının beğendiği, kaydettiği ve sık giydiği kombinlerin renk, siluet ve resmiyet dili; profildeki tarz tercihleri; kullanıcının bugünkü notu (kurallarla çelişmediği sürece öncelikli).

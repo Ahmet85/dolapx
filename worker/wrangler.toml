@@ -9,7 +9,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 GUNLUK_SINIR = "40"
 
-# Günlük istek sınırı için (isteğe bağlı): `npx wrangler kv namespace create SAYAC` çıktısındaki id ile aç.
-# [[kv_namespaces]]
-# binding = "SAYAC"
-# id = "..."
+# Günlük istek sınırı sayacı (GUNLUK_SINIR)
+[[kv_namespaces]]
+binding = "SAYAC"
+id = "d3892a04022f422a89625425f0ccd29a"
