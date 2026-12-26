@@ -1,4 +1,4 @@
-// Örnek kombin görseli tam ekran: iki parmakla büyüt, kaydır, çift dokun; üstten fotoğraf / 2. fotoğraf / kart seçilir.
+// Örnek kombin görseli tam ekran: dokununca sıradaki görünüm, iki parmakla / çift dokunuşla büyütme; üstten de fotoğraf / 2. fotoğraf / kart seçilir.
 // Büyütülmemişken sağa/sola kaydırınca komşu örnek kombin, aşağı çekince kapanır.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -46,23 +46,24 @@ export default function OrnekGorselTamEkran() {
 
   const gorunumler = o ? ornekGorunumleri(o) : [];
   const gorunum = gorunumler.includes(secim) ? secim : gorunumler[0];
+  const sonraki = gorunumler.length > 1 ? () => setSecim(gorunumler[(gorunumler.indexOf(gorunum) + 1) % gorunumler.length]) : undefined;
   const ref = gorunum === 'ikinci' ? o?.gorsel2 : o?.gorsel;
   const adlar = { ana: o?.kolaj ? t.ornek.kolaj : t.ornek.gercekci, ikinci: t.ornek.ikinci, kart: t.ornek.kart };
   const oran = o?.oran ?? 2 / 3;
-  const kartEn = Math.min(width, (height - top - bottom - 170) * oran);
+  const kartEn = Math.min(width, (height - top - bottom - 210) * oran);
 
   return (
     <View style={st.ekran}>
       {/* key: görsel değişince yakınlaştırma sıfırlanır */}
       {o && gorunum === 'kart' ? (
-        <YakinlasanGorsel key={`kart-${o.id}`} onKaydir={kaydir} onKapat={geriDon}>
+        <YakinlasanGorsel key={`kart-${o.id}`} onKaydir={kaydir} onKapat={geriDon} onDokun={sonraki}>
           <View style={st.kartAlan}>
             <View style={{ width: kartEn, aspectRatio: oran }}>
               <OrnekKart ornek={o} />
             </View>
           </View>
         </YakinlasanGorsel>
-      ) : ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} /> : null}
+      ) : ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} onDokun={sonraki} /> : null}
 
       <View style={[st.ust, { top: top + 4 }]} pointerEvents="box-none">
         <YuvarlakButon etiket={dil === 'tr' ? 'Kapat' : 'Close'} onPress={() => geriDon()} style={st.yuvarlak}>
@@ -80,6 +81,7 @@ export default function OrnekGorselTamEkran() {
       <View style={[st.alt, { bottom: bottom + 16 }]} pointerEvents="none">
         {o ? <Text style={st.ad}>{o.ad}</Text> : null}
         {sira.length > 1 ? <Text style={st.ipucu}>{`${konum + 1} / ${sira.length}`}</Text> : null}
+        {sonraki ? <Text style={st.ipucu}>{t.ornek.dokunIpucu}</Text> : null}
         <Text style={st.ipucu}>{t.ornek.buyutIpucu}</Text>
       </View>
     </View>

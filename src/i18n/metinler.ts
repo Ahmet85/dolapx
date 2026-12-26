@@ -476,6 +476,7 @@ export const tr = {
     kaydedildi: 'Kombinlerinde',
     bulunamadi: 'Örnek kombin bulunamadı.',
     buyut: 'Büyüt',
+    dokunIpucu: 'Dokun: diğer görünüm',
     buyutIpucu: 'İki parmakla büyüt · kaydır: sonraki · aşağı çek: kapat',
   },
   uzerimde: {
@@ -986,6 +987,7 @@ export const en: Metinler = {
     kaydedildi: 'In your outfits',
     bulunamadi: 'Sample outfit not found.',
     buyut: 'Enlarge',
+    dokunIpucu: 'Tap: next view',
     buyutIpucu: 'Pinch to zoom · swipe: next · pull down: close',
   },
   uzerimde: {

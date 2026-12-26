@@ -1,5 +1,6 @@
 // İki parmakla büyütülen, büyükken tek parmakla kaydırılan, çift dokununca yakınlaşan görsel.
-// Büyütülmemişken sağa/sola kaydırmak bir sonraki/önceki görsele geçer (onKaydir), aşağı çekmek kapatır (onKapat).
+// Büyütülmemişken sağa/sola kaydırmak bir sonraki/önceki görsele geçer (onKaydir), aşağı çekmek kapatır (onKapat),
+// tek dokunuş onDokun'u çağırır (çift dokunuş gelmeyeceği anlaşılınca).
 // Ek kütüphane yok: React Native'in PanResponder'ı (web'de de dokunmatik çalışır).
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -7,6 +8,7 @@ import { Animated, Easing, PanResponder, Platform, StyleSheet, View, type Gestur
 
 const EN_COK = 4;
 const CIFT_DOKUNUS = 2.5;
+const CIFT_ARALIK = 300; // ms: ikinci dokunuş bu sürede gelmezse tek dokunuş sayılır
 
 type Nokta = { pageX: number; pageY: number };
 const mesafe = (t: readonly Nokta[]) => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
@@ -18,7 +20,7 @@ function kur() {
   const kx = new Animated.Value(0);
   const ky = new Animated.Value(0);
   const cy = new Animated.Value(0); // aşağı çekip kapatma
-  const d = { kaydir: undefined as ((yon: 1 | -1) => boolean) | undefined, kapat: undefined as (() => void) | undefined, mod: '' as '' | 'yatay' | 'dikey', s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
+  const d = { kaydir: undefined as ((yon: 1 | -1) => boolean) | undefined, kapat: undefined as (() => void) | undefined, dokun: undefined as (() => void) | undefined, bekleyen: undefined as ReturnType<typeof setTimeout> | undefined, cokParmak: false, mod: '' as '' | 'yatay' | 'dikey', s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
   const boyut = (g: number, y: number) => {
     d.g = g;
     d.y0 = y;
@@ -59,11 +61,14 @@ function kur() {
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
+        clearTimeout(d.bekleyen);
+        d.cokParmak = false;
         d.mod = '';
         tabanAl(e, 0, 0);
       },
       onPanResponderMove: (e, g) => {
         const t = e.nativeEvent.touches;
+        if (t.length >= 2) d.cokParmak = true;
         if (t.length !== d.parmak) tabanAl(e, g.dx, g.dy);
         if (t.length >= 2 && d.basMesafe > 0) {
           d.s = sinirla((d.basS * mesafe(t)) / d.basMesafe, 1, EN_COK);
@@ -103,10 +108,10 @@ function kur() {
           }
         }
         d.mod = '';
-        const dokunus = Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8 && d.parmak <= 1;
+        const dokunus = Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8 && d.parmak <= 1 && !d.cokParmak;
         if (dokunus) {
           const simdi = Date.now();
-          if (simdi - d.son < 320) {
+          if (simdi - d.son < CIFT_ARALIK) {
             d.s = d.s > 1.05 ? 1 : CIFT_DOKUNUS;
             d.x = 0;
             d.y = 0;
@@ -115,6 +120,7 @@ function kur() {
             return;
           }
           d.son = simdi;
+          if (d.s <= 1.05 && d.dokun) d.bekleyen = setTimeout(() => d.dokun?.(), CIFT_ARALIK);
         }
         if (d.s < 1.05) {
           d.s = 1;
@@ -126,15 +132,17 @@ function kur() {
       },
     });
   })();
-  const ayarla = (kaydir?: (yon: 1 | -1) => boolean, kapat?: () => void) => {
+  const ayarla = (kaydir?: (yon: 1 | -1) => boolean, kapat?: () => void, dokun?: () => void) => {
     d.kaydir = kaydir;
     d.kapat = kapat;
+    d.dokun = dokun;
   };
+  const birak = () => clearTimeout(d.bekleyen);
   const kapanis = {
     transform: [{ translateY: cy }, { scale: cy.interpolate({ inputRange: [0, 600], outputRange: [1, 0.82], extrapolate: 'clamp' }) }],
     opacity: cy.interpolate({ inputRange: [0, 500], outputRange: [1, 0.35], extrapolate: 'clamp' }),
   };
-  return { yonetici, donusum, boyut, ayarla, kapanis };
+  return { yonetici, donusum, boyut, ayarla, birak, kapanis };
 }
 
 interface Ozellikler {
@@ -142,13 +150,15 @@ interface Ozellikler {
   children?: ReactNode; // görsel yerine çizilen içerik (ör. açıklama kartı)
   onKaydir?: (yon: 1 | -1) => boolean;
   onKapat?: () => void;
+  onDokun?: () => void;
 }
 
-export function YakinlasanGorsel({ uri, children, onKaydir, onKapat }: Ozellikler) {
-  const [{ yonetici, donusum, boyut, ayarla, kapanis }] = useState(kur);
+export function YakinlasanGorsel({ uri, children, onKaydir, onKapat, onDokun }: Ozellikler) {
+  const [{ yonetici, donusum, boyut, ayarla, birak, kapanis }] = useState(kur);
   useEffect(() => {
-    ayarla(onKaydir, onKapat);
+    ayarla(onKaydir, onKapat, onDokun);
   });
+  useEffect(() => birak, [birak]);
 
   return (
     <View
