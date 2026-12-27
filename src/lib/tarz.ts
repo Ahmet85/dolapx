@@ -352,7 +352,48 @@ function uyum(ogeler: KombinOgesi[], enCokVurgu = 3): number | null {
   const alt = ogeler.find((o) => o.rol === 'alt')?.parca;
   if (ust?.renk && ust.renk === alt?.renk && !NOTR.has(ust.renk)) puan -= 0.5; // aynı canlı renk baştan aşağı
   if (resmiyetFarkiAsildi(ogeler)) return null;
+  // Takımın kendi ceketi var: üstüne blazer ya da ceket giyilmez
+  if (ogeler.some((o) => o.rol === 'takim') && ogeler.some((o) => o.rol === 'dis' && ['blazer', 'ceket'].includes(o.parca.altKategori))) return null;
   return puan;
+}
+
+/**
+ * Henüz dolapta olmayan bir parça bu etkinlik ve havada ne işe yarar? (lib/ihtiyac.ts)
+ * uyanlar: onunla kurallara uyan tam bir kombine girebilen dolap parçaları; secenek: aynı işi şimdiden gören parça sayısı.
+ * Parça bu istekte giyilemiyorsa null.
+ */
+export function adayEtkisi(aday: Parca, parcalar: Parca[], istek: TarzIstegi): { uyanlar: string[]; secenek: number; puan: number } | null {
+  const etk = etkinlikBul(istek.etkinlik);
+  const h = HAVALAR[istek.hava];
+  const mevsimi = (p: Parca) => !p.mevsimler.length || p.mevsimler.length === 4 || p.mevsimler.some((m) => h.mevsimler.includes(m));
+  const uygun = (p: Parca) => mevsimi(p) && uygunluk(p, rolu(p), etk.resmiyet, istek, 1) !== null;
+  const adayRol = rolu(aday);
+  const puan = mevsimi(aday) ? uygunluk(aday, adayRol, etk.resmiyet, istek, 1) : null;
+  if (puan === null) return null;
+
+  const dolap = parcalar.filter(uygun);
+  const secenek = dolap.filter((p) => rolu(p) === adayRol && (ANA_ROLLER.includes(adayRol) || p.altKategori === aday.altKategori)).length;
+  const al = (rol: Rol) => (rol === adayRol ? [aday] : dolap.filter((p) => rolu(p) === rol));
+  const iskeletler: KombinOgesi[][] = [];
+  if (adayRol !== 'tek' && adayRol !== 'takim') for (const u of al('ust')) for (const a of al('alt')) iskeletler.push([{ parca: u, rol: 'ust' }, { parca: a, rol: 'alt' }]);
+  if (adayRol !== 'ust' && adayRol !== 'alt') for (const rol of ['tek', 'takim'] as Rol[]) for (const p of al(rol)) iskeletler.push([{ parca: p, rol }]);
+  const bosluk = (liste: Parca[]): (Parca | null)[] => (liste.length ? liste : [null]);
+  const ayakkabilar = bosluk(al('ayakkabi'));
+  const disler: (Parca | null)[] = adayRol === 'dis' ? [aday] : !h.dis ? [null] : h.disZorunlu ? bosluk(al('dis')) : [null, ...al('dis')];
+  const ek: KombinOgesi[] = ANA_ROLLER.includes(adayRol) ? [] : [{ parca: aday, rol: adayRol }];
+
+  const uyanlar = new Set<string>();
+  for (const i of iskeletler)
+    for (const ay of ayakkabilar)
+      for (const d of disler) {
+        const kimler = [...i.map((o) => o.parca), ...(ay ? [ay] : []), ...(d ? [d] : [])].filter((p) => p !== aday);
+        if (kimler.every((p) => uyanlar.has(p.id))) continue; // hepsi zaten sayıldı
+        const ogeler = [...i, ...ek];
+        if (ay) ogeler.push({ parca: ay, rol: 'ayakkabi' });
+        if (d) ogeler.push({ parca: d, rol: 'dis' });
+        if (uyum(ogeler, etk.sade ? 1 : 3) !== null) for (const p of kimler) uyanlar.add(p.id);
+      }
+  return { uyanlar: [...uyanlar], secenek, puan };
 }
 
 interface Aday {

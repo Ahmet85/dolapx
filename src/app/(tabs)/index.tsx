@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GununKombini } from '@/components/GununKombini';
+import { IhtiyacSatiri } from '@/components/IhtiyacSatiri';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { VitrinKart } from '@/components/VitrinKart';
@@ -229,7 +230,7 @@ export default function Gardirop() {
                 {index === gorunen.length - 1 && gorunen.length % 2 === 1 ? <View style={{ flex: 1 }} /> : null}
               </>
             )}
-            ListHeaderComponent={aktif === 'tumu' && !arama.trim() && !aktifFiltre ? <GununKombini /> : undefined}
+            ListHeaderComponent={aktif === 'tumu' && !arama.trim() && !aktifFiltre ? <View><GununKombini /><IhtiyacSatiri /></View> : undefined}
             ListEmptyComponent={<Text style={st.sonucYok}>{t.gardirop.sonucYok}</Text>}
           />
         </>

@@ -236,6 +236,10 @@ export default function Analiz() {
             ) : (
               <Text style={st.metin}>{t.eksik.yok}</Text>
             )}
+            <Pressable accessibilityRole="link" onPress={() => router.push('/ihtiyac')} style={st.kombinYap}>
+              <Simge ad="stil" boyut={12} renk={renk.vurgu} kalinlik={1.6} />
+              <Etiket renk={renk.vurgu} boyut={10}>{t.ihtiyac.bag}</Etiket>
+            </Pressable>
           </Bolum>
 
           <Bolum baslik={t.analiz.takvim}>
