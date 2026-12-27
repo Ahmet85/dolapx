@@ -12,6 +12,7 @@ import { TrendSatiri } from '@/components/TrendSatiri';
 import { ListeButonu } from '@/components/ListeButonu';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
+import { YedekHatirlat } from '@/components/YedekHatirlat';
 import { SiralanirIzgara } from '@/components/SiralanirIzgara';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
@@ -224,6 +225,7 @@ export default function Gardirop() {
         </View>
       ) : (
         <>
+          <YedekHatirlat />
           <AkanSekmeler sekmeler={sekmeler} aktif={aktif} onSec={setSecili} />
           <SiralanirIzgara
             key={listeAnahtari}

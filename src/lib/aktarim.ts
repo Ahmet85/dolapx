@@ -26,25 +26,32 @@ export interface DolapxPaketi {
   bakim?: BakimVerisi;
 }
 
-export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[], ornekler: OrnekKombin[] = [], bakim?: BakimVerisi): Promise<DolapxPaketi> {
+export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[], ornekler: OrnekKombin[] = [], bakim?: BakimVerisi): Promise<{ paket: DolapxPaketi; eksik: number }> {
+  // Okunamayan tek fotoğraf bütün yedeği durdurmasın; ana fotoğrafı okunamayan parça sayılıp bildirilir
+  const oku = (ref?: string) => fotoVerisi(ref).catch(() => undefined);
+  let eksik = 0;
   const liste: PaketParcasi[] = [];
   for (const p of parcalar) {
-    const foto = await fotoVerisi(p.foto);
-    if (!foto) continue; // fotoğrafı okunamayan parça pakete girmez
-    liste.push({ ...p, foto, fotoOrijinal: await fotoVerisi(p.fotoOrijinal), fotoUtusuz: await fotoVerisi(p.fotoUtusuz), fotoYan: await fotoVerisi(p.fotoYan) });
+    const foto = await oku(p.foto);
+    if (!foto) {
+      eksik++;
+      continue;
+    }
+    liste.push({ ...p, foto, fotoOrijinal: await oku(p.fotoOrijinal), fotoUtusuz: await oku(p.fotoUtusuz), fotoYan: await oku(p.fotoYan) });
   }
   const idler = new Set(liste.map((p) => p.id));
-  return {
+  const paket: DolapxPaketi = {
     tur: PAKET_TURU,
     surum: 1,
     tarih: new Date().toISOString(),
     parcalar: liste,
-    bakim: bakim && { ...bakim, liste: await Promise.all(bakim.liste.map(async (o) => ({ ...o, foto: await fotoVerisi(o.foto) }))) },
+    bakim: bakim && { ...bakim, liste: await Promise.all(bakim.liste.map(async (o) => ({ ...o, foto: await oku(o.foto) }))) },
     kombinler: kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))),
     ornekler: await Promise.all(
-      ornekler.map(async (o) => ({ ...o, alinacak: o.alinacak && { ...o.alinacak, foto: (await fotoVerisi(o.alinacak.foto)) ?? '' }, gorsel: await fotoVerisi(o.gorsel), gorsel2: await fotoVerisi(o.gorsel2) })),
+      ornekler.map(async (o) => ({ ...o, alinacak: o.alinacak && { ...o.alinacak, foto: (await oku(o.alinacak.foto)) ?? '' }, gorsel: await oku(o.gorsel), gorsel2: await oku(o.gorsel2) })),
     ),
   };
+  return { paket, eksik };
 }
 
 export function dosyaAdi(): string {

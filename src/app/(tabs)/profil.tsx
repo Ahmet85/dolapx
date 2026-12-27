@@ -10,14 +10,15 @@ import { StilistAyari } from '@/components/StilistAyari';
 import { Simge } from '@/components/Simge';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
-import { dosyaAdi, paketHazirla, paketOku } from '@/lib/aktarim';
-import { bakimIceAktar, bakimVerisi } from '@/lib/bakimDurum';
+import { paketOku } from '@/lib/aktarim';
+import { bakimIceAktar } from '@/lib/bakimDurum';
 import { useBasaDonen } from '@/lib/basaDon';
-import { dosyaKaydet, dosyaSec, dosyaSecilebilir } from '@/lib/dosya';
+import { dosyaSec, dosyaSecilebilir } from '@/lib/dosya';
 import { useGardirop } from '@/lib/gardirop';
 import { useKombinler } from '@/lib/kombinler';
 import { useOrnekler } from '@/lib/ornekler';
 import { useProfil } from '@/lib/profil';
+import { useYedekAl, useYedekKaydi } from '@/lib/yedek';
 import { renk, yazi } from '@/theme';
 
 export default function Profil() {
@@ -28,7 +29,9 @@ export default function Profil() {
   const gardirop = useGardirop();
   const kombin = useKombinler();
   const ornek = useOrnekler();
-  const [islem, setIslem] = useState<'disa' | 'ice' | null>(null);
+  const [islem, setIslem] = useState<'ice' | null>(null);
+  const { al: yedekAl, hazirlaniyor } = useYedekAl();
+  const sonYedek = useYedekKaydi();
   const [aktarimNotu, setAktarimNotu] = useState('');
 
   function uyar(m: string) {
@@ -48,16 +51,11 @@ export default function Profil() {
   }
 
   async function disaAktar() {
-    if (!gardirop.parcalar.length) return uyar(t.aktarim.bos);
-    setIslem('disa');
-    try {
-      const paket = await paketHazirla(gardirop.parcalar, kombin.kombinler, ornek.ornekler, await bakimVerisi());
-      await dosyaKaydet(dosyaAdi(), JSON.stringify(paket));
-    } catch {
-      uyar(t.aktarim.hata);
-    } finally {
-      setIslem(null);
-    }
+    const s = await yedekAl();
+    if (s.durum === 'bos') return uyar(t.aktarim.bos);
+    if (s.durum === 'hata') return uyar(t.yedek.hata);
+    if (s.eksik) return uyar(t.yedek.eksik(s.eksik));
+    setAktarimNotu(t.yedek.nereye);
   }
 
   async function iceAktar() {
@@ -154,19 +152,20 @@ export default function Profil() {
       <View style={st.bolum}>
         <Etiket>{t.aktarim.etiket}</Etiket>
         <Buton
-          yazi={islem === 'disa' ? t.aktarim.disaHazirlaniyor : t.aktarim.disa}
+          yazi={hazirlaniyor ? t.aktarim.disaHazirlaniyor : t.aktarim.disa}
           tur="ikincil"
           onPress={disaAktar}
-          devreDisi={!!islem}
-          simge={islem === 'disa' ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="paylas" boyut={16} kalinlik={1.4} />}
+          devreDisi={!!islem || hazirlaniyor}
+          simge={hazirlaniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="paylas" boyut={16} kalinlik={1.4} />}
         />
         <Buton
           yazi={islem === 'ice' ? t.aktarim.iceOkunuyor : t.aktarim.ice}
           tur="ikincil"
           onPress={iceAktar}
-          devreDisi={!!islem}
+          devreDisi={!!islem || hazirlaniyor}
           simge={islem === 'ice' ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="galeri" boyut={16} kalinlik={1.4} />}
         />
+        <Text style={st.not}>{sonYedek?.tarih ? t.yedek.son(new Date(sonYedek.tarih).toLocaleDateString(dil === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), sonYedek.parca ?? 0) : t.yedek.hic}</Text>
         {aktarimNotu ? <Text style={[st.not, { color: renk.metin }]}>{aktarimNotu}</Text> : null}
         <Text style={st.not}>{t.aktarim.not}</Text>
       </View>
