@@ -1,10 +1,10 @@
 // İki parmakla büyütülen, büyükken tek parmakla kaydırılan, çift dokununca yakınlaşan görsel.
 // Büyütülmemişken sağa/sola kaydırmak bir sonraki/önceki görsele geçer (onKaydir), aşağı çekmek kapatır (onKapat),
-// tek dokunuş onDokun'u çağırır (çift dokunuş gelmeyeceği anlaşılınca).
+// tek dokunuş onDokun'u çağırır (çift dokunuş gelmeyeceği anlaşılınca): sol üçte bir -1, orta ve sağ +1.
 // Ek kütüphane yok: React Native'in PanResponder'ı (web'de de dokunmatik çalışır).
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Platform, StyleSheet, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
+import { Animated, Dimensions, Easing, PanResponder, Platform, StyleSheet, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 
 const EN_COK = 4;
 const CIFT_DOKUNUS = 2.5;
@@ -20,7 +20,7 @@ function kur() {
   const kx = new Animated.Value(0);
   const ky = new Animated.Value(0);
   const cy = new Animated.Value(0); // aşağı çekip kapatma
-  const d = { kaydir: undefined as ((yon: 1 | -1) => boolean) | undefined, kapat: undefined as (() => void) | undefined, dokun: undefined as (() => void) | undefined, bekleyen: undefined as ReturnType<typeof setTimeout> | undefined, cokParmak: false, mod: '' as '' | 'yatay' | 'dikey', s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
+  const d = { kaydir: undefined as ((yon: 1 | -1) => boolean) | undefined, kapat: undefined as (() => void) | undefined, dokun: undefined as ((yon: 1 | -1) => void) | undefined, bekleyen: undefined as ReturnType<typeof setTimeout> | undefined, cokParmak: false, mod: '' as '' | 'yatay' | 'dikey', s: 1, x: 0, y: 0, basS: 1, basX: 0, basY: 0, basMesafe: 0, gx0: 0, gy0: 0, parmak: 0, son: 0, g: 0, y0: 0 };
   const boyut = (g: number, y: number) => {
     d.g = g;
     d.y0 = y;
@@ -120,7 +120,10 @@ function kur() {
             return;
           }
           d.son = simdi;
-          if (d.s <= 1.05 && d.dokun) d.bekleyen = setTimeout(() => d.dokun?.(), CIFT_ARALIK);
+          // Alan pencerede ortalıdır (geniş ekranda iki yanda boşluk kalabilir)
+          const x = g.x0 - (Dimensions.get('window').width - d.g) / 2;
+          const yon = x < d.g / 3 ? -1 : 1;
+          if (d.s <= 1.05 && d.dokun) d.bekleyen = setTimeout(() => d.dokun?.(yon), CIFT_ARALIK);
         }
         if (d.s < 1.05) {
           d.s = 1;
@@ -132,7 +135,7 @@ function kur() {
       },
     });
   })();
-  const ayarla = (kaydir?: (yon: 1 | -1) => boolean, kapat?: () => void, dokun?: () => void) => {
+  const ayarla = (kaydir?: (yon: 1 | -1) => boolean, kapat?: () => void, dokun?: (yon: 1 | -1) => void) => {
     d.kaydir = kaydir;
     d.kapat = kapat;
     d.dokun = dokun;
@@ -150,7 +153,7 @@ interface Ozellikler {
   children?: ReactNode; // görsel yerine çizilen içerik (ör. açıklama kartı)
   onKaydir?: (yon: 1 | -1) => boolean;
   onKapat?: () => void;
-  onDokun?: () => void;
+  onDokun?: (yon: 1 | -1) => void;
 }
 
 export function YakinlasanGorsel({ uri, children, onKaydir, onKapat, onDokun }: Ozellikler) {

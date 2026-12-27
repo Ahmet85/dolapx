@@ -1,4 +1,4 @@
-// Örnek kombin görseli tam ekran: dokununca sıradaki görünüm, iki parmakla / çift dokunuşla büyütme; üstten de fotoğraf / 2. fotoğraf / kart seçilir.
+// Örnek kombin görseli tam ekran: sağa/ortaya dokununca sıradaki, sola dokununca önceki görünüm; iki parmakla / çift dokunuşla büyütme; üstten de fotoğraf / 2. fotoğraf / kart seçilir.
 // Büyütülmemişken sağa/sola kaydırınca komşu örnek kombin, aşağı çekince kapanır.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -47,7 +47,7 @@ export default function OrnekGorselTamEkran() {
 
   const gorunumler = o ? ornekGorunumleri(o) : [];
   const gorunum = gorunumler.includes(secim) ? secim : gorunumler[0];
-  const sonraki = gorunumler.length > 1 ? () => setSecim(gorunumler[(gorunumler.indexOf(gorunum) + 1) % gorunumler.length]) : undefined;
+  const cevir = gorunumler.length > 1 ? (yon: 1 | -1) => setSecim(gorunumler[(gorunumler.indexOf(gorunum) + yon + gorunumler.length) % gorunumler.length]) : undefined;
   const ref = gorunum === 'ikinci' ? o?.gorsel2 : o?.gorsel;
   const adlar = { ana: o?.kolaj ? t.ornek.kolaj : t.ornek.gercekci, ikinci: t.ornek.ikinci, kart: t.ornek.kart };
   const oran = o?.oran ?? 2 / 3;
@@ -57,14 +57,14 @@ export default function OrnekGorselTamEkran() {
     <View style={st.ekran}>
       {/* key: görsel değişince yakınlaştırma sıfırlanır */}
       {o && gorunum === 'kart' ? (
-        <YakinlasanGorsel key={`kart-${o.id}`} onKaydir={kaydir} onKapat={geriDon} onDokun={sonraki}>
+        <YakinlasanGorsel key={`kart-${o.id}`} onKaydir={kaydir} onKapat={geriDon} onDokun={cevir}>
           <View style={st.kartAlan}>
             <View style={{ width: kartEn, aspectRatio: oran }}>
               <OrnekKart ornek={o} />
             </View>
           </View>
         </YakinlasanGorsel>
-      ) : ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} onDokun={sonraki} /> : null}
+      ) : ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} onDokun={cevir} /> : null}
 
       <View style={[st.ust, { top: top + 4 }]} pointerEvents="box-none">
         <YuvarlakButon etiket={dil === 'tr' ? 'Kapat' : 'Close'} onPress={() => geriDon()} style={st.yuvarlak}>
@@ -82,7 +82,7 @@ export default function OrnekGorselTamEkran() {
       <TamEkranBilgi
         ad={o?.ad}
         sayac={sira.length > 1 ? `${konum + 1} / ${sira.length}` : undefined}
-        ipuclari={[...(sonraki ? [t.ornek.dokunIpucu] : []), t.ornek.buyutIpucu]}
+        ipuclari={[...(cevir ? [t.ornek.dokunIpucu] : []), t.ornek.buyutIpucu]}
         alt={bottom + 8}
       />
     </View>
