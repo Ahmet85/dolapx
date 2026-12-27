@@ -66,6 +66,9 @@ interface GardiropBaglami {
   orijinaleDon: (id: string) => void;
   utuUygula: (id: string, uri: string) => Promise<void>;
   utuGeriAl: (id: string) => void;
+  /** İkinci fotoğrafı ekler ya da değiştirir. kesik: arka planı silinmiş saydam görsel mi? */
+  yanFotoKoy: (id: string, uri: string, kesik: boolean) => Promise<void>;
+  yanFotoKaldir: (id: string) => void;
   /**
    * Paketten gelen parçaları ekler (fotoğraflar data: adresi). Aynı id'li parça zaten varsa atlanır;
    * guncelle true ise o parçanın fotoğrafı ve bilgileri paketteki ile değişir, giyilme geçmişi ve durumu korunur.
@@ -209,6 +212,25 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
             if (x.id !== id || !x.fotoUtusuz) return x;
             fotoyuSil(x.foto);
             return { ...x, foto: x.fotoUtusuz, fotoUtusuz: undefined };
+          }),
+        ),
+      yanFotoKoy: async (id, uri, kesik) => {
+        kilitliyseDur();
+        const ref = await fotoyuSakla(uri, `${id}-yan-${Date.now().toString(36)}`, kesik ? 'kesik' : 'orijinal');
+        kaydet((eski) =>
+          eski.map((x) => {
+            if (x.id !== id) return x;
+            if (x.fotoYan !== ref) fotoyuSil(x.fotoYan);
+            return { ...x, fotoYan: ref };
+          }),
+        );
+      },
+      yanFotoKaldir: (id) =>
+        kaydet((eski) =>
+          eski.map((x) => {
+            if (x.id !== id || !x.fotoYan) return x;
+            fotoyuSil(x.fotoYan);
+            return { ...x, fotoYan: undefined };
           }),
         ),
       iceAktar: async (gelen, guncelle = false) => {

@@ -1,5 +1,6 @@
 // Parça detayı: vitrin fotoğrafı, etiketler, bugün giydim, temizlemede, sil. Sağa/sola kaydırınca geldiğin listedeki komşu parça.
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -26,8 +27,9 @@ import { kose, renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 export default function ParcaDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, dil } = useDil();
-  const { parcalar, guncelle, sil, bugunGiydim, arkaPlaniUygula, orijinaleDon, hazir } = useGardirop();
+  const { parcalar, guncelle, sil, bugunGiydim, arkaPlaniUygula, orijinaleDon, yanFotoKoy, yanFotoKaldir, hazir } = useGardirop();
   const [isleniyor, setIsleniyor] = useState(false);
+  const [yanIsleniyor, setYanIsleniyor] = useState<string | null>(null); // ikinci fotoğrafı hazırlanan parça
   const [diger, setDiger] = useState(false); // az kullanılan düğmeler açık mı
   const [yanId, setYanId] = useState<string | null>(null); // ikinci görünümü açık olan parça
   const { top, bottom } = useSafeAreaInsets();
@@ -79,6 +81,40 @@ export default function ParcaDetay() {
     } finally {
       setIsleniyor(false);
     }
+  }
+
+  async function yanFotoSec() {
+    const izin = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!izin.granted) return uyar(t.ekle.izinYok);
+    const sonuc = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+    const uri = sonuc.canceled ? undefined : sonuc.assets[0]?.uri;
+    if (!uri) return;
+    setYanIsleniyor(parca.id);
+    try {
+      // Arka plan silinemezse fotoğraf olduğu gibi eklenir
+      const kesik = arkaPlanDestekleniyor ? await arkaPlaniKaldir(uri).catch(() => null) : null;
+      await yanFotoKoy(parca.id, kesik ?? uri, !!kesik);
+      setYanId(parca.id);
+    } catch {
+      uyar(t.detay.yanFotoOlmadi);
+    } finally {
+      setYanIsleniyor(null);
+    }
+  }
+
+  function yanFotoSil() {
+    const yap = () => {
+      yanFotoKaldir(parca.id);
+      setYanId(null);
+    };
+    if (Platform.OS === 'web') {
+      if (window.confirm(t.detay.yanFotoSilSoru)) yap();
+      return;
+    }
+    Alert.alert(t.detay.yanFotoKaldir, t.detay.yanFotoSilSoru, [
+      { text: t.detay.vazgec, style: 'cancel' },
+      { text: t.detay.yanFotoKaldir, style: 'destructive', onPress: yap },
+    ]);
   }
 
   function silSor() {
@@ -164,7 +200,14 @@ export default function ParcaDetay() {
           <Pressable accessibilityRole="button" accessibilityLabel={t.ornek.buyut} hitSlop={8} onPress={buyut} style={st.buyutec}>
             <Simge ad="ara" boyut={15} renk={renk.ikincil} kalinlik={1.6} />
           </Pressable>
-          {parca.fotoYan ? <GorunumEtiketi ikinci={yanda} style={st.gorunum} /> : null}
+          {parca.fotoYan ? (
+            <GorunumEtiketi ikinci={yanda} style={st.gorunum} />
+          ) : (
+            <Pressable accessibilityRole="button" accessibilityLabel={t.detay.yanFotoEkle} disabled={!!yanIsleniyor} hitSlop={8} onPress={yanFotoSec} style={st.yanEkle}>
+              {yanIsleniyor === parca.id ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="arti" boyut={13} renk={renk.ikincil} kalinlik={1.6} />}
+              <Text style={st.yanEkleYazi}>{yanIsleniyor === parca.id ? t.detay.yanFotoHazirlaniyor : t.detay.yanFotoEkle}</Text>
+            </Pressable>
+          )}
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, st.sol, { top: top + 4 }]}>
             <Simge ad="geri" boyut={18} kalinlik={1.5} />
           </YuvarlakButon>
@@ -248,6 +291,18 @@ export default function ParcaDetay() {
                     simge={isleniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="yildiz" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
                   />
                 ) : null}
+                {parca.fotoYan ? (
+                  <>
+                    <Buton
+                      yazi={yanIsleniyor === parca.id ? t.detay.yanFotoHazirlaniyor : t.detay.yanFotoDegistir}
+                      tur="ikincil"
+                      onPress={yanFotoSec}
+                      devreDisi={!!yanIsleniyor}
+                      simge={yanIsleniyor === parca.id ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="galeri" boyut={16} kalinlik={1.4} />}
+                    />
+                    <Buton yazi={t.detay.yanFotoKaldir} tur="ikincil" onPress={yanFotoSil} devreDisi={!!yanIsleniyor} simge={<Simge ad="cop" boyut={16} kalinlik={1.4} />} />
+                  </>
+                ) : null}
                 <Buton
                   yazi={t.ilan.sat}
                   tur="ikincil"
@@ -271,6 +326,8 @@ const st = StyleSheet.create({
   yuvarlak: { position: 'absolute', borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
   buyutec: { position: 'absolute', right: 20, bottom: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: ustuZemin, borderWidth: 1, borderColor: renk.cizgiAcik, borderRadius: 16 },
   gorunum: { position: 'absolute', left: 20, bottom: 18 },
+  yanEkle: { position: 'absolute', left: 20, bottom: 16, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, backgroundColor: ustuZemin, borderWidth: 1, borderColor: renk.cizgiAcik, borderRadius: 16 },
+  yanEkleYazi: { fontFamily: yazi.govde, fontSize: 12, color: renk.ikincil },
   sol: { left: 20 },
   sag: { right: 20 },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },
