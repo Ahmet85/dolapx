@@ -139,14 +139,15 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
           yeni.push({ ...o, gorsel: await sakla(o.gorsel, '1'), gorsel2: await sakla(o.gorsel2, '2'), alinacak: o.alinacak && { ...o.alinacak, foto: (await sakla(o.alinacak.foto, 'urun')) ?? '' } });
         }
         const idler = new Set(yeni.map((o) => o.id));
-        const kalan = ornekler.filter((o) => !idler.has(o.id));
         // Değişen örneklerin eski görselleri silinir (aynı anahtarla yazılanlar zaten üzerine yazıldı).
         ornekler
           .filter((o) => idler.has(o.id))
           .flatMap(gorselleri)
           .filter((g) => !yeni.some((y) => gorselleri(y).includes(g)))
           .forEach(fotoyuSil);
-        const liste = [...kalan, ...yeni];
+        // Güncellenen örnek yerinde kalır, yeniler sona eklenir
+        const eskiler = new Set(ornekler.map((o) => o.id));
+        const liste = [...ornekler.map((o) => yeni.find((y) => y.id === o.id) ?? o), ...yeni.filter((y) => !eskiler.has(y.id))];
         await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
         setOrnekler(liste);
         return yeni.length;
