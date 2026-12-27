@@ -1,5 +1,5 @@
-// Beğenilen ürünün benzerini arama: tür, renk, desen ve kalıptan arama yazısı kurar, mağazaların kendi arama sayfasını açar.
-// Mağazadan veri çekilmez. Adresler 27 Aralık 2026'da denendi; en yüksek fiyat yalnız Akakçe ve Trendyol'da adrese yazılabiliyor.
+// Beğenilen ürünün benzerini arama: tür, renk, desen ve kalıptan arama yazısı kurar.
+// Mağaza adresleri lib/magazalar'da; en yüksek fiyat yalnız Akakçe ve Trendyol'da adrese yazılabiliyor.
 import { DESENLER, KUMASLAR, RENKLER, secenekAdi } from './etiketler';
 import { altKategoriBul, type Cinsiyet } from './kategoriler';
 
@@ -32,16 +32,4 @@ export function benzerSozu(p: BenzerIstegi, cinsiyet: Cinsiyet | null): string {
     p.kumas && AYIRAN_KUMAS.includes(p.kumas) ? secenekAdi(KUMASLAR, p.kumas, 'tr') : '',
     tur,
   ].filter(Boolean).join(' ').toLocaleLowerCase('tr');
-}
-
-export function benzerMagazalari(soz: string, enCok?: number): { ad: string; adres: string }[] {
-  const q = encodeURIComponent(soz.trim());
-  return [
-    { ad: 'Akakçe', adres: `https://www.akakce.com/arama/?q=${q}${enCok ? `&p2=${enCok}` : ''}` },
-    { ad: 'Trendyol', adres: `https://www.trendyol.com/sr?q=${q}${enCok ? `&prc=0-${enCok}` : ''}` },
-    { ad: 'LCW', adres: `https://www.lcw.com/arama?q=${q}` },
-    { ad: 'DeFacto', adres: `https://www.defacto.com.tr/arama?q=${q}` },
-    { ad: 'Koton', adres: `https://www.koton.com/list/?search_text=${q}` },
-    { ad: 'Google', adres: `https://www.google.com/search?udm=28&q=${q}` },
-  ];
 }

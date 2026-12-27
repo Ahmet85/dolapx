@@ -143,16 +143,6 @@ export function ihtiyacAdi(p: Pick<Parca, 'kategori' | 'altKategori' | 'renk' | 
   return m.charAt(0).toLocaleUpperCase(dil) + m.slice(1);
 }
 
-/** Mağazaların kendi arama sayfası (adresler 27 Aralık 2026'da denendi). Ürün, fiyat ve stok orada. */
-export function magazaAramalari(p: Pick<Parca, 'kategori' | 'altKategori' | 'renk' | 'kumas'>, cinsiyet: Cinsiyet | null): { ad: string; adres: string }[] {
-  const ne = ihtiyacAdi(p, 'tr').toLocaleLowerCase('tr');
-  const q = encodeURIComponent(ne);
-  const kim = cinsiyet === 'kadin' ? 'kadın' : cinsiyet === 'erkek' ? 'erkek' : '';
-  const kimli = encodeURIComponent(`${kim} ${ne}`.trim());
-  return [
-    { ad: 'Zara', adres: `https://www.zara.com/tr/tr/search?searchTerm=${q}${kim ? `&section=${kim === 'erkek' ? 'MAN' : 'WOMAN'}` : ''}` },
-    { ad: 'Mango', adres: `https://shop.mango.com/tr/tr/search/${kim === 'erkek' ? 'erkek' : 'kadin'}?q=${q}` },
-    { ad: 'H&M', adres: `https://www2.hm.com/tr_tr/search-results.html?q=${kimli}` },
-    { ad: 'Trendyol', adres: `https://www.trendyol.com/sr?q=${kimli}` },
-  ];
-}
+/** Mağazalarda aranacak söz: "erkek lacivert gömlek" */
+export const magazaSozu = (p: Pick<Parca, 'kategori' | 'altKategori' | 'renk' | 'kumas'>, cinsiyet: Cinsiyet | null): string =>
+  [cinsiyet === 'kadin' ? 'kadın' : cinsiyet === 'erkek' ? 'erkek' : '', ihtiyacAdi(p, 'tr').toLocaleLowerCase('tr')].filter(Boolean).join(' ');

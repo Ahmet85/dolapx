@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
+import { MagazaDugmeleri } from '@/components/MagazaDugmeleri';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
@@ -14,7 +15,7 @@ import { giydirDestekleniyor } from '@/lib/banaGiydir';
 import { fotoyuSil } from '@/lib/fotoDepo';
 import { gunAnahtari } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
-import { ihtiyacAdi, magazaAramalari } from '@/lib/ihtiyac';
+import { ihtiyacAdi, magazaSozu } from '@/lib/ihtiyac';
 import { useProfil } from '@/lib/profil';
 import { kose, renk, yazi } from '@/theme';
 
@@ -32,7 +33,7 @@ export default function Liste() {
     if (o.bakimId && !u) return [];
     const ad = u ? urunAdi(u, dil) : o.parca ? ihtiyacAdi(o.parca, dil) : (o.ad ?? '');
     const marka = u?.tur ? u.ad : undefined;
-    const magazalar = o.parca ? magazaAramalari(o.parca, cinsiyet) : bakimMagazalari(u ? bakimAramaSozu(u, cinsiyet) : ad);
+    const magazalar = o.parca ? [] : bakimMagazalari(u ? bakimAramaSozu(u, cinsiyet) : ad);
     return [{ o, ad, alt: [marka, o.magaza, o.parca ? o.ad : undefined, u && u.durum !== 'var' ? t.bakim.durum[u.durum] : undefined].filter(Boolean).join(' · '), magazalar }];
   });
   const bolumler = [
@@ -132,6 +133,7 @@ export default function Liste() {
                     <View style={{ gap: 8 }}>
                       {giydirDestekleniyor && o.parca?.renk ? <Buton yazi={t.giydir.ac} onPress={() => router.push({ pathname: '/giydir/[id]', params: { id: o.id } })} /> : null}
                       {o.adres ? <Buton yazi={t.liste.urunuAc} tur="ikincil" onPress={() => Linking.openURL(o.adres!)} /> : null}
+                      {o.parca ? <MagazaDugmeleri soz={magazaSozu(o.parca, cinsiyet)} ad={ad} /> : (
                       <View style={st.magazalar}>
                         {magazalar.map((m) => (
                           <Pressable key={m.ad} accessibilityRole="link" accessibilityLabel={`${m.ad}: ${ad}`} onPress={() => Linking.openURL(m.adres)} style={({ pressed }) => [st.magaza, { opacity: pressed ? 0.7 : 1 }]}>
@@ -139,6 +141,7 @@ export default function Liste() {
                           </Pressable>
                         ))}
                       </View>
+                      )}
                       <Pressable accessibilityRole="button" onPress={() => cikar(o)} style={st.bag}><Etiket boyut={10}>{t.liste.cikar}</Etiket></Pressable>
                     </View>
                   ) : null}

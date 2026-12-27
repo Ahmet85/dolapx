@@ -21,7 +21,7 @@ import { renk, yazi } from '@/theme';
 
 export default function Profil() {
   const { t, dil, dilDegistir } = useDil();
-  const { cinsiyet, cinsiyetSec, tarzlar, sehir, tesettur, guncelle } = useProfil();
+  const { cinsiyet, cinsiyetSec, tarzlar, magazalar, sehir, tesettur, guncelle } = useProfil();
   const ust = useSafeAreaInsets().top;
   const gardirop = useGardirop();
   const kombin = useKombinler();
@@ -125,6 +125,15 @@ export default function Profil() {
         <SehirSecici secili={sehir} onSec={(x) => guncelle({ sehir: x })} />
         <Text style={st.not}>{t.profil.sehirNot}</Text>
       </View>
+
+      <Pressable accessibilityRole="link" onPress={() => router.push('/magazalar')} style={({ pressed }) => [st.bolum, st.satir, { opacity: pressed ? 0.7 : 1 }]}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Etiket>{t.magazalar.etiket}</Etiket>
+          <Text style={st.satirAd}>{t.magazalar.baslik}</Text>
+          <Text style={st.not}>{magazalar.length ? magazalar.join(', ') : t.magazalar.profilNot}</Text>
+        </View>
+        <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
+      </Pressable>
 
       <Pressable accessibilityRole="link" onPress={() => router.push('/analiz')} style={({ pressed }) => [st.bolum, st.satir, { opacity: pressed ? 0.7 : 1 }]}>
         <View style={{ flex: 1, gap: 4 }}>

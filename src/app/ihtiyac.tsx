@@ -1,10 +1,11 @@
 // "Gardırobunun şuna ihtiyacı var": en çok işe yarayacak üç parça, nedeni, dolaptan örnek kombinleri ve mağaza aramaları.
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Etiket, YuvarlakButon } from '@/components/Ortak';
+import { MagazaDugmeleri } from '@/components/MagazaDugmeleri';
 import { ListeButonu } from '@/components/ListeButonu';
 import { OrnekSirasi } from '@/components/OrnekSirasi';
 import { Simge } from '@/components/Simge';
@@ -12,14 +13,14 @@ import { useDil } from '@/i18n';
 import { RENKLER } from '@/lib/etiketler';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
-import { ihtiyacAdi, ihtiyacKombinleri, magazaAramalari, type Ihtiyac } from '@/lib/ihtiyac';
+import { ihtiyacAdi, ihtiyacKombinleri, magazaSozu, type Ihtiyac } from '@/lib/ihtiyac';
 import { bakimDegistir, useBakim } from '@/lib/bakimDurum';
 import { useIhtiyac } from '@/lib/ihtiyacDurum';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { useProfil } from '@/lib/profil';
 import { ANA_ROLLER } from '@/lib/tarz';
 import { KAYNAKLAR } from '@/lib/trendler';
-import { kose, renk, yazi } from '@/theme';
+import { renk, yazi } from '@/theme';
 
 export default function IhtiyacEkrani() {
   const { t, dil } = useDil();
@@ -95,19 +96,7 @@ function IhtiyacKarti({ x, onGec }: { x: Ihtiyac; onGec: () => void }) {
 
       <View style={{ gap: 10 }}>
         <Etiket boyut={10}>{t.ihtiyac.magaza}</Etiket>
-        <View style={st.magazalar}>
-          {magazaAramalari(x.parca, cinsiyet).map((m) => (
-            <Pressable
-              key={m.ad}
-              accessibilityRole="link"
-              accessibilityLabel={`${m.ad}: ${ad}`}
-              onPress={() => Linking.openURL(m.adres)}
-              style={({ pressed }) => [st.magaza, { opacity: pressed ? 0.7 : 1 }]}
-            >
-              <Text style={st.magazaYazi}>{m.ad}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <MagazaDugmeleri soz={magazaSozu(x.parca, cinsiyet)} ad={ad} />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16 }}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: listede }} accessibilityLabel={`${ad}: ${listede ? t.ihtiyac.listede : t.ihtiyac.listeye}`} onPress={listeDegis} style={[st.bag, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
@@ -132,8 +121,5 @@ const st = StyleSheet.create({
   renk: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: renk.cizgiAcik },
   ad: { flex: 1, fontFamily: yazi.serifItalik, fontSize: 28, lineHeight: 32, color: renk.metin },
   neden: { fontFamily: yazi.govde, fontSize: 14, lineHeight: 21, color: renk.metin },
-  magazalar: { flexDirection: 'row', gap: 8 },
-  magaza: { flex: 1, minHeight: 44, borderRadius: kose.kart, borderWidth: 1, borderColor: renk.cizgiAcik, alignItems: 'center', justifyContent: 'center' },
-  magazaYazi: { fontFamily: yazi.govdeOrta, fontSize: 13, color: renk.metin },
   bag: { alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' },
 });
