@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { type FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArtiCark } from '@/components/ArtiCark';
 import { GununKombini } from '@/components/GununKombini';
 import { IhtiyacSatiri } from '@/components/IhtiyacSatiri';
 import { TrendSatiri } from '@/components/TrendSatiri';
@@ -262,16 +263,7 @@ export default function Gardirop() {
         </>
       )}
 
-      {!bos ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.gardirop.ekle}
-          onPress={() => router.push('/parca-ekle')}
-          style={({ pressed }) => [st.ekle, { opacity: pressed ? 0.85 : 1 }]}
-        >
-          <Simge ad="arti" renk={renk.zemin} kalinlik={1.6} />
-        </Pressable>
-      ) : null}
+      {!bos ? <ArtiCark /> : null}
     </View>
   );
 }
@@ -315,21 +307,6 @@ const st = StyleSheet.create({
   izgara: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 120, gap: 20 },
   ipucu: { fontFamily: yazi.govde, fontSize: 12, color: renk.soluk, textAlign: 'center' },
   sonucYok: { fontFamily: yazi.govde, fontSize: 14, color: renk.ikincil, textAlign: 'center', marginTop: 40 },
-  ekle: {
-    position: 'absolute',
-    right: 24,
-    bottom: 24,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: renk.vurgu,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: renk.vurgu,
-    shadowOpacity: 0.25,
-    shadowRadius: 15,
-    shadowOffset: { width: 0, height: 10 },
-  },
   bos: { flex: 1, paddingHorizontal: 32, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 60 },
   bosBaslik: { fontFamily: yazi.serifItalik, fontSize: 30, color: renk.metin, textAlign: 'center', marginTop: 8 },
   bosMetin: { fontFamily: yazi.govde, fontSize: 14, lineHeight: 21, color: renk.ikincil, textAlign: 'center' },

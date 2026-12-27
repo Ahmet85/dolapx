@@ -203,6 +203,7 @@ export const tr = {
     sonuc: (n: number) => `${n} parça`,
     siraIpucu: 'Yerini değiştirmek için parçaya basılı tut, sürükle.',
   },
+  cark: { ipucu: 'Basılı tutunca kısayol çarkı açılır', ekle: 'Parça ekle', liste: 'Alışveriş listesi', valiz: 'Valiz hazırla', uzerimde: 'Üzerimde gör', dene: 'Ürünü dene', tarz: 'Tarz yap', kapat: 'Kapat' },
   duzenle: { baslik: 'Parçayı düzenle', kaydet: 'Kaydet', not: 'Değiştirmek istediğin satıra dokun.' },
   hosgeldin: {
     etiket: 'Hoş geldin',
@@ -966,6 +967,7 @@ export const en: Metinler = {
     sonuc: (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`,
     siraIpucu: 'To move a piece, press and hold it, then drag.',
   },
+  cark: { ipucu: 'Press and hold for the shortcut wheel', ekle: 'Add a piece', liste: 'Shopping list', valiz: 'Pack a suitcase', uzerimde: 'See it on me', dene: 'Try a product', tarz: 'Style me', kapat: 'Close' },
   duzenle: { baslik: 'Edit piece', kaydet: 'Save', not: 'Tap the row you want to change.' },
   hosgeldin: {
     etiket: 'Welcome',
