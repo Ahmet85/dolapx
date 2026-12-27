@@ -90,6 +90,8 @@ export default function Gardirop() {
     if (siralama === 'azGiyilen') liste.sort((a, b) => a.giyilmeSayisi - b.giyilmeSayisi);
     else if (siralama === 'cokGiyilen') liste.sort((a, b) => b.giyilmeSayisi - a.giyilmeSayisi);
     else if (siralama === 'unutulan') liste.sort((a, b) => zaman(a.sonGiyilme) - zaman(b.sonGiyilme));
+    // Alt sekmesinde önce pantolon ve jean, en altta eşofman altları
+    if (aktif === 'alt' && siralama === 'yeni') liste.sort((a, b) => Number(a.altKategori === 'esofman') - Number(b.altKategori === 'esofman'));
     return liste;
   }, [parcalar, aktif, arama, dil, renkF, mevsimF, resmiyetF, durumF, siralama]);
 

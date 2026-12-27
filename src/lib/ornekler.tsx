@@ -80,6 +80,9 @@ interface OrnekBaglami {
 const ANAHTAR = 'dolapx.ornekler';
 const Baglam = createContext<OrnekBaglami | null>(null);
 
+/** "Çizgili Cuma" blazer altına eşofmanımsı çizgili altı giydiriyordu; başka pantolonla yenilenene kadar gösterilmez (silinmez). */
+const gosterilir = (o: OrnekKombin) => !(o.id === 'yaz27-05' && o.parcaIdler.includes('mx3s1c2f7omyvf'));
+
 const gorselleri = (o: OrnekKombin) => [o.gorsel, o.gorsel2, o.alinacak?.foto].filter((g): g is string => !!g);
 
 export function OrnekSaglayici({ children }: { children: ReactNode }) {
@@ -107,7 +110,7 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
 
   const deger = useMemo<OrnekBaglami>(
     () => ({
-      ornekler,
+      ornekler: ornekler.filter(gosterilir),
       hazir,
       alinacakEkle: async (o) => {
         const gorsel = o.gorsel && (await fotoyuSakla(o.gorsel, `ornek-${o.id}-1`, 'kesik'));

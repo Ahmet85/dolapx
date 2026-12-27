@@ -57,6 +57,8 @@ const DUZELTMELER: Record<string, Duzeltme> = {
   mx3s1cimcn96eh: { ad: ['Desenli Lacivert Hırka', 'Çizgili Lacivert Taba Hırka'], ikinciRenk: ['kahve', 'taba'], desen: ['desenli', 'cizgili'], sicaklik: [3, 4], mevsimler: [['ilkbahar', 'sonbahar'], ['sonbahar', 'kis']] },
   mx3s1chdi6d3jz: { ad: ['Siyah Kazak', 'Lacivert Kazak'], renk: ['siyah', 'lacivert'] },
   mx3s1cd185gmom: { ad: ['Desenli Bordo Kazak', 'Bordo Kazak'], ikinciRenk: [undefined, 'lacivert'], desen: ['desenli', 'duz'] },
+  // Kullanıcı: "tam pantolon değil, eşofmanımsı; takım altına giyilmez"
+  mx3s1c2f7omyvf: { ad: ['Çizgili Gri Pantolon', 'Çizgili Gri Eşofman altı'], altKategori: ['pantolon', 'esofman'], resmiyet: [4, 1] },
   mx3s1c8gbnrmdp: { ad: ['Kırmızı Tişört', 'Kırmızı Polo Tişört'] },
   mx3s1c0uurzj9b: { ad: ['Kamuflaj Siyah Spor ayakkabı', 'Kahverengi Siyah Spor ayakkabı'], renk: ['siyah', 'kahve'], ikinciRenk: [undefined, 'siyah'], desen: ['kamuflaj', 'duz'] },
   mx3s1bopic9esi: { ad: ['Siyah Tişört', 'Çizgili Siyah Tişört'], ikinciRenk: [undefined, 'beyaz'], desen: ['duz', 'cizgili'] },
