@@ -1,5 +1,5 @@
 // Parfüm bilgisi ve kombine parfüm önerisi. Notalar kaynaktan alınır, ezberden yazılmaz; kaynağı bulunamayan parfüm
-// öneriye girmez. Hava / ortam uygunluğu stil yargısıdır (narenciye sıcakta, odunsu-baharatlı soğukta ve akşam).
+// öneriye girmez (kullanıcının kendi tarif ettiği koku girer, notası yazılmaz). Hava / ortam uygunluğu stil yargısıdır (narenciye sıcakta, odunsu-baharatlı soğukta ve akşam).
 import type { Dil } from '@/i18n';
 import type { Parca } from './gardirop';
 import { ANA_ROLLER, etkinlikBul, type HavaId, type KombinOgesi, type TarzIstegi } from './tarz';
@@ -11,14 +11,14 @@ export interface ParfumBilgisi {
   eslesme: RegExp; // sadeleştirilmiş "marka ad" üzerinde aranır
   parcaIdler?: string[]; // adı tek başına yetmeyen şişeler
   aile: Metin;
-  ust: Metin;
+  ust?: Metin; // notası bilinmeyende boş kalır, uydurulmaz
   orta?: Metin;
-  alt: Metin;
+  alt?: Metin;
   karakter: Metin; // yerel önerinin cümlesi
   hava: Record<HavaId, number>; // 0 uygun değil … 3 tam yeri
   resmiyet: [number, number]; // etkinliğin hedef resmiyeti bu aralıktaysa uygun
   koyu?: boolean; // koyu tonlu kombinlerle öne çıkar
-  kaynak: string;
+  kaynak?: string; // yoksa bilgi kullanıcının kendi tarifidir
 }
 
 const m = (tr: string, en: string): Metin => ({ tr, en });
@@ -63,6 +63,13 @@ export const PARFUMLER: ParfumBilgisi[] = [
     hava: { sicak: 3, ilik: 3, serin: 1, soguk: 0, yagmur: 1 }, resmiyet: [1, 2],
     kaynak: 'Osmoz',
   },
+  {
+    // Kaynağı yok; kullanıcı "günlük bir koku" dedi. Havaya göre öne çıkarılmaz, yalnız günlük ve seyahatte önerilir.
+    id: 'defacto-navy', eslesme: /defacto.*navy/,
+    aile: m('Günlük koku', 'Everyday scent'),
+    karakter: m('Günlük kullandığın koku.', 'Your everyday scent.'),
+    hava: { sicak: 2, ilik: 2, serin: 2, soguk: 2, yagmur: 2 }, resmiyet: [2, 2],
+  },
 ];
 
 const sade = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -73,7 +80,7 @@ export function parfumBilgisi(p: Pick<Parca, 'id' | 'ad' | 'marka' | 'kategori'>
   return PARFUMLER.find((b) => b.parcaIdler?.includes(p.id) || b.eslesme.test(yazi));
 }
 
-export const notaMetni = (b: ParfumBilgisi, dil: Dil) => [b.ust, b.orta, b.alt].filter((x) => !!x).map((x) => x[dil]).join(' · ');
+export const notaMetni = (b: ParfumBilgisi, dil: Dil) => [b.ust, b.orta, b.alt].flatMap((x) => (x ? [x[dil]] : [])).join(' · ');
 
 export interface ParfumOnerisi {
   parca: Parca;
@@ -112,5 +119,5 @@ export function parfumOner(ogeler: KombinOgesi[], uygun: ReturnType<typeof uygun
 
 /** Stiliste giden satır (yalnız bilinen notalar). */
 export const parfumSatiri = (x: ParfumOnerisi) =>
-  [x.parca.id, x.parca.ad, x.bilgi.aile.tr, `üst: ${x.bilgi.ust.tr}`, x.bilgi.orta ? `orta: ${x.bilgi.orta.tr}` : '', `alt: ${x.bilgi.alt.tr}`, x.bilgi.karakter.tr]
+  [x.parca.id, x.parca.ad, x.bilgi.aile.tr, x.bilgi.ust ? `üst: ${x.bilgi.ust.tr}` : 'notaları bilinmiyor', x.bilgi.orta ? `orta: ${x.bilgi.orta.tr}` : '', x.bilgi.alt ? `alt: ${x.bilgi.alt.tr}` : '', x.bilgi.karakter.tr]
     .filter(Boolean).join(' | ');

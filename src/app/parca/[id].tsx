@@ -117,9 +117,11 @@ export default function ParcaDetay() {
     satirlar.shift(); // kategori zaten başlığın üstünde yazıyor
     const koku = parfumBilgisi(parca);
     if (koku) {
-      satirlar.push([t.stil.koku, koku.aile[dil]], [t.stil.ustNota, koku.ust[dil]]);
+      satirlar.push([t.stil.koku, koku.aile[dil]]);
+      if (koku.ust) satirlar.push([t.stil.ustNota, koku.ust[dil]]);
       if (koku.orta) satirlar.push([t.stil.ortaNota, koku.orta[dil]]);
-      satirlar.push([t.stil.altNota, koku.alt[dil]], [t.stil.kokuKaynak, koku.kaynak]);
+      if (koku.alt) satirlar.push([t.stil.altNota, koku.alt[dil]]);
+      if (koku.kaynak) satirlar.push([t.stil.kokuKaynak, koku.kaynak]);
     } else satirlar.push([t.stil.koku, t.stil.kokuYok]);
   }
   if (parca.kalip) satirlar.push([t.alan.kalip, secenekAdi(KALIPLAR, parca.kalip, dil)]);

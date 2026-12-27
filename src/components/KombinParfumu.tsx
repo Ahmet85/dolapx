@@ -23,7 +23,7 @@ export function KombinParfumu({ parfum, onSec }: { parfum?: Parca; onSec?: (id: 
           <Image source={{ uri: fotoAdresi(parfum.foto) }} style={st.foto} contentFit="contain" />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={st.ad}>{parfum.ad}</Text>
-            {bilgi ? <Text style={st.nota}>{notaMetni(bilgi, dil)}</Text> : null}
+            {bilgi ? <Text style={st.nota}>{notaMetni(bilgi, dil) || bilgi.aile[dil]}</Text> : null}
           </View>
         </Pressable>
       ) : null}

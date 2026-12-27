@@ -335,7 +335,7 @@ export default function Stil() {
                           <Text style={st.havaYazi}>
                             {k.parfum.not ?? `${t.stil.parfumNeden(t.stil.havaKisa[hava], t.stil.etkinlikAd[etkinlik], !!k.parfum.bilgi.koyu && koyuKombinMi(k.ogeler))} ${k.parfum.bilgi.karakter[dil]}`}
                           </Text>
-                          <Text style={st.nota}>{notaMetni(k.parfum.bilgi, dil)}</Text>
+                          {notaMetni(k.parfum.bilgi, dil) ? <Text style={st.nota}>{notaMetni(k.parfum.bilgi, dil)}</Text> : null}
                         </View>
                       </Pressable>
                     ) : null}
