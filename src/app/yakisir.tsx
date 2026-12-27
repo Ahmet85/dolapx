@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
+import { BenzerAra } from '@/components/BenzerAra';
 import { ListeButonu } from '@/components/ListeButonu';
 import { OrnekSirasi, ParcaKutusu } from '@/components/OrnekSirasi';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
@@ -17,6 +18,7 @@ import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
+import { benzerSozu } from '@/lib/benzer';
 import { goruntudenTahmin, goruntuDestekleniyor, goruntuHazirla, type GoruntuTahmini } from '@/lib/goruntu';
 import { ihtiyacAdi, ihtiyacKombinleri } from '@/lib/ihtiyac';
 import { altKategoriBul, kategorileriSirala, profileUygun } from '@/lib/kategoriler';
@@ -145,6 +147,7 @@ export default function Yakisir() {
     [b.kategori, b.altKategori, b.renk, b.kumas, b.desen],
   );
   const parca = denenen && { kategori: denenen.kategori, altKategori: denenen.altKategori, renk: denenen.renk, kumas: denenen.kumas };
+  const benzer = b.kategori && b.altKategori ? benzerSozu({ ...b, kategori: b.kategori, altKategori: b.altKategori }, cinsiyet) : '';
   const listede = !!listeId && liste.some((o) => o.id === listeId);
   const listeDegis = () => {
     if (listeId && listede) return bakimDegistir((v) => ({ ...v, liste: v.liste.filter((o) => o.id !== listeId) }));
@@ -276,6 +279,7 @@ export default function Yakisir() {
             <Text style={st.not}>{t.yakisir.not}</Text>
           </>
         ) : null}
+        {benzer ? <BenzerAra key={benzer} soz={benzer} /> : null}
       </GecisScroll>
     </KaydirmaliGecis>
   );

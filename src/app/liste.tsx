@@ -8,7 +8,7 @@ import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { baglantiVarMi } from '@/lib/baglanti';
-import { alindi, bakimMagazalari, urunAdi, type BakimVerisi, type ListeOgesi } from '@/lib/bakim';
+import { alindi, bakimAramaSozu, bakimMagazalari, profilinListesi, urunAdi, type BakimVerisi, type ListeOgesi } from '@/lib/bakim';
 import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { gunAnahtari } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
@@ -25,12 +25,12 @@ export default function Liste() {
   const [acikId, setAcikId] = useState<string | null>(null);
   const [son, setSon] = useState<{ ad: string; onceki: BakimVerisi; parca?: ListeOgesi['parca'] } | null>(null);
 
-  const satirlar = liste.flatMap((o) => {
+  const satirlar = profilinListesi({ urunler, liste }, cinsiyet).flatMap((o) => {
     const u = o.bakimId ? urunler.find((x) => x.id === o.bakimId) : undefined;
     if (o.bakimId && !u) return [];
     const ad = u ? urunAdi(u, dil) : o.parca ? ihtiyacAdi(o.parca, dil) : (o.ad ?? '');
     const marka = u?.tur ? u.ad : undefined;
-    const magazalar = o.parca ? magazaAramalari(o.parca, cinsiyet) : bakimMagazalari([marka, u ? urunAdi(u, 'tr') : ad].filter(Boolean).join(' '));
+    const magazalar = o.parca ? magazaAramalari(o.parca, cinsiyet) : bakimMagazalari(u ? bakimAramaSozu(u, cinsiyet) : ad);
     return [{ o, ad, alt: [marka, o.magaza, o.parca ? o.ad : undefined, u && u.durum !== 'var' ? t.bakim.durum[u.durum] : undefined].filter(Boolean).join(' · '), magazalar }];
   });
   const bolumler = [

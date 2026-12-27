@@ -2,14 +2,16 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useDil } from '@/i18n';
+import { profilinListesi } from '@/lib/bakim';
 import { useBakim } from '@/lib/bakimDurum';
+import { useProfil } from '@/lib/profil';
 import { renk, yazi } from '@/theme';
 import { YuvarlakButon } from './Ortak';
 import { Simge } from './Simge';
 
 export function ListeButonu() {
   const { t } = useDil();
-  const { liste } = useBakim();
+  const liste = profilinListesi(useBakim(), useProfil().cinsiyet);
   return (
     <YuvarlakButon etiket={`${t.liste.baslik}: ${liste.length}`} onPress={() => router.push('/liste')}>
       <Simge ad="sepet" boyut={18} renk={liste.length ? renk.vurgu : undefined} />

@@ -1,5 +1,5 @@
 // Bakım: evdeki kişisel bakım ürünleri. Azalan ve biten kendiliğinden alışveriş listesine geçer.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ListeButonu } from '@/components/ListeButonu';
@@ -7,7 +7,7 @@ import { Buton, Cip, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
-import { BAKIM_DURUMLARI, BAKIM_GRUPLARI, bakimGrubu, DIGER_GRUP, durumDegistir, kalanGun, profilinGruplari, urunAdi, urunSil, UYARI_GUNU, type BakimUrunu } from '@/lib/bakim';
+import { BAKIM_DURUMLARI, BAKIM_GRUPLARI, bakimGrubu, DIGER_GRUP, durumDegistir, kalanGun, profilinGruplari, profilinListesi, profilinUrunu, urunAdi, urunSil, UYARI_GUNU, type BakimUrunu } from '@/lib/bakim';
 import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { gunAnahtari } from '@/lib/gardirop';
 import { useProfil } from '@/lib/profil';
@@ -17,7 +17,11 @@ const SURELER = [30, 60, 90, 180];
 
 export default function Bakim() {
   const { t, dil } = useDil();
-  const { urunler, liste, hazir } = useBakim();
+  const veri = useBakim();
+  const { hazir } = veri;
+  const { cinsiyet } = useProfil();
+  const urunler = veri.urunler.filter((u) => profilinUrunu(u, cinsiyet));
+  const liste = profilinListesi(veri, cinsiyet);
   const ust = useSafeAreaInsets().top;
   const [ekleAcik, setEkleAcik] = useState(false);
   const [acikId, setAcikId] = useState<string | null>(null);
@@ -59,22 +63,45 @@ export default function Bakim() {
 /** Türlere dokunarak hızlı ekleme: "Evde var" ya da "Almam lazım" (doğrudan listeye). */
 function EklemeAlani({ urunler, onIlk }: { urunler: BakimUrunu[]; onIlk: () => void }) {
   const { t, dil } = useDil();
-  const { cinsiyet } = useProfil();
+  const { cinsiyet, cinsiyetSec } = useProfil();
   const [lazim, setLazim] = useState(false);
   const [ad, setAd] = useState('');
+  const [uyari, setUyari] = useState('');
+  const onceki = useRef(new Map<string, BakimUrunu>()); // "Almam lazım"a geçmeden önceki hâli: vazgeçilirse geri gelir
   const ekle = (u: Pick<BakimUrunu, 'tur' | 'ad'>) => {
     onIlk();
+    setUyari('');
     const id = yeniKimlik();
     bakimDegistir((v) => {
       const yeni = { ...v, urunler: [...v.urunler, { ...u, id, durum: 'var' as const }] };
       return lazim ? durumDegistir(yeni, id, 'bitti', gunAnahtari(new Date())) : yeni;
     });
   };
+  // İki seçenek ayrı ayrı: "Evde var"da olanlar, "Almam lazım"da azalan ve bitenler seçili görünür
+  const secili = (u?: BakimUrunu) => !!u && (u.durum === 'var') !== lazim;
+  const urunBas = (u: BakimUrunu) => {
+    setUyari('');
+    const bugun = gunAnahtari(new Date());
+    if (!secili(u)) {
+      if (lazim) onceki.current.set(u.id, u);
+      return bakimDegistir((v) => durumDegistir(v, u.id, lazim ? 'bitti' : 'var', bugun));
+    }
+    const eski = onceki.current.get(u.id);
+    if (lazim && eski) {
+      onceki.current.delete(u.id);
+      return bakimDegistir((v) => {
+        const y = durumDegistir(v, u.id, 'var', bugun);
+        return { ...y, urunler: y.urunler.map((x) => (x.id === u.id ? eski : x)) };
+      });
+    }
+    // İçine bilgi girilmiş ürün tek dokunuşla silinmez
+    if (u.tur ? u.ad || u.acilis || u.sure : u.acilis || u.sure) return setUyari(t.bakim.silinmez(urunAdi(u, dil)));
+    bakimDegistir((v) => urunSil(v, u.id));
+  };
   const turBas = (tur: string) => {
-    const var_ = urunler.find((u) => u.tur === tur);
-    if (!var_) return ekle({ tur });
-    // Yanlış basıldıysa geri alınır; içine bilgi girilmiş ürün buradan silinmez
-    if (!var_.ad && !var_.acilis && !var_.sure) bakimDegistir((v) => urunSil(v, var_.id));
+    const u = urunler.find((x) => x.tur === tur);
+    if (u) urunBas(u);
+    else ekle({ tur });
   };
   const elleEkle = () => {
     const m = ad.trim();
@@ -83,25 +110,38 @@ function EklemeAlani({ urunler, onIlk }: { urunler: BakimUrunu[]; onIlk: () => v
     setAd('');
   };
 
+  const elleler = urunler.filter((u) => !u.tur);
+
   return (
     <View style={{ gap: 22 }}>
       <View style={st.cipler}>
-        <Cip yazi={t.bakim.evdeVar} secili={!lazim} onPress={() => setLazim(false)} />
-        <Cip yazi={t.bakim.almamLazim} secili={lazim} onPress={() => setLazim(true)} />
+        <Cip yazi={t.bakim.evdeVar} secili={!lazim} onPress={() => { setLazim(false); setUyari(''); }} />
+        <Cip yazi={t.bakim.almamLazim} secili={lazim} onPress={() => { setLazim(true); setUyari(''); }} />
       </View>
       <Text style={st.not}>{lazim ? t.bakim.lazimNot : t.bakim.varNot}</Text>
+      {uyari ? <Text style={[st.not, { color: renk.vurgu }]}>{uyari}</Text> : null}
+      {cinsiyet ? null : (
+        <View style={{ gap: 10 }}>
+          <Text style={st.not}>{t.bakim.kiminIcin}</Text>
+          <View style={st.cipler}>
+            <Cip yazi={t.profil.kadin} secili={false} onPress={() => cinsiyetSec('kadin')} />
+            <Cip yazi={t.profil.erkek} secili={false} onPress={() => cinsiyetSec('erkek')} />
+          </View>
+        </View>
+      )}
       {profilinGruplari(cinsiyet).map((g) => (
         <View key={g.id} style={{ gap: 10 }}>
           <Etiket>{g.ad[dil]}</Etiket>
           <View style={st.cipler}>
             {g.turler.map((x) => (
-              <Cip key={x.id} yazi={x.ad[dil]} secili={urunler.some((u) => u.tur === x.id)} onPress={() => turBas(x.id)} />
+              <Cip key={x.id} yazi={x.ad[dil]} secili={secili(urunler.find((u) => u.tur === x.id))} onPress={() => turBas(x.id)} />
             ))}
           </View>
         </View>
       ))}
       <View style={{ gap: 10 }}>
         <Etiket>{t.bakim.diger}</Etiket>
+        {elleler.length ? <View style={st.cipler}>{elleler.map((u) => <Cip key={u.id} yazi={u.ad ?? ''} secili={secili(u)} onPress={() => urunBas(u)} />)}</View> : null}
         <View style={st.yazSatir}>
           <TextInput value={ad} onChangeText={setAd} onSubmitEditing={elleEkle} placeholder={t.bakim.elleYer} placeholderTextColor={renk.soluk} style={st.girdi} returnKeyType="done" accessibilityLabel={t.bakim.elleYer} />
           <Pressable accessibilityRole="button" accessibilityLabel={t.bakim.elleEkle} onPress={elleEkle} style={st.artiButon}>
