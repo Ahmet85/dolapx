@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Alert, Platform } from 'react-native';
 import { useDil } from '@/i18n';
 import { fotolariYukle, fotoyuSakla, fotoyuSil, tasinmaliMi } from './fotoDepo';
+import { etiketDuzelt } from './duzeltmeler';
 
 export type Puan = 1 | 2 | 3 | 4 | 5;
 
@@ -77,6 +78,11 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
         liste = await Promise.all(
           liste.map(async (p) => (tasinmaliMi(p.foto) ? { ...p, foto: await fotoyuSakla(p.foto, p.id, 'orijinal') } : p)),
         );
+        await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
+      }
+      const duzgun = liste.map(etiketDuzelt);
+      if (duzgun.some((p, i) => p !== liste[i])) {
+        liste = duzgun;
         await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
       }
       await fotolariYukle(liste.flatMap((p) => [p.foto, p.fotoOrijinal ?? '', p.fotoUtusuz ?? ''].filter(Boolean)));
@@ -175,7 +181,8 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
         const eklenen: Parca[] = [];
         const yenilenen = new Map<string, Parca>();
         const silinecek: (string | undefined)[] = [];
-        for (const g of gelen) {
+        for (const ham of gelen) {
+          const g = etiketDuzelt(ham); // eski yedekten yanlış etiket geri gelmesin
           if (goruldu.has(g.id)) continue;
           goruldu.add(g.id);
           const eski = mevcut.get(g.id);
