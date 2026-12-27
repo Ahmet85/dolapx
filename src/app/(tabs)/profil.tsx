@@ -105,6 +105,8 @@ export default function Profil() {
         <Text style={st.not}>{t.profil.cinsiyetNot}</Text>
       </View>
 
+      {/* Erkek seçiliyken gereksiz; açık kalmışsa kapatılabilsin diye yine görünür */}
+      {cinsiyet !== 'erkek' || tesettur ? (
       <View style={st.bolum}>
         <Etiket>{t.profil.tesettur}</Etiket>
         <View style={st.cipler}>
@@ -113,6 +115,7 @@ export default function Profil() {
         </View>
         <Text style={st.not}>{t.profil.tesetturNot}</Text>
       </View>
+      ) : null}
 
       <View style={st.bolum}>
         <Etiket>{t.profil.tarz}</Etiket>
@@ -135,14 +138,6 @@ export default function Profil() {
         <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
       </Pressable>
 
-      <Pressable accessibilityRole="link" onPress={() => router.push('/analiz')} style={({ pressed }) => [st.bolum, st.satir, { opacity: pressed ? 0.7 : 1 }]}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Etiket>{t.analiz.etiket}</Etiket>
-          <Text style={st.satirAd}>{t.analiz.baslik}</Text>
-        </View>
-        <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
-      </Pressable>
-
       <Pressable accessibilityRole="link" onPress={() => router.push('/uzerimde')} style={({ pressed }) => [st.bolum, st.satir, { opacity: pressed ? 0.7 : 1 }]}>
         <View style={{ flex: 1, gap: 4 }}>
           <Etiket>{t.uzerimde.etiket}</Etiket>
@@ -151,8 +146,6 @@ export default function Profil() {
         </View>
         <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
       </Pressable>
-
-      <StilistAyari />
 
       <View style={st.bolum}>
         <Etiket>{t.aktarim.etiket}</Etiket>
@@ -174,9 +167,7 @@ export default function Profil() {
         <Text style={st.not}>{t.aktarim.not}</Text>
       </View>
 
-      <Pressable accessibilityRole="button" onPress={() => guncelle({ kurulumBitti: false })} hitSlop={8}>
-        <Text style={[st.not, { color: renk.vurgu }]}>{t.profil.kurulum}</Text>
-      </Pressable>
+      <StilistAyari />
 
       <Text style={st.surum}>{t.profil.surum} {Constants.expoConfig?.version ?? '1.0.0'}
         {process.env.EXPO_PUBLIC_YAYIN ? ` · ${process.env.EXPO_PUBLIC_YAYIN}` : ''}

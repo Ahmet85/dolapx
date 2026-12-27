@@ -1,4 +1,4 @@
-// Alt menü: Gardırop / Stil / Akış / Kombinler / Örnekler / Bakım / Profil — taslaktaki altın noktalı lüks çubuk.
+// Alt menü: Gardırop / Stil / Akış / Kombinler / Bakım / Profil — taslaktaki altın noktalı lüks çubuk.
 import { Redirect, Tabs, useGlobalSearchParams } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect, useState } from 'react';
@@ -10,7 +10,7 @@ import { AKIS_ACIK, akisYeniVar, davetSakla } from '@/lib/akis';
 import { useProfil } from '@/lib/profil';
 import { renk, yazi } from '@/theme';
 
-const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', akis: 'akis', kombinler: 'kalp', ornekler: 'yildiz', bakim: 'damla', profil: 'kisi' };
+const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', akis: 'akis', kombinler: 'kalp', bakim: 'damla', profil: 'kisi' };
 
 // SDK 58: sekme çubuğu `emitter` ve `navigateToTab` alır (eski `navigation` yok).
 function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
@@ -26,7 +26,7 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
       iptal = true;
     };
   }, [acik]);
-  const adlar: Record<string, string> = { index: t.sekme.gardirop, stil: t.sekme.stil, akis: t.sekme.akis, kombinler: t.sekme.kombinler, ornekler: t.sekme.ornekler, bakim: t.sekme.bakim, profil: t.sekme.profil };
+  const adlar: Record<string, string> = { index: t.sekme.gardirop, stil: t.sekme.stil, akis: t.sekme.akis, kombinler: t.sekme.kombinler, bakim: t.sekme.bakim, profil: t.sekme.profil };
 
   return (
     <View accessibilityRole="tablist" style={[st.cubuk, { paddingBottom: Math.max(alt, 12) }]}>
@@ -73,7 +73,6 @@ export default function SekmeDuzeni() {
       <Tabs.Screen name="stil" />
       <Tabs.Screen name="akis" />
       <Tabs.Screen name="kombinler" />
-      <Tabs.Screen name="ornekler" />
       <Tabs.Screen name="bakim" />
       <Tabs.Screen name="profil" />
     </Tabs>

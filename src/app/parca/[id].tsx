@@ -28,6 +28,7 @@ export default function ParcaDetay() {
   const { t, dil } = useDil();
   const { parcalar, guncelle, sil, bugunGiydim, arkaPlaniUygula, orijinaleDon, hazir } = useGardirop();
   const [isleniyor, setIsleniyor] = useState(false);
+  const [diger, setDiger] = useState(false); // az kullanılan düğmeler açık mı
   const [yanId, setYanId] = useState<string | null>(null); // ikinci görünümü açık olan parça
   const { top, bottom } = useSafeAreaInsets();
   const p = parcalar.find((x) => x.id === id);
@@ -137,6 +138,14 @@ export default function ParcaDetay() {
   }
 
   const sira = siraAl('parca', parca.id, parcalar.map((x) => x.id));
+  const temizlikDugmesi = parfumMu ? null : (
+    <Buton
+      yazi={temizlemede ? t.detay.temizlemedenAl : t.detay.temizlemede}
+      tur="ikincil"
+      onPress={() => guncelle(parca.id, { durum: temizlemede ? 'dolapta' : 'temizlemede' })}
+      simge={<Simge ad="damla" boyut={16} kalinlik={1.4} />}
+    />
+  );
 
   return (
     <View style={st.ekran}>
@@ -189,10 +198,10 @@ export default function ParcaDetay() {
             />
             {!parfumMu ? (
               <Buton
-                yazi={temizlemede ? t.detay.temizlemedenAl : t.detay.temizlemede}
+                yazi={t.detay.bunlaKombin}
                 tur="ikincil"
-                onPress={() => guncelle(parca.id, { durum: temizlemede ? 'dolapta' : 'temizlemede' })}
-                simge={<Simge ad="damla" boyut={16} kalinlik={1.4} />}
+                onPress={() => router.navigate({ pathname: '/stil', params: { parca: parca.id } })}
+                simge={<Simge ad="stil" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
               />
             ) : null}
             {bedenDestekleniyor && yuvasi(parca) ? (
@@ -203,45 +212,50 @@ export default function ParcaDetay() {
                 simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
               />
             ) : null}
-            {utuDestekleniyor && !parfumMu ? (
-              <Buton
-                yazi={parca.fotoUtusuz ? t.utu.duzenle : t.utu.ac}
-                tur="ikincil"
-                onPress={() => router.push({ pathname: '/utu/[id]', params: { id: parca.id } })}
-                simge={<Simge ad="utu" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
-              />
-            ) : null}
-            {parca.fotoOrijinal ? (
-              <Buton yazi={t.detay.orijinaleDon} tur="ikincil" onPress={() => orijinaleDon(parca.id)} simge={<Simge ad="galeri" boyut={16} kalinlik={1.4} />} />
-            ) : arkaPlanDestekleniyor && !parca.fotoUtusuz ? (
-              <Buton
-                yazi={isleniyor ? t.detay.arkaPlanKaldiriliyor : t.detay.arkaPlanKaldir}
-                tur="ikincil"
-                onPress={arkaPlaniSil}
-                devreDisi={isleniyor}
-                simge={isleniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="yildiz" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
-              />
-            ) : null}
-            {!parfumMu ? (
-              <Buton
-                yazi={t.detay.bunlaKombin}
-                tur="ikincil"
-                onPress={() => router.navigate({ pathname: '/stil', params: { parca: parca.id } })}
-                simge={<Simge ad="stil" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
-              />
-            ) : null}
+            {/* Temizlemedeyken geri alma düğmesi hep görünür */}
+            {temizlemede ? temizlikDugmesi : null}
             <Buton
-              yazi={t.detay.duzenle}
+              yazi={diger ? t.detay.digerKapat : t.detay.diger}
               tur="ikincil"
-              onPress={() => router.push({ pathname: '/parca-ekle', params: { id: parca.id } })}
-              simge={<Simge ad="kalem" boyut={16} kalinlik={1.4} />}
+              onPress={() => setDiger(!diger)}
+              simge={<Simge ad={diger ? 'kapat' : 'arti'} boyut={16} kalinlik={1.4} />}
             />
-            <Buton
-              yazi={t.ilan.sat}
-              tur="ikincil"
-              onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: parca.id } })}
-              simge={<Simge ad="etiket" boyut={16} kalinlik={1.4} />}
-            />
+            {diger ? (
+              <>
+                {!temizlemede ? temizlikDugmesi : null}
+                {utuDestekleniyor && !parfumMu ? (
+                  <Buton
+                    yazi={parca.fotoUtusuz ? t.utu.duzenle : t.utu.ac}
+                    tur="ikincil"
+                    onPress={() => router.push({ pathname: '/utu/[id]', params: { id: parca.id } })}
+                    simge={<Simge ad="utu" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
+                  />
+                ) : null}
+                {parca.fotoOrijinal ? (
+                  <Buton yazi={t.detay.orijinaleDon} tur="ikincil" onPress={() => orijinaleDon(parca.id)} simge={<Simge ad="galeri" boyut={16} kalinlik={1.4} />} />
+                ) : arkaPlanDestekleniyor && !parca.fotoUtusuz ? (
+                  <Buton
+                    yazi={isleniyor ? t.detay.arkaPlanKaldiriliyor : t.detay.arkaPlanKaldir}
+                    tur="ikincil"
+                    onPress={arkaPlaniSil}
+                    devreDisi={isleniyor}
+                    simge={isleniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="yildiz" boyut={16} renk={renk.vurgu} kalinlik={1.4} />}
+                  />
+                ) : null}
+                <Buton
+                  yazi={t.detay.duzenle}
+                  tur="ikincil"
+                  onPress={() => router.push({ pathname: '/parca-ekle', params: { id: parca.id } })}
+                  simge={<Simge ad="kalem" boyut={16} kalinlik={1.4} />}
+                />
+                <Buton
+                  yazi={t.ilan.sat}
+                  tur="ikincil"
+                  onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: parca.id } })}
+                  simge={<Simge ad="etiket" boyut={16} kalinlik={1.4} />}
+                />
+              </>
+            ) : null}
           </View>
         </View>
       </GecisScroll>

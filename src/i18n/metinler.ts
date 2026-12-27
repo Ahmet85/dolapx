@@ -80,6 +80,8 @@ export const tr = {
     bulunamadi: 'Parça bulunamadı.',
     duzenle: 'Düzenle',
     bunlaKombin: 'Bu parçayla kombin yap',
+    diger: 'Diğer',
+    digerKapat: 'Daha az',
     arkaPlanKaldir: 'Arka planı kaldır',
     arkaPlanKaldiriliyor: 'Arka plan kaldırılıyor…',
     orijinaleDon: 'Orijinal fotoğrafa dön',
@@ -161,7 +163,8 @@ export const tr = {
   },
   kombin: {
     baslik: 'Kombinlerin',
-    sayac: (n: number) => `${n} kombin`,
+    kayitlilar: (n: number) => `Kaydettiklerim${n ? ` · ${n}` : ''}`,
+    ornekler: (n: number) => `Örnekler${n ? ` · ${n}` : ''}`,
     kur: 'Kendi kombinini kur',
     bosBaslik: 'Henüz kayıtlı kombin yok',
     bosMetin: 'Tarz Yap’ta beğendiğin kombinleri kaydet ya da parçaları seçerek kendi kombinini kur.',
@@ -429,7 +432,7 @@ export const tr = {
     engelleKisa: 'Engelle',
     engelliKisa: 'Engeli kaldır',
     kombinSec: 'Hangi kombinini paylaşacaksın?',
-    kombinYok: 'Önce bir kombin kaydet: Stil’den hazırlat ya da Örnekler’den birini paylaş.',
+    kombinYok: 'Önce bir kombin kaydet: Stil’den hazırlat ya da Kombinler’deki örneklerden birini paylaş.',
     onizleme: 'Paylaşılacak resim',
     kolaj: 'Kolaj',
     hazirGorsel: 'Hazır görsel',
@@ -579,7 +582,7 @@ export const tr = {
     kaydet: 'Böyle kaydet',
     geriAl: 'Ütüyü kaldır, eski fotoğrafa dön',
   },
-  sekme: { gardirop: 'Gardırop', stil: 'Stil', akis: 'Akış', kombinler: 'Kombinler', ornekler: 'Örnekler', bakim: 'Bakım', profil: 'Profil' },
+  sekme: { gardirop: 'Gardırop', stil: 'Stil', akis: 'Akış', kombinler: 'Kombinler', bakim: 'Bakım', profil: 'Profil' },
   profil: {
     baslik: 'Profil',
     dil: 'Dil',
@@ -596,7 +599,6 @@ export const tr = {
     tarzNot: 'En fazla üç. Tarz Yap önerileri buna göre şekillenir.',
     sehir: 'Şehir',
     sehirNot: 'Tarz Yap havayı bu şehirden alır.',
-    kurulum: 'Tanışma ekranını yeniden aç',
     surum: 'Sürüm',
   },
   toplu: {
@@ -623,6 +625,8 @@ export const tr = {
     adYer: 'Ad',
   },
   stilist: {
+    ayarlar: 'Bağlantı ayarları',
+    gizle: 'Ayarları gizle',
     etiket: 'Yapay zekâ stilist',
     aciklama: 'Bağlanınca Tarz Yap kombinlerini Claude seçer ve her birini kısaca anlatır. Bağlı değilken kurallarla hazırlanır.',
     bagli: 'Bağlı: Tarz Yap kombinlerini Claude seçiyor. Cevap gelmezse kurallarla hazırlanır.',
@@ -686,7 +690,7 @@ export const tr = {
   giydir: {
     ac: 'Bana giydir',
     baslik: 'Bana giydir',
-    giris: 'Alacağın ürün, dolabından bir kombinle senin fotoğrafında hazırlanır ve Örnekler’de “Alınacaklar”a kaydedilir.',
+    giris: 'Alacağın ürün, dolabından bir kombinle senin fotoğrafında hazırlanır ve Kombinler > Örnekler’de “Alınacaklar”a kaydedilir.',
     urun: 'Alınacak ürün',
     gorselVar: 'Ürün bütünüyle görünüyor mu? Görünmüyorsa görseli değiştir.',
     gorselYok: 'Ürünün görseli gerekli. Mağaza sayfasının ekran görüntüsünü seç, sonra ürüne dokun.',
@@ -829,6 +833,8 @@ export const en: Metinler = {
     bulunamadi: 'Piece not found.',
     duzenle: 'Edit',
     bunlaKombin: 'Style this piece',
+    diger: 'More',
+    digerKapat: 'Less',
     arkaPlanKaldir: 'Remove background',
     arkaPlanKaldiriliyor: 'Removing background…',
     orijinaleDon: 'Back to original photo',
@@ -910,7 +916,8 @@ export const en: Metinler = {
   },
   kombin: {
     baslik: 'Your outfits',
-    sayac: (n) => `${n} ${n === 1 ? 'outfit' : 'outfits'}`,
+    kayitlilar: (n) => `Saved${n ? ` · ${n}` : ''}`,
+    ornekler: (n) => `Lookbook${n ? ` · ${n}` : ''}`,
     kur: 'Build your own outfit',
     bosBaslik: 'No saved outfits yet',
     bosMetin: 'Save the outfits you like in Style me, or build your own by picking pieces.',
@@ -1328,7 +1335,7 @@ export const en: Metinler = {
     kaydet: 'Save it like this',
     geriAl: 'Remove smoothing, back to old photo',
   },
-  sekme: { gardirop: 'Wardrobe', stil: 'Style', akis: 'Feed', kombinler: 'Outfits', ornekler: 'Lookbook', bakim: 'Care', profil: 'Profile' },
+  sekme: { gardirop: 'Wardrobe', stil: 'Style', akis: 'Feed', kombinler: 'Outfits', bakim: 'Care', profil: 'Profile' },
   profil: {
     baslik: 'Profile',
     dil: 'Language',
@@ -1345,7 +1352,6 @@ export const en: Metinler = {
     tarzNot: 'Up to three. Style me suggestions follow it.',
     sehir: 'City',
     sehirNot: 'Style me reads the weather for this city.',
-    kurulum: 'Show the welcome screens again',
     surum: 'Version',
   },
   toplu: {
@@ -1372,6 +1378,8 @@ export const en: Metinler = {
     adYer: 'Name',
   },
   stilist: {
+    ayarlar: 'Connection settings',
+    gizle: 'Hide settings',
     etiket: 'AI stylist',
     aciklama: 'Once connected, Claude picks your Style me looks and explains each one briefly. Without it, the rules prepare them.',
     bagli: 'Connected: Claude picks your Style me looks. If it does not answer, the rules prepare them.',

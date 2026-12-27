@@ -1,6 +1,6 @@
-// Örnek hazır kombinler: seçkiler (Kış, İlkbahar/Yaz…) ve bölümler (İş, Günlük…) halinde, giyilmiş görselleriyle.
+// Kombinler > Örnekler: hazır kombinler, seçkiler (Kış, İlkbahar/Yaz…) ve bölümler (İş, Günlük…) halinde, giyilmiş görselleriyle.
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrnekGorsel } from '@/components/OrnekGorsel';
@@ -11,7 +11,7 @@ import { siraKaydet } from '@/lib/gezinti';
 import { ALINACAKLAR, useOrnekler, type OrnekKombin } from '@/lib/ornekler';
 import { renk, yazi } from '@/theme';
 
-export default function Ornekler() {
+export function OrnekListesi({ secici }: { secici: ReactNode }) {
   const { t } = useDil();
   const { ornekler } = useOrnekler();
   const ust = useSafeAreaInsets().top;
@@ -38,10 +38,7 @@ export default function Ornekler() {
   return (
     <ScrollView style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]}>
       <View style={{ gap: 6 }}>
-        <View style={st.satir}>
-          <Simge ad="yildiz" boyut={14} renk={renk.vurgu} kalinlik={1.6} />
-          <Etiket renk={renk.vurgu}>{t.sekme.ornekler}</Etiket>
-        </View>
+        {secici}
         <Text style={st.baslik}>{t.ornek.baslik}</Text>
         {ornekler.length ? <Text style={st.not}>{t.ornek.not}</Text> : null}
       </View>
@@ -100,7 +97,6 @@ export default function Ornekler() {
 const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
   icerik: { paddingHorizontal: 24, paddingBottom: 48, gap: 26 },
-  satir: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   baslik: { fontFamily: yazi.serif, fontSize: 44, lineHeight: 48, color: renk.metin, letterSpacing: -0.4 },
   not: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
   cipler: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

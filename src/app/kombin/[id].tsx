@@ -134,15 +134,15 @@ export default function KombinDetay() {
                 simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
               />
             ) : null}
-            {AKIS_ACIK && ogeler.length > 1 ? (
-              <Buton yazi={t.akis.akistaPaylas} tur="ikincil" onPress={() => akistaPaylas({ kombin: kombin.id })} simge={<Simge ad="paylas" boyut={16} kalinlik={1.4} />} />
-            ) : null}
             <Buton
               yazi={t.kombin.duzenle}
               tur="ikincil"
               onPress={() => router.push({ pathname: '/kombin-kur', params: { id: kombin.id } })}
               simge={<Simge ad="kalem" boyut={16} kalinlik={1.4} />}
             />
+            {AKIS_ACIK && ogeler.length > 1 ? (
+              <Buton yazi={t.akis.akistaPaylas} tur="ikincil" onPress={() => akistaPaylas({ kombin: kombin.id })} simge={<Simge ad="paylas" boyut={16} kalinlik={1.4} />} />
+            ) : null}
           </View>
         </View>
       </GecisScroll>

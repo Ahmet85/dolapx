@@ -50,6 +50,8 @@ export default function Stil() {
   const [gosterilen, setGosterilen] = useState<Set<string>>(new Set());
   const [kaydedilen, setKaydedilen] = useState<Record<string, string>>({}); // kombin anahtarı → kayıt id
   const [giyilen, setGiyilen] = useState<Set<string>>(new Set());
+  const [ozelAc, setOzelAc] = useState(false);
+  const ozelGunler = ETKINLIKLER.filter((e) => e.ozel && (ozelAc || e.id === etkinlik)); // kapalıyken de seçili olan görünür
   const [not, setNot] = useState('');
   const [yukleniyor, setYukleniyor] = useState(false);
   const istekNo = useRef(0); // ayar değişince eski cevap ekrana düşmesin
@@ -215,12 +217,14 @@ export default function Stil() {
                 <Cip key={e.id} yazi={t.stil.etkinlikAd[e.id]} secili={e.id === etkinlik} onPress={() => { setEtkinlik(e.id); sifirla(); }} />
               ))}
             </View>
-            <Text style={st.grupAd}>{t.stil.ozelGunler}</Text>
-            <View style={st.cipler}>
-              {ETKINLIKLER.filter((e) => e.ozel).map((e) => (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: ozelAc }} onPress={() => setOzelAc(!ozelAc)} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+              <Text style={st.grupAd}>{`${t.stil.ozelGunler}\u00a0${ozelAc ? '–' : '+'}`}</Text>
+            </Pressable>
+            {ozelGunler.length ? <View style={st.cipler}>
+              {ozelGunler.map((e) => (
                 <Cip key={e.id} yazi={t.stil.etkinlikAd[e.id]} secili={e.id === etkinlik} onPress={() => { setEtkinlik(e.id); sifirla(); }} />
               ))}
-            </View>
+            </View> : null}
           </View>
 
           <View style={{ gap: 12 }}>

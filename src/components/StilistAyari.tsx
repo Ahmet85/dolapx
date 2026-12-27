@@ -1,6 +1,6 @@
 // Profil > Yapay zekâ stilist: Worker adresi ve kişisel erişim kodu (yalnız bu cihazda saklanır).
 import { useEffect, useState } from 'react';
-import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Buton, Etiket } from '@/components/Ortak';
 import { useDil } from '@/i18n';
 import { stilistAyariOku, stilistAyariYaz, stilistiDene } from '@/lib/stilist';
@@ -17,6 +17,7 @@ export function StilistAyari() {
   const [deneniyor, setDeneniyor] = useState(false);
   const [sonuc, setSonuc] = useState('');
   const [oldu, setOldu] = useState(false);
+  const [acik, setAcik] = useState(false); // bağlandıktan sonra adres ve kod katlı durur
 
   useEffect(() => {
     stilistAyariOku().then((a) => {
@@ -43,6 +44,7 @@ export function StilistAyari() {
     if (d === 'tamam' || d === 'anahtar') {
       await stilistAyariYaz(a);
       setBagli(true);
+      setAcik(true); // sonuç yazısı görünür kalsın
     }
   }
 
@@ -59,6 +61,12 @@ export function StilistAyari() {
     <View style={st.bolum}>
       <Etiket>{t.stilist.etiket}</Etiket>
       <Text style={st.not}>{bagli ? t.stilist.bagli : t.stilist.aciklama}</Text>
+      {bagli ? (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: acik }} onPress={() => setAcik(!acik)} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+          <Etiket renk={renk.vurgu}>{acik ? t.stilist.gizle : t.stilist.ayarlar}</Etiket>
+        </Pressable>
+      ) : null}
+      {acik || !bagli ? <>
       <TextInput
         value={adres}
         onChangeText={setAdres}
@@ -89,6 +97,7 @@ export function StilistAyari() {
       <Buton yazi={deneniyor ? t.stilist.deneniyor : t.stilist.kaydet} onPress={kaydet} devreDisi={deneniyor} />
       {bagli ? <Buton yazi={t.stilist.kaldir} tur="ikincil" onPress={kaldir} /> : null}
       <Text style={st.not}>{t.stilist.guvenlik}</Text>
+      </> : null}
     </View>
   );
 }
