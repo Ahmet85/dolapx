@@ -24,14 +24,23 @@ export function surumYenileKur() {
 
 /*
  * iPhone, Ana Ekran'dan açılan uygulamayı arka planda uyutup aynı (eski) haliyle geri getirir; yeni sürüm günlerce görünmeyebilir.
- * Açılışta ve uzun aradan dönünce yayındaki ana dosyanın adına bakılır; değiştiyse sayfa yenilenir.
+ * Açılışta, aradan dönünce ve sekme değiştirince (en çok 3 dakikada bir) yayındaki ana dosyanın adına bakılır; değiştiyse sayfa yenilenir.
  * Yalnız ana sekmelerde: form dolduran ya da fotoğraf seçen kullanıcının işi yarıda kesilmez.
  */
 const HEDEF = 'dolapx.surumHedef';
 const ACILIS_MS = 8_000;
-const ARA_VERDI_MS = 5 * 60_000;
+const ARA_VERDI_MS = 60_000;
+const SEKME_ARASI_MS = 3 * 60_000;
 const SEKMELER = ['', 'stil', 'kombinler', 'bakim', 'profil', 'akis'];
 const ANA_DOSYA = /_expo\/static\/js\/web\/entry-[a-z0-9]+\.js/;
+
+let bakici: (() => void) | undefined;
+let sonBakis = 0;
+
+/** Uygulama hiç kapatılmadan kullanılıyorsa: sekme değişince arada bir bakılır. */
+export function sekmeDegisti() {
+  if (bakici && Date.now() - sonBakis > SEKME_ARASI_MS) bakici();
+}
 
 function yeniSurumeGec() {
   const betik = [...document.scripts].map((x) => x.src).find((x) => ANA_DOSYA.test(x));
@@ -45,6 +54,7 @@ function yeniSurumeGec() {
   const bak = async () => {
     if (navigator.onLine === false || mesgul()) return;
     const basla = Date.now();
+    sonBakis = basla;
     try {
       // 'reload' tarayıcının sakladığı eski ana sayfayı da tazeler
       const r = await fetch(kok, { cache: 'reload' });
@@ -62,5 +72,6 @@ function yeniSurumeGec() {
     if (document.visibilityState === 'hidden') gizlendi = Date.now();
     else if (gizlendi && Date.now() - gizlendi > ARA_VERDI_MS) bak();
   });
+  bakici = bak;
   bak();
 }

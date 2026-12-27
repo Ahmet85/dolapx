@@ -9,6 +9,7 @@ import { useDil } from '@/i18n';
 import { AKIS_ACIK, akisYeniVar, davetSakla } from '@/lib/akis';
 import { basaDon } from '@/lib/basaDon';
 import { useProfil } from '@/lib/profil';
+import { sekmeDegisti } from '@/lib/surumYenile';
 import { renk, yazi } from '@/theme';
 
 const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', akis: 'akis', kombinler: 'kalp', bakim: 'damla', profil: 'kisi' };
@@ -20,7 +21,10 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
   // Görülmemiş paylaşım noktası: açılışta ve sekme değişince bakılır, Akış açılınca söner
   const acik = state.routes[state.index]?.name;
   const [yeni, setYeni] = useState(false);
-  useEffect(() => basaDon(acik), [acik]);
+  useEffect(() => {
+    basaDon(acik);
+    sekmeDegisti();
+  }, [acik]);
   useEffect(() => {
     let iptal = false;
     if (AKIS_ACIK && acik !== 'akis') akisYeniVar().then((v) => !iptal && setYeni(v));
