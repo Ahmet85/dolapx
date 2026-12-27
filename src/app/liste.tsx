@@ -7,6 +7,7 @@ import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { baglantiVarMi } from '@/lib/baglanti';
 import { alindi, bakimMagazalari, urunAdi, type BakimVerisi, type ListeOgesi } from '@/lib/bakim';
 import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { gunAnahtari } from '@/lib/gardirop';
@@ -30,7 +31,7 @@ export default function Liste() {
     const ad = u ? urunAdi(u, dil) : o.parca ? ihtiyacAdi(o.parca, dil) : (o.ad ?? '');
     const marka = u?.tur ? u.ad : undefined;
     const magazalar = o.parca ? magazaAramalari(o.parca, cinsiyet) : bakimMagazalari([marka, u ? urunAdi(u, 'tr') : ad].filter(Boolean).join(' '));
-    return [{ o, ad, alt: [marka, u && u.durum !== 'var' ? t.bakim.durum[u.durum] : undefined].filter(Boolean).join(' · '), magazalar }];
+    return [{ o, ad, alt: [marka, o.magaza, o.parca ? o.ad : undefined, u && u.durum !== 'var' ? t.bakim.durum[u.durum] : undefined].filter(Boolean).join(' · '), magazalar }];
   });
   const bolumler = [
     { ad: t.liste.bakim, satirlar: satirlar.filter((s) => s.o.bakimId) },
@@ -53,6 +54,11 @@ export default function Liste() {
   const ekle = () => {
     const ad = yeni.trim();
     if (!ad) return;
+    if (baglantiVarMi(ad)) {
+      setYeni('');
+      setSon(null);
+      return router.push({ pathname: '/yakisir', params: { metin: ad } });
+    }
     bakimDegistir((v) => ({ ...v, liste: [...v.liste, { id: yeniKimlik(), ad }] }));
     setYeni('');
     setSon(null);
@@ -75,6 +81,8 @@ export default function Liste() {
             <Simge ad="arti" boyut={18} renk={yeni.trim() ? renk.vurgu : renk.soluk} />
           </Pressable>
         </View>
+
+        <Pressable accessibilityRole="link" onPress={() => router.push('/yakisir')} style={st.bag}><Etiket renk={renk.vurgu}>{`${t.yakisir.bag} ›`}</Etiket></Pressable>
 
         {son ? (
           <View style={st.son}>
@@ -118,6 +126,7 @@ export default function Liste() {
                   </View>
                   {acik ? (
                     <View style={{ gap: 8 }}>
+                      {o.adres ? <Buton yazi={t.liste.urunuAc} tur="ikincil" onPress={() => Linking.openURL(o.adres!)} /> : null}
                       <View style={st.magazalar}>
                         {magazalar.map((m) => (
                           <Pressable key={m.ad} accessibilityRole="link" accessibilityLabel={`${m.ad}: ${ad}`} onPress={() => Linking.openURL(m.adres)} style={({ pressed }) => [st.magaza, { opacity: pressed ? 0.7 : 1 }]}>

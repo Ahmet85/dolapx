@@ -1,5 +1,6 @@
 // Bakım ürünleri ve alışveriş listesi: ürün türleri ve kurallar (ekrandan bağımsız, saf işlevler).
 // Süre kendiliğinden uydurulmaz: kullanıcı seçer ya da ürün bitince açılış gününden öğrenilir.
+import { adresGuvenli } from './baglanti';
 import type { Dil } from '@/i18n';
 import type { Cinsiyet } from './kategoriler';
 
@@ -65,7 +66,9 @@ export interface ListeOgesi {
   id: string;
   bakimId?: string; // bakım ürünü: adı üründen okunur
   parca?: { kategori: string; altKategori: string; renk?: string; kumas?: string }; // önerilen kıyafet
-  ad?: string; // elle yazılan
+  ad?: string; // elle yazılan ya da bağlantıdan okunan ürün adı
+  adres?: string; // yapıştırılan ürün bağlantısı
+  magaza?: string;
 }
 
 export interface BakimVerisi {
@@ -133,7 +136,8 @@ export function bakimOku(ham: unknown): BakimVerisi {
   const liste = (Array.isArray(v.liste) ? v.liste : []).filter(
     (o) => !!o && metin(o.id) && (o.bakimId ? idler.has(o.bakimId) : metin(o.ad) || (!!o.parca && metin(o.parca.altKategori))),
   );
-  return { urunler, liste };
+  // Yedekten gelen bağlantı yalnız http(s) olabilir
+  return { urunler, liste: liste.map((o) => (o.adres === undefined || adresGuvenli(o.adres) ? o : { ...o, adres: undefined })) };
 }
 
 /** Yedekteki kayıtlardan cihazda olmayanlar eklenir. */

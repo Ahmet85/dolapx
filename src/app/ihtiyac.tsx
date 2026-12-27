@@ -1,5 +1,4 @@
 // "Gardırobunun şuna ihtiyacı var": en çok işe yarayacak üç parça, nedeni, dolaptan örnek kombinleri ve mağaza aramaları.
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,10 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Etiket, YuvarlakButon } from '@/components/Ortak';
 import { ListeButonu } from '@/components/ListeButonu';
+import { OrnekSirasi } from '@/components/OrnekSirasi';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { RENKLER } from '@/lib/etiketler';
-import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { ihtiyacAdi, ihtiyacKombinleri, magazaAramalari, type Ihtiyac } from '@/lib/ihtiyac';
@@ -40,6 +39,7 @@ export default function IhtiyacEkrani() {
           <Text style={st.baslik}>{t.ihtiyac.baslik}</Text>
           <Text style={st.metin}>{t.ihtiyac.giris}</Text>
         </View>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/yakisir')} style={st.bag}><Etiket renk={renk.vurgu}>{`${t.yakisir.bag} ›`}</Etiket></Pressable>
         {!hazir ? <ActivityIndicator color={renk.vurgu} /> : null}
         {liste.slice(0, 3).map((x) => (
           <IhtiyacKarti key={x.id} x={x} onGec={() => gec(x.id)} />
@@ -89,27 +89,7 @@ function IhtiyacKarti({ x, onGec }: { x: Ihtiyac; onGec: () => void }) {
       {kombinler.length ? (
         <View style={{ gap: 10 }}>
           <Etiket boyut={10}>{t.ihtiyac.ornek}</Etiket>
-          {kombinler.map((ogeler, i) => {
-            const digerleri = ogeler.filter((o) => o.parca.id !== x.id && ANA_ROLLER.includes(o.rol)).slice(0, 4);
-            return (
-              <View key={i} style={st.sira}>
-                <View style={[st.kutu, st.yeni, { backgroundColor: hex }]} accessibilityLabel={ad}>
-                  <View style={st.yeniEtiket}><Text style={st.yeniYazi}>{t.ihtiyac.yeni}</Text></View>
-                </View>
-                {digerleri.map((o) => (
-                  <Pressable
-                    key={o.parca.id}
-                    accessibilityRole="link"
-                    accessibilityLabel={o.parca.ad}
-                    onPress={() => router.push({ pathname: '/parca/[id]', params: { id: o.parca.id } })}
-                    style={st.kutu}
-                  >
-                    <Image source={{ uri: fotoAdresi(o.parca.foto) }} style={st.foto} contentFit="contain" />
-                  </Pressable>
-                ))}
-              </View>
-            );
-          })}
+          {kombinler.map((ogeler, i) => <OrnekSirasi key={i} yeni={x.parca} ad={ad} ogeler={ogeler} />)}
         </View>
       ) : null}
 
@@ -152,12 +132,6 @@ const st = StyleSheet.create({
   renk: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: renk.cizgiAcik },
   ad: { flex: 1, fontFamily: yazi.serifItalik, fontSize: 28, lineHeight: 32, color: renk.metin },
   neden: { fontFamily: yazi.govde, fontSize: 14, lineHeight: 21, color: renk.metin },
-  sira: { flexDirection: 'row', gap: 8 },
-  kutu: { flex: 1, maxWidth: 82, aspectRatio: 0.82, borderRadius: kose.kart, backgroundColor: renk.yuzey, overflow: 'hidden' },
-  yeni: { borderWidth: 1, borderColor: renk.vurgu, justifyContent: 'flex-end' },
-  yeniEtiket: { backgroundColor: renk.vurgu, alignItems: 'center', paddingVertical: 3 },
-  yeniYazi: { fontFamily: yazi.govdeYari, fontSize: 11, color: renk.zemin },
-  foto: { flex: 1, margin: 6 },
   magazalar: { flexDirection: 'row', gap: 8 },
   magaza: { flex: 1, minHeight: 44, borderRadius: kose.kart, borderWidth: 1, borderColor: renk.cizgiAcik, alignItems: 'center', justifyContent: 'center' },
   magazaYazi: { fontFamily: yazi.govdeOrta, fontSize: 13, color: renk.metin },

@@ -10,7 +10,7 @@ import { VARSAYILANLAR } from './varsayilanlar';
 
 type Kim = 'kadin' | 'erkek' | 'herkes';
 /** kategori, tür, renk, kumaş (adında söylenir), kime, sezon (yoksa her ikisi) */
-type Aday = [kategori: string, tur: string, renk: string, kumas?: string, kim?: Kim, sezon?: Sezon];
+export type Aday = [kategori: string, tur: string, renk: string, kumas?: string, kim?: Kim, sezon?: Sezon];
 
 const ADAYLAR: Aday[] = [
   ['dis', 'kaban', 'deve-tuyu', 'yun', 'herkes', 'kis'], ['dis', 'kaban', 'siyah', 'yun', 'herkes', 'kis'], ['dis', 'kaban', 'lacivert', 'yun', 'herkes', 'kis'], ['dis', 'kaban', 'gri', 'yun', 'herkes', 'kis'],
@@ -46,7 +46,7 @@ const TUR_AILESI = [['klasik', 'loafer'], ['sapka', 'kasket']];
 const ayniTur = (a: string, b: string) => a === b || TUR_AILESI.some((x) => x.includes(a) && x.includes(b));
 const AYIRAN_KUMAS = ['deri', 'suet', 'denim', 'keten']; // bu kumaşlar parçayı başka bir parça yapar
 
-const HAVALAR: Record<Sezon, HavaId[]> = { kis: ['soguk', 'yagmur', 'serin'], yaz: ['sicak', 'ilik'] };
+export const HAVALAR: Record<Sezon, HavaId[]> = { kis: ['soguk', 'yagmur', 'serin'], yaz: ['sicak', 'ilik'] };
 const ETKINLIKLER: EtkinlikId[] = ['gunluk', 'is', 'aksam', 'randevu'];
 export const EN_AZ_GOVDE = 4;
 
@@ -60,7 +60,7 @@ export interface Ihtiyac {
   trend?: Trend;
 }
 
-function sanalParca([kategori, altKategori, renk, kumas]: Aday): Parca {
+export function sanalParca([kategori, altKategori, renk, kumas]: Aday): Parca {
   const v = VARSAYILANLAR[altKategori] ?? {};
   return {
     id: `ihtiyac-${altKategori}-${renk}${kumas && AYIRAN_KUMAS.includes(kumas) ? `-${kumas}` : ''}`,
@@ -69,7 +69,7 @@ function sanalParca([kategori, altKategori, renk, kumas]: Aday): Parca {
   };
 }
 
-const varMi = (aday: Parca, adayKumasi: string | undefined, p: Parca) =>
+export const varMi = (aday: Parca, adayKumasi: string | undefined, p: Parca) =>
   ayniTur(p.altKategori, aday.altKategori) && yakinRenk(p.renk, aday.renk) &&
   (!adayKumasi || !AYIRAN_KUMAS.includes(adayKumasi) || p.kumas === adayKumasi);
 

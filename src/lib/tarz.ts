@@ -360,9 +360,9 @@ function uyum(ogeler: KombinOgesi[], enCokVurgu = 3): number | null {
 /**
  * Henüz dolapta olmayan bir parça bu etkinlik ve havada ne işe yarar? (lib/ihtiyac.ts)
  * uyanlar: onunla kurallara uyan tam bir kombine girebilen dolap parçaları; secenek: aynı işi şimdiden gören parça sayısı.
- * Parça bu istekte giyilemiyorsa null.
+ * Parça bu istekte giyilemiyorsa null. enCokVurgu: kombinde kaç canlı renge izin verilir.
  */
-export function adayEtkisi(aday: Parca, parcalar: Parca[], istek: TarzIstegi): { uyanlar: string[]; secenek: number; puan: number } | null {
+export function adayEtkisi(aday: Parca, parcalar: Parca[], istek: TarzIstegi, enCokVurgu = 3): { uyanlar: string[]; secenek: number; puan: number } | null {
   const etk = etkinlikBul(istek.etkinlik);
   const h = HAVALAR[istek.hava];
   const mevsimi = (p: Parca) => !p.mevsimler.length || p.mevsimler.length === 4 || p.mevsimler.some((m) => h.mevsimler.includes(m));
@@ -391,7 +391,7 @@ export function adayEtkisi(aday: Parca, parcalar: Parca[], istek: TarzIstegi): {
         const ogeler = [...i, ...ek];
         if (ay) ogeler.push({ parca: ay, rol: 'ayakkabi' });
         if (d) ogeler.push({ parca: d, rol: 'dis' });
-        if (uyum(ogeler, etk.sade ? 1 : 3) !== null) for (const p of kimler) uyanlar.add(p.id);
+        if (uyum(ogeler, etk.sade ? 1 : enCokVurgu) !== null) for (const p of kimler) uyanlar.add(p.id);
       }
   return { uyanlar: [...uyanlar], secenek, puan };
 }
