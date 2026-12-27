@@ -222,17 +222,34 @@ function giydirTalimati(urun: string, parcalar: string[], dis: boolean): string 
   );
 }
 
+// "Üzerimde gör": kombinin bütün parçaları tek seferde (en çok 8; ikinci görselde ilk dördü, üçüncüde kalanı)
+const KALANLAR = ['top', 'trousers', 'shoes'];
+function kombinTalimati(parcalar: string[], kalan: string[], dis: boolean): string {
+  const izgara = (l: string[]) => l.map((p, i) => `${YERLER[i]}: ${p}`).join('; ');
+  return (
+    'Photorealistic edit of image 0. Keep exactly the same person as in image 0 and image 1 (image 1 is a close-up of the face): identical face, hair, facial hair, skin, body shape, height, pose and hand position, and the same background and light. Full body from head to shoes in frame. ' +
+    `Dress the person in this outfit, one of each item. Image 2 is a product grid on white: ${izgara(parcalar.slice(0, 4))}. ` +
+    (parcalar.length > 4 ? `Image 3 is another product grid on white: ${izgara(parcalar.slice(4))}. ` : '') +
+    "Take each item's colour, pattern, material, cut and details only from its own picture in the grid and match them exactly. If a grid picture shows a person or other clothes, take only the named item from it and ignore the rest. Never transfer colours, patterns, letters or badges from one item to another. " +
+    (dis ? 'The outer garment is worn open over the top so both are visible. ' : '') +
+    (kalan.includes('top') ? '' : "The person's old top in image 0 is taken off completely: nothing of it, no collar and no hem, shows under the new clothes. Keep the neckline of the new top exactly as in its picture. ") +
+    (kalan.length ? `Keep the person's own ${kalan.join(' and ')} from image 0 unchanged. ` : '') +
+    'Every item is worn on the body. Never show loose products, the grid, or a second person beside them. Do not add any other clothing or accessories. Natural fit and folds, real photograph.'
+  );
+}
+
 async function giydir(req: Request, env: Env, origin: string): Promise<Response> {
   if (!env.AI) return cevap({ hata: 'servis' }, 502, origin);
   const f = await req.formData().catch(() => null);
+  const kombin = f?.get('kombin') === '1';
   const urun = sadeAd(f?.get('urunAdi'));
-  if (!f || !urun) return cevap({ hata: 'istek' }, 400, origin);
-  const parcalar = f.getAll('parcaAdi').map(sadeAd).filter(Boolean).slice(0, 4);
+  if (!f || (!kombin && !urun) || (kombin && !f.getAll('parcaAdi').length)) return cevap({ hata: 'istek' }, 400, origin);
+  const parcalar = f.getAll('parcaAdi').map(sadeAd).filter(Boolean).slice(0, kombin ? 8 : 4);
   const giden = new FormData();
   let n = 0;
   for (const alan of GORSEL_ALANLARI) {
     const g = f.get(alan) as unknown;
-    if (alan === 'pano' && !parcalar.length) continue;
+    if (alan === 'pano' && parcalar.length <= (kombin ? 4 : 0)) continue;
     if (!(g instanceof Blob) || g.type !== 'image/jpeg' || g.size > 400_000) return cevap({ hata: 'istek' }, 400, origin);
     giden.append(`input_image_${n++}`, g, `${alan}.jpg`);
   }
@@ -243,7 +260,9 @@ async function giydir(req: Request, env: Env, origin: string): Promise<Response>
   const en = olcu('en');
   const boy = olcu('boy');
   if (!en || !boy || en * boy > 1_060_000) return cevap({ hata: 'istek' }, 400, origin);
-  giden.append('prompt', giydirTalimati(urun, parcalar, f.get('dis') === '1'));
+  const dis = f.get('dis') === '1';
+  const kalan = KALANLAR.filter((k) => f.getAll('kalan').includes(k));
+  giden.append('prompt', kombin ? kombinTalimati(parcalar, kalan, dis) : giydirTalimati(urun, parcalar, dis));
   giden.append('width', String(en));
   giden.append('height', String(boy));
 

@@ -1,10 +1,13 @@
 // Listedeki ürünü kullanıcının boydan fotoğrafında giydirilmiş gösterir. Görseller cihazda küçültülür, yalnız düğmeye
 // basınca kendi ara sunucumuza (worker /giydir → Cloudflare Workers AI) gider; sonuç cihaza yazılır.
-import type { GiydirHatasi, GiydirIstegi } from './banaGiydir';
+import type { GiydirIstegi, GiydirSonucu } from './banaGiydir';
+import type { BedenKaydi } from './bedenKaydi';
 import { kirp } from './beden.web';
 import { DESENLER, RENKLER, secenekAdi } from './etiketler';
 import { fotoAdresi } from './fotoDepo';
 import type { Parca } from './gardirop';
+import { listeUrunu } from './giydirilen';
+import { yuvasi, type Yuva } from './giydir';
 import { kiyafetKutusu } from './goruntu.web';
 import { altKategoriBul } from './kategoriler';
 import { stilistAyariOku } from './stilist';
@@ -65,7 +68,7 @@ export async function urunuKirp(uri: string, nokta: { x: number; y: number }, ka
 }
 
 /** Dolap parçasının yalnız türü gider: rengi ve deseni fotoğraf belirler (etiketteki renk yanlışsa model yazıya uyuyordu). */
-const altta = (p: Parca, dis: boolean) => dis && rolu(p) === 'ust';
+const altta = (p: Parca, dis: boolean) => dis && rolu(p) === 'ust' && !listeUrunu(p); // mağaza fotoğrafında orta şerit mankenin yüzünü de alır
 const turAdi = (p: Parca) => (altKategoriBul(p.kategori, p.altKategori)?.ad.en ?? 'garment').toLowerCase();
 
 /** Alınacak ürünün adı, ekran görüntüsünde hangisi olduğu anlaşılsın diye rengiyle gider: "burgundy striped sweater" */
@@ -92,7 +95,8 @@ async function pano(parcalar: Parca[], dis: boolean): Promise<Blob> {
   return jpeg(t);
 }
 
-export async function banaGiydir({ beden, urun, parcalar, dis }: GiydirIstegi): Promise<{ gorsel: string; oran: number } | { hata: GiydirHatasi }> {
+/** Boydan fotoğraf, yüz yakın planı ve ölçü: iki istekte de aynı. */
+async function gonder(beden: BedenKaydi, doldur: (f: FormData) => Promise<void>): Promise<GiydirSonucu> {
   const ayar = await stilistAyariOku();
   if (!ayar) return { hata: 'ayar' };
   const kontrol = new AbortController();
@@ -107,15 +111,10 @@ export async function banaGiydir({ beden, urun, parcalar, dis }: GiydirIstegi): 
     const k = Math.min(G, Y, Math.max(omuz * 1.1, G * 0.12));
     const yuz = { x: Math.min(G - k, Math.max(0, n[0].x * G - k / 2)), y: Math.min(Y - k, Math.max(0, n[0].y * Y - k / 2)), g: k, h: k };
 
-    const dolaptan = parcalar.filter((p) => fotoAdresi(p.foto)).slice(0, 4);
     const f = new FormData();
     f.append('ben', await jpeg(kopya(ben, KENAR)), 'ben.jpg');
     f.append('yuz', await jpeg(kopya(ben, 500, yuz, true)), 'yuz.jpg');
-    f.append('urun', await jpeg(kopya(await resim(fotoAdresi(urun.foto)), KENAR, undefined, true)), 'urun.jpg');
-    if (dolaptan.length) f.append('pano', await pano(dolaptan, dis), 'pano.jpg');
-    f.append('urunAdi', adi(urun));
-    dolaptan.forEach((p) => f.append('parcaAdi', turAdi(p) + (altta(p, dis) ? ', close-up of its front centre' : '')));
-    f.append('dis', dis ? '1' : '0');
+    await doldur(f);
     const oran = Math.min(1.2, Math.max(0.5, G / Y));
     const en = Math.floor(Math.sqrt(ALAN * oran) / 16) * 16;
     const boy = Math.floor(Math.sqrt(ALAN / oran) / 16) * 16;
@@ -131,4 +130,45 @@ export async function banaGiydir({ beden, urun, parcalar, dis }: GiydirIstegi): 
   } finally {
     clearTimeout(zamanlayici);
   }
+}
+
+export function banaGiydir({ beden, urun, parcalar, dis }: GiydirIstegi): Promise<GiydirSonucu> {
+  return gonder(beden, async (f) => {
+    const dolaptan = parcalar.filter((p) => fotoAdresi(p.foto)).slice(0, 4);
+    f.append('urun', await jpeg(kopya(await resim(fotoAdresi(urun.foto)), KENAR, undefined, true)), 'urun.jpg');
+    if (dolaptan.length) f.append('pano', await pano(dolaptan, dis), 'pano.jpg');
+    f.append('urunAdi', adi(urun));
+    dolaptan.forEach((p) => f.append('parcaAdi', turAdi(p) + (altta(p, dis) ? ', close-up of its front centre' : '')));
+    f.append('dis', dis ? '1' : '0');
+  });
+}
+
+const GIYSI_SIRASI: Yuva[] = ['dis', 'govde', 'tek', 'alt', 'ayak', 'bas', 'boyun', 'canta', 'goz', 'bel', 'kravat', 'kolye', 'bilek'];
+const NEREDE: Partial<Record<Yuva, string>> = {
+  bas: 'on the head', boyun: 'around the neck', canta: 'carried', goz: 'on the face', bel: 'at the waist', kravat: 'at the collar', kolye: 'around the neck', bilek: 'on the wrist',
+};
+
+/** Kombindeki bütün parçalar tek görselde giydirilir (yuva başına bir parça, en çok 8). */
+export function kombiniGiydir(beden: BedenKaydi, parcalar: Parca[]): Promise<GiydirSonucu> {
+  return gonder(beden, async (f) => {
+    const l = parcalar
+      .flatMap((p) => {
+        const y = yuvasi(p);
+        return y && fotoAdresi(p.foto) ? [{ p, y }] : [];
+      })
+      .sort((a, b) => GIYSI_SIRASI.indexOf(a.y) - GIYSI_SIRASI.indexOf(b.y))
+      .slice(0, 8);
+    const var_ = (...y: Yuva[]) => l.some((x) => y.includes(x.y));
+    const dis = var_('dis') && var_('govde');
+    const resimler = l.map((x) => x.p);
+    f.append('kombin', '1');
+    f.append('urun', await pano(resimler.slice(0, 4), dis), 'urun.jpg');
+    if (resimler.length > 4) f.append('pano', await pano(resimler.slice(4), dis), 'pano.jpg');
+    l.forEach(({ p, y }) => f.append('parcaAdi', (listeUrunu(p) ? adi(p) : turAdi(p)) + (altta(p, dis) ? ', close-up of its front centre' : NEREDE[y] ? ` ${NEREDE[y]}` : '')));
+    f.append('dis', dis ? '1' : '0');
+    // Kombinde olmayan ana parçalar kişinin kendi fotoğrafındaki gibi kalır
+    if (!var_('govde', 'tek')) f.append('kalan', 'top');
+    if (!var_('alt', 'tek')) f.append('kalan', 'trousers');
+    if (!var_('ayak')) f.append('kalan', 'shoes');
+  });
 }

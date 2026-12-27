@@ -3,19 +3,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { giydirDestekleniyor, kombiniGiydir, type GiydirHatasi } from '@/lib/banaGiydir';
+import { useBakim } from '@/lib/bakimDurum';
 import { bedenDestekleniyor, bedenHazirla, kirp, noktalariBul } from '@/lib/beden';
 import { BEDEN_ANAHTARI, bedenOku, type BedenKaydi } from '@/lib/bedenKaydi';
 import { fotoAdresi, fotoyuSakla, fotoyuSil } from '@/lib/fotoDepo';
 import { useGardirop, type Parca } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
+import { giydirAnahtari, listeParcasi, listeUrunu, giydirilenleriOku, giydirileniSil, giydirileniYaz, giydirileniYukle, type Giydirilenler } from '@/lib/giydirilen';
 import { ayaklarGorunuyor, cakisanlar, govdeGorunuyor, yerlestir, yuvasi, type Yuva } from '@/lib/giydir';
+import { stilistAyariOku } from '@/lib/stilist';
 import { renk, yazi } from '@/theme';
 
 const EN_YUKSEK = 560;
@@ -38,14 +42,25 @@ function giyilenler(idler: string[], parcalar: Parca[]): Parca[] {
 
 export default function UzerimdeEkrani() {
   const { parcalar: baslangic } = useLocalSearchParams<{ parcalar?: string }>();
-  const { t } = useDil();
+  const { t, dil } = useDil();
   const u = t.uzerimde;
-  const { parcalar } = useGardirop();
+  const { parcalar: dolap } = useGardirop();
+  const { liste } = useBakim();
+  // Alışveriş listesindeki kıyafetler de seçilebilir (yalnız gerçekçi görselde)
+  const urunler = useMemo(() => liste.flatMap((o) => listeParcasi(o, dil) ?? []).filter((p) => yuvasi(p)), [liste, dil]);
+  const parcalar = useMemo(() => [...dolap, ...urunler.filter((p) => p.foto)], [dolap, urunler]);
   const { top, bottom } = useSafeAreaInsets();
   const [beden, setBeden] = useState<BedenKaydi | null | undefined>(undefined); // undefined: okunuyor
   const [durum, setDurum] = useState<'bos' | 'isleniyor' | 'bulunamadi'>('bos');
   const [secim, setSecim] = useState<string[]>(() => (baslangic ? baslangic.split(',').filter(Boolean) : []));
   const [kirpik, setKirpik] = useState<Record<string, { uri: string; oran: number }>>({});
+  // Gerçekçi giydirme: bağlantı varsa kolaj yerine düğmeyle hazırlanır
+  const [bagli, setBagli] = useState(false);
+  const [hazirlar, setHazirlar] = useState<Giydirilenler>({});
+  const [hazirlanan, setHazirlanan] = useState(false);
+  const [giydirHatasi, setGiydirHatasi] = useState<GiydirHatasi | null>(null);
+  const [kabaGoster, setKabaGoster] = useState(false);
+  const kaydirma = useRef<ScrollViewInstance>(null);
   const { width: pencereEn } = useWindowDimensions();
   const alanEn = Math.min(pencereEn, 640) - 24;
 
@@ -62,6 +77,11 @@ export default function UzerimdeEkrani() {
     if (!bedenDestekleniyor) return;
     bedenHazirla();
     bedenOku().then(setBeden);
+    stilistAyariOku().then((a) => setBagli(giydirDestekleniyor && !!a));
+    giydirilenleriOku().then(async (v) => {
+      await Promise.all(Object.values(v).map(giydirileniYukle)).catch(() => {});
+      setHazirlar(v);
+    });
   }, []);
 
   // Seçilen parçaların saydam kenarlarını kırp (oran doğru çıksın)
@@ -108,20 +128,43 @@ export default function UzerimdeEkrani() {
     setBeden(null);
   }
 
+  const anahtar = giydirAnahtari(giyilen.map((p) => p.id));
+  const hazir = giyilen.length ? hazirlar[anahtar] : undefined;
+
+  async function giydir() {
+    if (!beden || !giyilen.length || hazirlanan) return;
+    setHazirlanan(true);
+    setGiydirHatasi(null);
+    const s = await kombiniGiydir(beden, giyilen);
+    if ('hata' in s) setGiydirHatasi(s.hata);
+    else
+      await giydirileniYaz(anahtar, s.gorsel, s.oran)
+        .then(setHazirlar)
+        .catch(() => setGiydirHatasi('servis'));
+    setHazirlanan(false);
+  }
+
+  // Perde çizildikten sonra fotoğrafa dön: düğme altta kalınca hazırlanan görsel görünmüyordu
+  useEffect(() => {
+    if (hazirlanan) kaydirma.current?.scrollTo({ y: 0, animated: false });
+  }, [hazirlanan]);
+
   function degistir(p: Parca) {
+    if (hazirlanan) return;
+    setGiydirHatasi(null);
     setSecim((s) => (giyilen.some((g) => g.id === p.id) ? s.filter((id) => id !== p.id) : [...s.filter((id) => id !== p.id), p.id]));
   }
 
   // Dolaptaki parçalar yuvaya göre
   const gruplar = useMemo(() => {
     const m = new Map<Yuva, Parca[]>();
-    for (const p of parcalar) {
+    for (const p of dolap) {
       const y = yuvasi(p);
       if (!y || p.durum === 'temizlemede') continue;
       m.set(y, [...(m.get(y) ?? []), p]);
     }
     return YUVA_SIRASI.filter((y) => m.has(y)).map((y) => ({ yuva: y, liste: m.get(y)! }));
-  }, [parcalar]);
+  }, [dolap]);
 
   const ust = (
     <View style={[st.ust, { paddingTop: top + 4 }]}>
@@ -176,6 +219,7 @@ export default function UzerimdeEkrani() {
   const sahneBoy = alanEn ? Math.min(EN_YUKSEK, alanEn / beden.oran) : 0;
   const sahneEn = sahneBoy * beden.oran;
   const yerler = giyilen
+    .filter((p) => !listeUrunu(p))
     .map((p) => {
       const k = kirpik[p.id];
       const yer = k && sahneEn ? yerlestir(p, beden.noktalar, sahneEn, sahneBoy, k.oran) : null;
@@ -185,13 +229,13 @@ export default function UzerimdeEkrani() {
     .sort((a, b) => a.yer.kat - b.yer.kat);
 
   return (
-    <ScrollView style={st.ekran} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
+    <ScrollView ref={kaydirma} style={st.ekran} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
       {ust}
       <View style={st.alan}>
         {sahneEn ? (
           <View style={[st.sahne, { width: sahneEn, height: sahneBoy }]}>
-            <Image source={{ uri: fotoAdresi(beden.foto) }} style={StyleSheet.absoluteFill} contentFit="fill" />
-            {yerler.map(({ p, k, yer }) => (
+            <Image source={{ uri: fotoAdresi(hazir?.foto ?? beden.foto) }} style={StyleSheet.absoluteFill} contentFit={hazir ? 'cover' : 'fill'} accessibilityLabel={hazir ? u.sonucEtiket : undefined} />
+            {(hazir || (bagli && !kabaGoster) ? [] : yerler).map(({ p, k, yer }) => (
               <Image
                 key={p.id}
                 source={{ uri: k.uri }}
@@ -199,14 +243,68 @@ export default function UzerimdeEkrani() {
                 contentFit="fill"
               />
             ))}
+            {hazirlanan ? (
+              <View style={st.perde}>
+                <ActivityIndicator color={renk.vurgu} />
+                <Text style={st.metin}>{u.hazirlaniyor}</Text>
+              </View>
+            ) : null}
           </View>
         ) : null}
       </View>
 
       <View style={st.icerik}>
+        {bagli ? (
+          <View style={{ gap: 12 }}>
+            {giydirHatasi ? <Text style={[st.not, { color: renk.tehlike }]}>{giydirHatasi === 'ret' ? u.olmadi : t.giydir.hatalar[giydirHatasi]}</Text> : null}
+            <Buton
+              yazi={hazir ? u.yenidenHazirla : u.gercekHazirla}
+              tur={hazir ? 'ikincil' : 'ana'}
+              onPress={giydir}
+              devreDisi={!giyilen.length || hazirlanan}
+              simge={<Simge ad="kisi" boyut={16} renk={hazir ? renk.metin : renk.zemin} kalinlik={1.6} />}
+            />
+            {hazir ? <Buton yazi={u.gorseliSil} tur="ikincil" onPress={() => giydirileniSil(anahtar).then(setHazirlar)} devreDisi={hazirlanan} /> : null}
+            <Text style={st.not}>{hazir ? u.sonucNot : u.gercekNot}</Text>
+            {!hazir && giyilen.length ? (
+              <View style={{ flexDirection: 'row' }}>
+                <Cip yazi={u.kaba} secili={kabaGoster} onPress={() => setKabaGoster((x) => !x)} />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
         {!ayaklarGorunuyor(beden.noktalar) ? <Text style={st.not}>{u.ayakYok}</Text> : null}
         {gosterilemeyen ? <Text style={st.not}>{u.gosterilemez(gosterilemeyen)}</Text> : null}
         {!giyilen.length ? <Text style={st.not}>{u.secimYok}</Text> : null}
+
+        {bagli ? (
+          <View style={{ gap: 8 }}>
+            <Etiket renk={renk.vurgu}>{u.listeden}</Etiket>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {urunler.map((p) => {
+                const secili = giyilen.some((g) => g.id === p.id);
+                return (
+                  <Pressable
+                    key={p.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={p.foto ? p.ad : `${p.ad}: ${u.gorselEkle}`}
+                    accessibilityState={{ selected: secili }}
+                    onPress={() => (p.foto ? degistir(p) : router.push({ pathname: '/giydir/[id]', params: { id: p.id.slice('liste-'.length) } }))}
+                    style={[st.listeKart, secili && st.seciliKart]}
+                  >
+                    {p.foto ? <Image source={{ uri: fotoAdresi(p.foto) }} style={st.listeFoto} contentFit="contain" /> : <View style={[st.listeFoto, st.orta]}><Simge ad="galeri" boyut={18} renk={renk.vurgu} kalinlik={1.4} /></View>}
+                    <Text style={st.listeAd} numberOfLines={2}>{p.foto ? p.ad : `${p.ad} · ${u.gorselEkle}`}</Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable accessibilityRole="button" accessibilityLabel={u.magazadanEkle} onPress={() => router.push('/yakisir')} style={st.listeKart}>
+                <View style={[st.listeFoto, st.orta]}><Simge ad="arti" boyut={18} renk={renk.vurgu} kalinlik={1.4} /></View>
+                <Text style={st.listeAd} numberOfLines={2}>{u.magazadanEkle}</Text>
+              </Pressable>
+            </ScrollView>
+            <Text style={st.not}>{u.listeNot}</Text>
+          </View>
+        ) : null}
 
         {gruplar.map(({ yuva, liste }) => (
           <View key={yuva} style={{ gap: 8 }}>
@@ -252,11 +350,16 @@ const st = StyleSheet.create({
   alan: { alignItems: 'center', paddingHorizontal: 12 },
   sahne: { overflow: 'hidden', borderRadius: 6, backgroundColor: renk.yuzey },
   giysi: { position: 'absolute' },
+  perde: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: 'rgba(12,11,10,0.62)' },
   icerik: { paddingHorizontal: 24, paddingTop: 20, gap: 20 },
   metin: { fontFamily: yazi.govde, fontSize: 15, lineHeight: 22, color: renk.metin },
   not: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
   bekle: { alignItems: 'center', gap: 8, paddingVertical: 24 },
   kucukKart: { width: 68, height: 68, borderRadius: 6, borderWidth: 1, borderColor: renk.cizgi, backgroundColor: renk.yuzey, padding: 4 },
+  listeKart: { width: 104, borderRadius: 6, borderWidth: 1, borderColor: renk.cizgi, backgroundColor: renk.yuzey, padding: 6, gap: 6 },
+  listeFoto: { width: '100%', height: 84 },
+  orta: { alignItems: 'center', justifyContent: 'center' },
+  listeAd: { fontFamily: yazi.govde, fontSize: 12, lineHeight: 16, color: renk.metin },
   seciliKart: { borderColor: renk.vurgu, borderWidth: 2 },
   kucukFoto: { width: '100%', height: '100%' },
 });

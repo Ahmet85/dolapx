@@ -11,9 +11,15 @@ export interface GiydirIstegi {
   dis: boolean; // kombinde dış giyim var
 }
 
+export type GiydirSonucu = { gorsel: string; oran: number } | { hata: GiydirHatasi };
+
 export const giydirDestekleniyor = false;
 
-export async function banaGiydir(_i: GiydirIstegi): Promise<{ gorsel: string; oran: number } | { hata: GiydirHatasi }> {
+export async function banaGiydir(_i: GiydirIstegi): Promise<GiydirSonucu> {
+  return { hata: 'servis' };
+}
+
+export async function kombiniGiydir(_beden: BedenKaydi, _parcalar: Parca[]): Promise<GiydirSonucu> {
   return { hata: 'servis' };
 }
 
