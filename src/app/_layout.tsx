@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Acilis } from '@/components/Acilis';
+import { UstSerit } from '@/components/UstSerit';
 import { DilSaglayici } from '@/i18n';
 import { GardiropSaglayici } from '@/lib/gardirop';
 import { KombinSaglayici } from '@/lib/kombinler';
@@ -43,6 +44,7 @@ export default function KokDuzen() {
   return (
     <>
     <SafeAreaProvider>
+      <UstSerit>
       <DilSaglayici>
         <ProfilSaglayici>
           <GardiropSaglayici>
@@ -81,6 +83,7 @@ export default function KokDuzen() {
           </GardiropSaglayici>
         </ProfilSaglayici>
       </DilSaglayici>
+      </UstSerit>
     </SafeAreaProvider>
     <Acilis />
     </>

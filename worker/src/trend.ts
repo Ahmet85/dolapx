@@ -11,7 +11,7 @@ const bolum = (s: Sezon, hava: string) =>
     .filter((t) => t.sezon === s)
     .map((t) => {
       const k = [...new Set(t.kaynaklar.map((x) => KAYNAKLAR[x].yayin))].join(', ');
-      return `- [${t.id}] ${t.ad.tr}${t.yalnizKadin ? ' (yalnız kadın gardırobu)' : ''}: ${t.metin.tr} (${k})`;
+      return `- [${t.id}] ${t.ad.tr}${t.kime ? ` (yalnız ${t.kime === 'kadin' ? 'kadın' : 'erkek'} gardırobu)` : ''}: ${t.metin.tr} (${k})`;
     })
     .join('\n');
 

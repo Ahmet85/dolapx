@@ -11,7 +11,7 @@ import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { PARFUM_KAYNAKLARI, PARFUM_TRENDLERI, yakinParfumler, type ParfumDonemi } from '@/lib/parfumTrend';
 import { useProfil } from '@/lib/profil';
-import { KAYNAKLAR, SEZON_ADI, suankiSezon, TRENDLER, type Kaynak, type Sezon } from '@/lib/trendler';
+import { gosterilecekKaynaklar, SEZON_ADI, suankiSezon, trendKaynaklari, TRENDLER, trendUygunMu, type Kaynak, type Kime, type Sezon } from '@/lib/trendler';
 import { renk, yazi } from '@/theme';
 
 export default function SezonNotlari() {
@@ -19,11 +19,14 @@ export default function SezonNotlari() {
   const { cinsiyet } = useProfil();
   const { top, bottom } = useSafeAreaInsets();
   const { parcalar } = useGardirop();
-  const bolum = useLocalSearchParams<{ bolum?: string }>().bolum === 'parfum' ? 'parfum' : 'kiyafet';
+  const secim = useLocalSearchParams<{ bolum?: string; kime?: string }>();
+  const bolum = secim.bolum === 'parfum' ? 'parfum' : 'kiyafet';
+  // Profildeki seçimle açılır; hediye bakan öbür tarafa da geçebilir
+  const kime: Kime | null = secim.kime === 'erkek' || secim.kime === 'kadin' ? secim.kime : cinsiyet;
   const simdiki = suankiSezon();
   const sezonlar: Sezon[] = simdiki === 'kis' ? ['kis', 'yaz'] : ['yaz', 'kis'];
   const donemler: ParfumDonemi[] = [sezonlar[0], 'yil', sezonlar[1]];
-  const trendler = useMemo(() => TRENDLER.filter((x) => !x.yalnizKadin || cinsiyet !== 'erkek'), [cinsiyet]);
+  const trendler = useMemo(() => TRENDLER.filter((x) => trendUygunMu(x, kime)), [kime]);
 
   return (
     <KaydirmaliGecis onKapat={geriDon}>
@@ -37,6 +40,12 @@ export default function SezonNotlari() {
             <Cip yazi={t.sezon.kiyafet} secili={bolum === 'kiyafet'} onPress={() => router.setParams({ bolum: 'kiyafet' })} />
             <Cip yazi={t.sezon.parfum} secili={bolum === 'parfum'} onPress={() => router.setParams({ bolum: 'parfum' })} />
           </View>
+          {bolum === 'kiyafet' ? (
+            <View style={st.secici}>
+              <Cip yazi={t.profil.kadin} secili={kime === 'kadin'} onPress={() => router.setParams({ kime: 'kadin' })} />
+              <Cip yazi={t.profil.erkek} secili={kime === 'erkek'} onPress={() => router.setParams({ kime: 'erkek' })} />
+            </View>
+          ) : null}
           <Text style={st.metin}>{bolum === 'parfum' ? t.sezon.parfumGiris : t.sezon.giris}</Text>
         </View>
 
@@ -46,7 +55,7 @@ export default function SezonNotlari() {
                 {PARFUM_TRENDLERI.filter((x) => x.donem === d).map((x) => {
                   const yakin = yakinParfumler(x, parcalar);
                   return (
-                    <TrendYazisi key={x.id} ad={x.ad[dil]} metin={x.metin[dil]} kaynaklar={x.kaynaklar.map((k) => PARFUM_KAYNAKLARI[k])}>
+                    <TrendYazisi key={x.id} ad={x.ad[dil]} metin={x.metin[dil]} kaynaklar={gosterilecekKaynaklar(x.kaynaklar.map((k) => PARFUM_KAYNAKLARI[k]), null, dil)}>
                       {yakin.length ? (
                         <View style={st.sende}>
                           <Etiket boyut={9} renk={renk.vurgu}>{t.sezon.sendeVar}</Etiket>
@@ -71,7 +80,7 @@ export default function SezonNotlari() {
           : sezonlar.map((s) => (
               <Donem key={s} ust={s === simdiki ? t.sezon.simdi : t.sezon.siradaki} ad={SEZON_ADI[s][dil]}>
                 {trendler.filter((x) => x.sezon === s).map((x) => (
-                  <TrendYazisi key={x.id} ad={x.ad[dil]} metin={x.metin[dil]} kaynaklar={x.kaynaklar.map((k) => KAYNAKLAR[k])} />
+                  <TrendYazisi key={x.id} ad={x.ad[dil]} metin={x.metin[dil]} kaynaklar={trendKaynaklari(x, kime, dil)} />
                 ))}
               </Donem>
             ))}
@@ -94,7 +103,7 @@ function Donem({ ust, ad, children }: { ust?: string; ad: string; children: Reac
 }
 
 function TrendYazisi({ ad, metin, kaynaklar, children }: { ad: string; metin: string; kaynaklar: Kaynak[]; children?: ReactNode }) {
-  const { dil } = useDil();
+  const { t, dil } = useDil();
   return (
     <View style={st.trend}>
       <Text style={st.trendAd}>{ad}</Text>
@@ -109,7 +118,7 @@ function TrendYazisi({ ad, metin, kaynaklar, children }: { ad: string; metin: st
             onPress={() => Linking.openURL(k.adres)}
             style={({ pressed }) => [st.kaynak, { opacity: pressed ? 0.7 : 1 }]}
           >
-            <Text style={st.kaynakYazi}>{k.yayin} · {k.tarih[dil]}</Text>
+            <Text style={st.kaynakYazi}>{k.yayin} · {k.tarih[dil]}{k.dil === 'tr' ? '' : t.sezon.ingilizce}</Text>
           </Pressable>
         ))}
       </View>

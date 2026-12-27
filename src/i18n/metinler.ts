@@ -531,7 +531,8 @@ export const tr = {
     parfumGiris: 'Bu dönem öne çıkan kokular. Sendeki bir parfüm akıma yakınsa altında yazar. Kaynağa dokununca yazının kendisi açılır.',
     sendeVar: 'Sende yakını var',
     guncel: 'Son güncelleme: 27 Aralık 2026',
-    not: 'Özetler bize ait; yazılar yayınların kendi sitelerinde ve İngilizce.',
+    not: 'Özetler bize ait; yazılar yayınların kendi sitelerinde. Türkçe yazı varsa yalnız o gösterilir.',
+    ingilizce: ' · İngilizce',
   },
   valiz: {
     etiket: 'Valiz',
@@ -1293,6 +1294,7 @@ export const en: Metinler = {
     sendeVar: 'You own something close',
     guncel: 'Last updated: 27 December 2026',
     not: 'The summaries are ours; the articles live on the publishers’ own sites.',
+    ingilizce: '',
   },
   valiz: {
     etiket: 'Packing',

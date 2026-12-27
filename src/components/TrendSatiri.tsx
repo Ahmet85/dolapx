@@ -4,15 +4,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDil } from '@/i18n';
 import { PARFUM_TRENDLERI } from '@/lib/parfumTrend';
 import { useProfil } from '@/lib/profil';
-import { suankiSezon, TRENDLER } from '@/lib/trendler';
+import { suankiSezon, trendUygunMu, TRENDLER, type Kime } from '@/lib/trendler';
 import { renk, yazi } from '@/theme';
 import { Etiket } from './Ortak';
 import { Simge } from './Simge';
 
-function gununTrendi(yalnizParfum: boolean, erkek: boolean) {
+function gununTrendi(yalnizParfum: boolean, kime: Kime | null) {
   const simdi = new Date();
   const sezon = suankiSezon(simdi);
-  const giyim = TRENDLER.filter((x) => x.sezon === sezon && !(x.yalnizKadin && erkek));
+  const giyim = TRENDLER.filter((x) => x.sezon === sezon && trendUygunMu(x, kime));
   const parfum = PARFUM_TRENDLERI.filter((x) => x.donem === sezon || x.donem === 'yil');
   const gun = Math.floor((simdi.getTime() - simdi.getTimezoneOffset() * 60_000) / 86_400_000);
   const parfumMu = yalnizParfum || gun % 2 === 1;
@@ -23,7 +23,7 @@ function gununTrendi(yalnizParfum: boolean, erkek: boolean) {
 export function TrendSatiri({ yalnizParfum = false }: { yalnizParfum?: boolean }) {
   const { t, dil } = useDil();
   const { cinsiyet } = useProfil();
-  const { parfumMu, trend } = gununTrendi(yalnizParfum, cinsiyet === 'erkek');
+  const { parfumMu, trend } = gununTrendi(yalnizParfum, cinsiyet);
   return (
     <Pressable
       accessibilityRole="link"

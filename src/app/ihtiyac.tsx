@@ -19,7 +19,7 @@ import { useIhtiyac } from '@/lib/ihtiyacDurum';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { useProfil } from '@/lib/profil';
 import { ANA_ROLLER } from '@/lib/tarz';
-import { KAYNAKLAR } from '@/lib/trendler';
+import { trendKaynaklari } from '@/lib/trendler';
 import { renk, yazi } from '@/theme';
 
 export default function IhtiyacEkrani() {
@@ -76,7 +76,7 @@ function IhtiyacKarti({ x, onGec }: { x: Ihtiyac; onGec: () => void }) {
     x.turYok ? t.ihtiyac.turYok(tur.toLocaleLowerCase(dil)) : t.ihtiyac.renkYok(ad.toLocaleLowerCase(dil)),
     t.ihtiyac.uyan(x.uyanlar.length),
     ...(!x.turYok && ANA_ROLLER.includes(x.dar.rol) && x.dar.secenek <= 3 ? [t.ihtiyac.dar(t.stil.havaKisa[x.dar.hava], t.stil.etkinlikAd[x.dar.etkinlik], x.dar.secenek)] : []),
-    ...(x.trend ? [t.ihtiyac.trend(x.trend.ad[dil], KAYNAKLAR[x.trend.kaynaklar[0]].yayin)] : []),
+    ...(x.trend ? [t.ihtiyac.trend(x.trend.ad[dil], trendKaynaklari(x.trend, cinsiyet, dil)[0].yayin)] : []),
   ];
 
   return (

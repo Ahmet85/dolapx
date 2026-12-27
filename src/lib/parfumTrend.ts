@@ -9,6 +9,10 @@ type Metin = Record<Dil, string>;
 export type ParfumDonemi = Sezon | 'yil';
 
 export const PARFUM_KAYNAKLARI = {
+  indigo: {
+    dil: 'tr', yayin: 'İndigo Dergisi', baslik: 'Parfüm trendleri 2027: Daha az şeker, daha fazla duman, tuz ve kontrast', tarih: { tr: 'Aralık 2026', en: 'December 2026' },
+    adres: 'https://indigodergisi.com/2026/12/parfum-trendleri-2027/',
+  },
   zoe: {
     yayin: 'The Zoe Report', baslik: 'The Top Fragrance Trends For Winter 2027, According To Experts', tarih: { tr: 'Kasım 2026', en: 'November 2026' },
     adres: 'https://www.thezoereport.com/beauty/winter-2027-fragrance-trends',
@@ -47,7 +51,7 @@ export interface ParfumTrendi {
 
 export const PARFUM_TRENDLERI: ParfumTrendi[] = [
   {
-    id: 'ten', donem: 'kis', kaynaklar: ['zoe', 'evoke', 'ayerhs'],
+    id: 'ten', donem: 'kis', kaynaklar: ['indigo', 'zoe', 'evoke', 'ayerhs'],
     ad: { tr: 'Ten kokuları', en: 'Skin scents' },
     metin: {
       tr: 'Odayı dolduran değil, yanına gelenin fark ettiği kokular: yumuşak misk, sandal ağacı, süsen.',
@@ -64,7 +68,7 @@ export const PARFUM_TRENDLERI: ParfumTrendi[] = [
     },
   },
   {
-    id: 'karanlik-cicek', donem: 'kis', kaynaklar: ['zoe'],
+    id: 'karanlik-cicek', donem: 'kis', kaynaklar: ['indigo', 'zoe'],
     ad: { tr: 'Karanlık çiçekler', en: 'Dark florals' },
     metin: {
       tr: 'Gül, menekşe ve yasemin bu kış ud, tütsü ya da deriyle yan yana.',
@@ -77,7 +81,7 @@ export const PARFUM_TRENDLERI: ParfumTrendi[] = [
     metin: { tr: 'Çam, köknar, sedir ve servi; reçineli ve hafif dumanlı.', en: 'Pine, fir, cedar and cypress; resinous and a little smoky.' },
   },
   {
-    id: 'koyu-meyve', donem: 'yil', kaynaklar: ['evoke'],
+    id: 'koyu-meyve', donem: 'yil', kaynaklar: ['indigo', 'evoke'],
     ad: { tr: 'Dumanlı koyu meyveler', en: 'Smoky dark fruits' },
     metin: {
       tr: 'Vişne, erik ve nar; duman, çay, deri ya da paçuliyle ağırlaşıyor.',
@@ -86,7 +90,7 @@ export const PARFUM_TRENDLERI: ParfumTrendi[] = [
     yakin: { 'black-orchid': { tr: 'siyah erik, paçuli', en: 'black plum, patchouli' } },
   },
   {
-    id: 'az-sekerli', donem: 'yil', kaynaklar: ['ayerhs', 'evoke', 'wmag'],
+    id: 'az-sekerli', donem: 'yil', kaynaklar: ['indigo', 'ayerhs', 'evoke', 'wmag'],
     ad: { tr: 'Şekeri az tatlılar', en: 'Grown-up gourmands' },
     metin: {
       tr: 'Pasta kokusu geri çekiliyor; yerine bitter çikolata, kavrulmuş kahve, pirinç, susam ve tuz.',
@@ -94,7 +98,7 @@ export const PARFUM_TRENDLERI: ParfumTrendi[] = [
     },
   },
   {
-    id: 'mineral', donem: 'yil', kaynaklar: ['wmag', 'evoke'],
+    id: 'mineral', donem: 'yil', kaynaklar: ['indigo', 'wmag', 'evoke'],
     ad: { tr: 'Tuz, taş, yağmur', en: 'Salt, stone, rain' },
     metin: {
       tr: 'Yağmurdan sonra toprak, sisli sahil, kuru odun: mineral ve tuzlu kokular.',

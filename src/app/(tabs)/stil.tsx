@@ -19,7 +19,7 @@ import { useHava } from '@/lib/hava';
 import { useKombinler } from '@/lib/kombinler';
 import { koyuKombinMi, notaMetni } from '@/lib/parfum';
 import { useProfil } from '@/lib/profil';
-import { KAYNAKLAR, SEZON_ADI, trendBul } from '@/lib/trendler';
+import { SEZON_ADI, trendBul, trendKaynaklari } from '@/lib/trendler';
 import { havaMetni, stilisteSor, type StilistDurumu } from '@/lib/stilist';
 import { ETKINLIKLER, HAVA_IDLERI, mevsimHavasi, type EtkinlikId, type HavaId, type Kombin, type Neden, type Uyari } from '@/lib/tarz';
 import { renk, urunGolgesi, yazi } from '@/theme';
@@ -408,8 +408,9 @@ export default function Stil() {
 /** Kombinin dayandığı trend ve kaynağı (dokununca sezon notları); trend yoksa kişisel tarz. */
 function Ilham({ id }: { id?: string }) {
   const { t, dil } = useDil();
+  const { cinsiyet } = useProfil();
   const trend = trendBul(id);
-  const yayinlar = trend ? [...new Set(trend.kaynaklar.map((k) => KAYNAKLAR[k].yayin))].join(', ') : '';
+  const yayinlar = trend ? [...new Set(trendKaynaklari(trend, cinsiyet, dil).map((k) => k.yayin))].join(', ') : '';
   return (
     <View style={{ gap: 4, marginTop: 6 }}>
       <Etiket boyut={9}>{t.stil.ilham}</Etiket>

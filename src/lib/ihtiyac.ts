@@ -5,7 +5,7 @@ import type { Parca } from './gardirop';
 import { altKategoriBul, type Cinsiyet } from './kategoriler';
 import type { TarzTercihi } from './profil';
 import { adayEtkisi, ANA_ROLLER, rolu, tarzYap, type EtkinlikId, type HavaId, type KombinOgesi, type Rol } from './tarz';
-import { suankiSezon, trendeUyarMi, TRENDLER, type Sezon, type Trend } from './trendler';
+import { suankiSezon, trendeUyarMi, trendUygunMu, TRENDLER, type Sezon, type Trend } from './trendler';
 import { VARSAYILANLAR } from './varsayilanlar';
 
 type Kim = 'kadin' | 'erkek' | 'herkes';
@@ -106,7 +106,7 @@ export async function ihtiyaclariBul(tumu: Parca[], profil: { cinsiyet: Cinsiyet
     puan /= HAVALAR[sezon].length * ETKINLIKLER.length;
     const turYok = !parcalar.some((p) => ayniTur(p.altKategori, parca.altKategori));
     // Trend yalnız giyside söylenir: rengi tutan bir kemer trendi taşımaz
-    const trend = !ANA_ROLLER.includes(rolu(parca)) || rolu(parca) === 'ayakkabi' ? undefined : TRENDLER.find((t) => t.sezon === sezon && !(t.yalnizKadin && profil.cinsiyet === 'erkek') && trendeUyarMi(t, parca));
+    const trend = !ANA_ROLLER.includes(rolu(parca)) || rolu(parca) === 'ayakkabi' ? undefined : TRENDLER.find((t) => t.sezon === sezon && trendUygunMu(t, profil.cinsiyet) && trendeUyarMi(t, parca));
     if (!ANA_ROLLER.includes(rolu(parca))) puan *= 0.35; // aksesuar kombinin iskeletini kurmaz
     puan += (turYok ? 0.12 : 0) + (trend ? 0.05 : 0);
     sonuc.push({ id: parca.id, parca, uyanlar: [...uyanlar].map((id) => asil.get(id)!), dar, turYok, trend, puan });
