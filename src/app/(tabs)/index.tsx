@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { type FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AkanSekmeler } from '@/components/AkanSekmeler';
 import { ArtiCark } from '@/components/ArtiCark';
 import { GununKombini } from '@/components/GununKombini';
 import { IhtiyacSatiri } from '@/components/IhtiyacSatiri';
@@ -119,7 +120,7 @@ export default function Gardirop() {
   };
   const ipucu = elle && !elle.kullanildi && siralama === 'benim' && !arama.trim() && gorunen.length > 1 ? <Text style={st.ipucu}>{t.filtre.siraIpucu}</Text> : null;
 
-  const sekmeler = [{ id: 'tumu', ad: t.gardirop.tumu }, ...doluKategoriler.map((k) => ({ id: k.id, ad: k.kisa[dil] }))];
+  const sekmeler = [{ id: 'tumu', ad: buyuk(t.gardirop.tumu) }, ...doluKategoriler.map((k) => ({ id: k.id, ad: buyuk(k.kisa[dil]) }))];
   const bos = hazir && parcalar.length === 0;
   // Sekme, filtre ya da sıralama değişince liste baştan kurulur: hep en üstten başlar
   const listeAnahtari = [aktif, renkF, mevsimF, resmiyetF, durumF, siralama].join('|');
@@ -223,24 +224,7 @@ export default function Gardirop() {
         </View>
       ) : (
         <>
-          <View style={st.sekmeCizgi}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.sekmeler} accessibilityRole="tablist">
-              {sekmeler.map((k) => {
-                const sec = k.id === aktif;
-                return (
-                  <Pressable
-                    key={k.id}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: sec }}
-                    onPress={() => setSecili(k.id)}
-                    style={[st.sekme, { borderBottomColor: sec ? renk.vurgu : 'transparent' }]}
-                  >
-                    <Text style={[st.sekmeYazi, { color: sec ? renk.metin : renk.soluk }]}>{buyuk(k.ad)}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+          <AkanSekmeler sekmeler={sekmeler} aktif={aktif} onSec={setSecili} />
           <SiralanirIzgara
             key={listeAnahtari}
             listeRef={izgara}
@@ -303,10 +287,6 @@ const st = StyleSheet.create({
     fontFamily: yazi.govde,
     fontSize: 15,
   },
-  sekmeCizgi: { borderBottomWidth: 1, borderBottomColor: renk.cizgi, marginTop: 24 },
-  sekmeler: { paddingHorizontal: 24, gap: 22 },
-  sekme: { height: 44, justifyContent: 'center', borderBottomWidth: 1, marginBottom: -1 },
-  sekmeYazi: { fontFamily: yazi.govdeYari, fontSize: 12, letterSpacing: 1.7 },
   izgara: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 120, gap: 20 },
   ipucu: { fontFamily: yazi.govde, fontSize: 12, color: renk.soluk, textAlign: 'center' },
   sonucYok: { fontFamily: yazi.govde, fontSize: 14, color: renk.ikincil, textAlign: 'center', marginTop: 40 },
