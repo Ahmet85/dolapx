@@ -18,8 +18,12 @@ export interface Kaynak {
 
 export const KAYNAKLAR = {
   vogueTr: {
-    dil: 'tr', yayin: 'Vogue Türkiye', baslik: '2026-27 Kış Sezonunun Öne Çıkan 6 Palto Trendi', tarih: { tr: 'Kasım 2026', en: 'November 2026' },
+    dil: 'tr', kime: 'kadin', yayin: 'Vogue Türkiye', baslik: '2026-27 Kış Sezonunun Öne Çıkan 6 Palto Trendi', tarih: { tr: 'Kasım 2026', en: 'November 2026' },
     adres: 'https://vogue.com.tr/trend/2026-27-kis-sezonunun-one-cikan-6-palto-trendi',
+  },
+  gqKaban: {
+    dil: 'tr', kime: 'erkek', yayin: 'GQ Türkiye', baslik: 'Bu Kış Giymeniz Gereken 5 Kaban ve Mont Modeli', tarih: { tr: 'Aralık 2026', en: 'December 2026' },
+    adres: 'https://gq.com.tr/2026-2027-kis-erkek-kaban-ve-mont-trendleri',
   },
   oggustoErkek: {
     dil: 'tr', kime: 'erkek', yayin: 'Oggusto', baslik: '2026/27 Sonbahar-Kış Erkek Modasında Öne Çıkan Trendler', tarih: { tr: 'Eylül 2026', en: 'September 2026' },
@@ -99,6 +103,8 @@ export interface Trend {
   ad: Metin;
   metin: Metin;
   kaynaklar: (keyof typeof KAYNAKLAR)[];
+  /** Yazının bu trendi anlatan bölümü: '#kimlik' ya da bölüm başlığı. Bağlantı doğrudan oraya iner; başlık değişirse sayfanın başı açılır. */
+  bolumler?: Partial<Record<keyof typeof KAYNAKLAR, string>>;
   kime?: Kime; // yoksa ikisi de
   /** Yoksa etiketlerden anlaşılamaz: yalnız sezon notlarında görünür, stiliste gönderilmez. */
   kosul?: Kosul;
@@ -113,7 +119,8 @@ const GIYSI = ['tisort', 'gomlek', 'bluz', 'kazak', 'hirka', 'sweatshirt', 'pant
 
 export const TRENDLER: Trend[] = [
   {
-    id: 'kirmizi', sezon: 'kis', kaynaklar: ['oggustoErkek', 'hurriyet', 'oggustoKis', 'numero', 'hypebeastKis', 'out'], kosul: { renk: ['kirmizi'] },
+    id: 'kirmizi', sezon: 'kis', kaynaklar: ['oggustoErkek', 'gqKaban', 'hurriyet', 'oggustoKis', 'numero', 'hypebeastKis', 'out'], kosul: { renk: ['kirmizi'] },
+    bolumler: { oggustoErkek: '#Aci_Biber_Kirmizisi', gqKaban: 'Sıcak Tonlardaki Kaban ve Montlar' },
     ad: { tr: 'Tek kırmızı vurgu', en: 'One red accent' },
     metin: {
       tr: 'Kahve ve bordo döneminin ardından sezonun rengi kırmızı. Çoğu zaman tek parçada: mont, blazer ya da kaban.',
@@ -122,6 +129,7 @@ export const TRENDLER: Trend[] = [
   },
   {
     id: 'ekose', sezon: 'kis', kaynaklar: ['oggustoErkek', 'oggustoKis', 'numero'], kosul: { desen: ['kareli'], tur: ['kaban', 'mont', 'ceket', 'blazer', 'trenckot', 'takim-elbise'] },
+    bolumler: { oggustoErkek: '#Koklu_Bir_Klasik:_Ekose' },
     ad: { tr: 'Büyük ekose', en: 'Oversized checks' },
     metin: {
       tr: 'Kareler büyüdü, kontrast arttı; en çok kaban ve takımlarda.',
@@ -129,7 +137,8 @@ export const TRENDLER: Trend[] = [
     },
   },
   {
-    id: 'duz-palto', sezon: 'kis', kaynaklar: ['vogueTr', 'numero'], kosul: { tur: ['kaban'], desen: ['duz'] },
+    id: 'duz-palto', sezon: 'kis', kaynaklar: ['gqKaban', 'vogueTr', 'numero'], kosul: { tur: ['kaban'], desen: ['duz'] },
+    bolumler: { gqKaban: 'Yün Paltolar' },
     ad: { tr: 'Sade uzun palto', en: 'The plain long coat' },
     metin: {
       tr: 'Klasiğe dönüş: düz uzun palto, sakin renkte gömlek, ince siluet.',
@@ -137,7 +146,8 @@ export const TRENDLER: Trend[] = [
     },
   },
   {
-    id: 'deri', sezon: 'kis', kaynaklar: ['oggustoErkek', 'vogueTr', 'oggustoKis', 'numero', 'hypebeastKis'],
+    id: 'deri', sezon: 'kis', kaynaklar: ['oggustoErkek', 'gqKaban', 'vogueTr', 'oggustoKis', 'numero', 'hypebeastKis'],
+    bolumler: { oggustoErkek: '#Uc_Boyutlu_Etki:_Kabartmali_Deriler', gqKaban: 'Deri Blouson Ceketler' },
     kosul: { kumas: ['deri'], tur: ['ceket', 'blazer', 'mont', 'kaban', 'trenckot', 'yelek', 'pantolon', 'etek', 'elbise', 'gomlek'] },
     ad: { tr: 'Deri giysiler', en: 'Leather clothing' },
     metin: {
@@ -155,6 +165,7 @@ export const TRENDLER: Trend[] = [
   },
   {
     id: 'kalin-triko', sezon: 'kis', kaynaklar: ['oggustoErkek', 'rmrs'], kime: 'erkek', kosul: { tur: ['kazak', 'hirka'], enAzKalinlik: 4 },
+    bolumler: { oggustoErkek: '#Zamani_Sasirtan_Retro_Trikolar' },
     ad: { tr: 'Kalın, dokulu triko', en: 'Chunky knits' },
     metin: {
       tr: 'Triko artık ara katman değil, kombinin baş parçası; şal yaka hırkalar öne çıkıyor.',
@@ -167,7 +178,8 @@ export const TRENDLER: Trend[] = [
     metin: { tr: 'Podyumda şapka geri döndü; kasket de aralarında.', en: 'Hats returned to the runway; the newsboy cap is among them.' },
   },
   {
-    id: 'pelus', sezon: 'kis', kaynaklar: ['vogueTr', 'hurriyet', 'oggustoKis', 'numero', 'out'],
+    id: 'pelus', sezon: 'kis', kaynaklar: ['gqKaban', 'vogueTr', 'hurriyet', 'oggustoKis', 'numero', 'out'],
+    bolumler: { gqKaban: 'Hacimli (Suni) Kürkler' },
     ad: { tr: 'Peluş ve suni kürk', en: 'Faux fur' },
     metin: {
       tr: 'Bol paltolarda, geniş yakalarda, atkı ve eldiven kenarlarında.',
@@ -184,6 +196,7 @@ export const TRENDLER: Trend[] = [
   },
   {
     id: 'dag-stili', sezon: 'kis', kaynaklar: ['oggustoErkek'], kime: 'erkek',
+    bolumler: { oggustoErkek: '#Yuksek_Irtifa:_Dag_Stili' },
     ad: { tr: 'Dağ stili', en: 'Mountain style' },
     metin: { tr: 'Kayak kazağı, büyük atkı ve kar botu şehre indi.', en: 'Ski sweaters, big scarves and snow boots come to town.' },
   },
@@ -209,6 +222,7 @@ export const TRENDLER: Trend[] = [
   },
   {
     id: 'renkli-preppy', sezon: 'yaz', kaynaklar: ['esquire', 'outlook'], kime: 'erkek', kosul: { renk: ['pembe', 'mor', 'sari', 'acik-mavi'], tur: GIYSI },
+    bolumler: { esquire: 'Soluk Pembe' },
     ad: { tr: 'Renkli preppy', en: 'Colourful prep' },
     metin: {
       tr: 'Şerbet tonlarında polo yakalar, hafif blazerlar, omuza atılan kazaklar; pembe, lavanta, limon sarısı.',
@@ -230,6 +244,7 @@ export const TRENDLER: Trend[] = [
   },
   {
     id: 'ince-siluet', sezon: 'yaz', kaynaklar: ['esquire', 'marangoni'], kime: 'erkek', kosul: { kalip: ['dar'], tur: GIYSI.concat('jean') },
+    bolumler: { esquire: 'Dar Silüet Geri Dönüyor' },
     ad: { tr: 'İnce siluet', en: 'The slim line' },
     metin: { tr: 'Bol kesimlerden sonra dar jean ve vücuda yakın ceketler geri geldi.', en: 'Skinny jeans and closer-fitting jackets are back.' },
   },
@@ -240,11 +255,13 @@ export const TRENDLER: Trend[] = [
   },
   {
     id: 'yesil', sezon: 'yaz', kaynaklar: ['esquire', 'wwwRapor'], kosul: { renk: ['yesil', 'haki'] },
+    bolumler: { esquire: 'Adaçayı Yeşili' },
     ad: { tr: 'Toprağa yakın yeşiller', en: 'Grounded greens' },
     metin: { tr: 'Haki, yosun ve zeytin; araya limon yeşili.', en: 'Khaki, moss and olive, with lime accents.' },
   },
   {
     id: 'cizgi', sezon: 'yaz', kaynaklar: ['esquire', 'oggustoYaz', 'impression', 'outlook'], kosul: { desen: ['cizgili'] },
+    bolumler: { esquire: 'Çizgiler Ofisten Çıkıyor' },
     ad: { tr: 'Çizgiler', en: 'Stripes' },
     metin: { tr: 'Siyah beyaz, canlı renkli ya da trikoda; başka desenle karıştırılabiliyor.', en: 'Black and white, in brights or on knits, sometimes mixed with other prints.' },
   },
@@ -310,4 +327,7 @@ export function gosterilecekKaynaklar(liste: Kaynak[], kime: Kime | null, dil: '
   return turkce.length ? turkce : uygun;
 }
 
-export const trendKaynaklari = (t: Trend, kime: Kime | null, dil: 'tr' | 'en') => gosterilecekKaynaklar(t.kaynaklar.map((k) => KAYNAKLAR[k]), kime, dil);
+const bolumEki = (b: string | undefined) => (!b ? '' : b.startsWith('#') ? b : `#:~:text=${encodeURIComponent(b).replace(/-/g, '%2D')}`);
+
+export const trendKaynaklari = (t: Trend, kime: Kime | null, dil: 'tr' | 'en') =>
+  gosterilecekKaynaklar(t.kaynaklar.map((k) => ({ ...KAYNAKLAR[k], adres: KAYNAKLAR[k].adres + bolumEki(t.bolumler?.[k]) })), kime, dil);
