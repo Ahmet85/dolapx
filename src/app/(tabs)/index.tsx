@@ -20,6 +20,8 @@ import { DESENLER, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiket
 import { useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
 import { useProfil } from '@/lib/profil';
+import { sezonaGoreSirala } from '@/lib/sezonSirasi';
+import { suankiSezon, type Sezon } from '@/lib/trendler';
 import { renk, yazi } from '@/theme';
 
 function selam(t: ReturnType<typeof useDil>['t']): string {
@@ -33,9 +35,9 @@ function selam(t: ReturnType<typeof useDil>['t']): string {
 type Siralama = 'benim' | 'yeni' | 'azGiyilen' | 'cokGiyilen' | 'unutulan';
 const SIRALAMALAR: Siralama[] = ['benim', 'yeni', 'azGiyilen', 'cokGiyilen', 'unutulan'];
 
-/** Elle sıralama kullanıldı mı (ipucu gizlenir) ve Alt sekmesi elle dizildi mi (eşofmanlar artık kendiliğinden sona atılmaz)? */
+/** Elle sıralama kullanıldı mı (ipucu gizlenir) ve hangi sekme hangi sezonda elle dizildi: o sezon bitene kadar mevsim sırası karışmaz. */
 const SIRA_ANAHTARI = 'dolapx.elleSira';
-interface ElleSira { kullanildi?: boolean; alt?: boolean }
+interface ElleSira { kullanildi?: boolean; sekmeler?: Record<string, Sezon> }
 
 // Türkçe büyük/küçük harfe duyarsız arama.
 function kucult(m: string) {
@@ -57,6 +59,7 @@ export default function Gardirop() {
   const [resmiyetF, setResmiyetF] = useState<number[]>([]);
   const [durumF, setDurumF] = useState<'hepsi' | 'dolapta' | 'temizlemede'>('hepsi');
   const [siralama, setSiralama] = useState<Siralama>('benim');
+  const [sezon] = useState(() => suankiSezon());
   const [elle, setElle] = useState<ElleSira | null>(null);
   useEffect(() => {
     AsyncStorage.getItem(SIRA_ANAHTARI)
@@ -103,14 +106,14 @@ export default function Gardirop() {
     else if (siralama === 'azGiyilen') liste.sort((a, b) => a.giyilmeSayisi - b.giyilmeSayisi);
     else if (siralama === 'cokGiyilen') liste.sort((a, b) => b.giyilmeSayisi - a.giyilmeSayisi);
     else if (siralama === 'unutulan') liste.sort((a, b) => zaman(a.sonGiyilme) - zaman(b.sonGiyilme));
-    // Kullanıcı kendi dizene kadar Alt sekmesinde önce pantolon ve jean, en altta eşofman altları
-    if (aktif === 'alt' && siralama === 'benim' && !elle?.alt) liste.sort((a, b) => Number(a.altKategori === 'esofman') - Number(b.altKategori === 'esofman'));
+    // Tümü'nde son eklenen üstte kalır; kategorilerde, elle dizilmediyse, mevsimine uyan üstte
+    if (siralama === 'benim' && aktif !== 'tumu' && elle?.sekmeler?.[aktif] !== sezon) return sezonaGoreSirala(liste, sezon);
     return liste;
-  }, [parcalar, aktif, arama, dil, renkF, mevsimF, resmiyetF, durumF, siralama, elle]);
+  }, [parcalar, aktif, arama, dil, renkF, mevsimF, resmiyetF, durumF, siralama, elle, sezon]);
 
   const elleDiz = (idler: string[]) => {
     sirala(idler);
-    const yeni = { kullanildi: true, alt: elle?.alt || aktif === 'alt' };
+    const yeni: ElleSira = { kullanildi: true, sekmeler: { ...elle?.sekmeler, [aktif]: sezon } };
     setElle(yeni);
     AsyncStorage.setItem(SIRA_ANAHTARI, JSON.stringify(yeni)).catch(() => {});
   };
