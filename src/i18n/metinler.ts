@@ -736,7 +736,7 @@ export const tr = {
     secili: 'Seçili',
     bedenYok: 'Önce boydan bir fotoğrafın gerekli.',
     bedenEkle: 'Boydan fotoğraf ekle',
-    gizlilik: '“Görseli hazırla”ya basınca boydan fotoğrafın, yüzünün yakın hali ve bu kıyafetlerin görselleri hazırlanmak üzere Cloudflare’e gönderilir. Sonuç yalnız bu cihazda saklanır. Ücretsizdir, günde en çok 6 görsel.',
+    gizlilik: '“Görseli hazırla”ya basınca boydan fotoğrafın, yüzünün yakın hali ve bu kıyafetlerin görselleri hazırlanmak üzere Cloudflare’e gönderilir. Sonuç yalnız bu cihazda saklanır. Günde en çok 20 görsel.',
     hazirla: 'Görseli hazırla',
     hazirlaniyor: 'Hazırlanıyor, genelde yarım dakikadan kısa sürer. Bitince “Alınacaklar”a kaydedilir.',
     hatalar: {
@@ -1521,7 +1521,7 @@ export const en: Metinler = {
     secili: 'Chosen',
     bedenYok: 'A full-length photo of you is needed first.',
     bedenEkle: 'Add a full-length photo',
-    gizlilik: 'When you press “Create image”, your full-length photo, a close-up of your face and the images of these clothes are sent to Cloudflare to create the picture. The result is stored only on this device. Free, up to 6 images a day.',
+    gizlilik: 'When you press “Create image”, your full-length photo, a close-up of your face and the images of these clothes are sent to Cloudflare to create the picture. The result is stored only on this device. Up to 20 images a day.',
     hazirla: 'Create image',
     hazirlaniyor: 'Creating, usually under half a minute. It will be saved under “To buy”.',
     hatalar: {

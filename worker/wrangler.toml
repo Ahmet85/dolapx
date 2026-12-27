@@ -8,9 +8,9 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 GUNLUK_SINIR = "40"
-GIYDIR_SINIRI = "6"
+GIYDIR_SINIRI = "20"
 
-# "Üzerimde göster" görselleri. Ücretsiz planda günlük pay bitince istek reddedilir, ücret yazmaz.
+# "Üzerimde göster" görselleri. Ücretli plan (28.12.2026): günde ≈6 görsel ücretsiz, üstü ≈0,017 $; harcama tavanı GIYDIR_SINIRI.
 [ai]
 binding = "AI"
 
