@@ -24,3 +24,10 @@ export function sezonaGoreSirala<T extends Alanlar>(liste: T[], sezon: Sezon): T
   const deger = (p: T) => (p.altKategori === 'esofman' ? 10 : 0) + sezonGrubu(p, sezon);
   return [...liste].sort((a, b) => deger(a) - deger(b));
 }
+
+/** Yazın dış giyim ve atkı sekmeleri listenin sonuna kayar, kışın yerlerine döner. */
+export function sekmeleriSirala<T extends { id: string }>(kategoriler: T[], sezon: Sezon): T[] {
+  if (sezon === 'kis') return kategoriler;
+  const sonda = ['atki', 'dis'];
+  return [...kategoriler].sort((a, b) => sonda.indexOf(a.id) - sonda.indexOf(b.id));
+}

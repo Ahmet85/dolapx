@@ -20,7 +20,7 @@ import { DESENLER, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiket
 import { useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
 import { useProfil } from '@/lib/profil';
-import { sezonaGoreSirala } from '@/lib/sezonSirasi';
+import { sekmeleriSirala, sezonaGoreSirala } from '@/lib/sezonSirasi';
 import { suankiSezon, type Sezon } from '@/lib/trendler';
 import { renk, yazi } from '@/theme';
 
@@ -78,7 +78,7 @@ export default function Gardirop() {
   // Yalnızca gardıropta bulunan renkler filtrede görünür
   const varOlanRenkler = useMemo(() => RENKLER.filter((r) => parcalar.some((p) => p.renk === r.id || p.ikinciRenk === r.id)), [parcalar]);
 
-  const kategoriler = useMemo(() => kategorileriSirala(cinsiyet, tesettur), [cinsiyet, tesettur]);
+  const kategoriler = useMemo(() => sekmeleriSirala(kategorileriSirala(cinsiyet, tesettur), sezon), [cinsiyet, tesettur, sezon]);
   // Yalnızca içinde parça olan kategoriler sekmede görünür.
   const doluKategoriler = useMemo(
     () => kategoriler.filter((k) => parcalar.some((p) => p.kategori === k.id)),
