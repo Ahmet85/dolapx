@@ -696,7 +696,7 @@ export const tr = {
     bulunamadi: 'Örnek kombin bulunamadı.',
     buyut: 'Büyüt',
     dokunIpucu: 'Dokun: diğer görünüm',
-    buyutIpucu: 'İki parmakla büyüt · kaydır: sonraki · aşağı çek: kapat',
+    buyutIpucu: 'Çift dokun: orayı büyüt · kaydır: sonraki · aşağı çek: kapat',
   },
   giydir: {
     ac: 'Bana giydir',
@@ -1460,7 +1460,7 @@ export const en: Metinler = {
     bulunamadi: 'Sample outfit not found.',
     buyut: 'Enlarge',
     dokunIpucu: 'Tap: next view',
-    buyutIpucu: 'Pinch to zoom · swipe: next · pull down: close',
+    buyutIpucu: 'Double-tap to zoom there · swipe: next · pull down: close',
   },
   giydir: {
     ac: 'Dress me in it',

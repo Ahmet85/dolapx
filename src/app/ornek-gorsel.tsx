@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cip, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { OrnekKart } from '@/components/OrnekKart';
-import { TamEkranBilgi } from '@/components/TamEkranBilgi';
+import { TamEkranBilgi, useGeciciYazi } from '@/components/TamEkranBilgi';
 import { YakinlasanGorsel } from '@/components/YakinlasanGorsel';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
@@ -50,6 +50,8 @@ export default function OrnekGorselTamEkran() {
   const cevir = gorunumler.length > 1 ? (yon: 1 | -1) => setSecim(gorunumler[(gorunumler.indexOf(gorunum) + yon + gorunumler.length) % gorunumler.length]) : undefined;
   const ref = gorunum === 'ikinci' ? o?.gorsel2 : o?.gorsel;
   const adlar = { ana: o?.kolaj ? t.ornek.kolaj : t.ornek.gercekci, ikinci: t.ornek.ikinci, kart: t.ornek.kart };
+  const [buyuk, setBuyuk] = useState(false);
+  const yazilar = useGeciciYazi(`${id}-${gorunum}`, buyuk);
   const oran = o?.oran ?? 2 / 3;
   const kartEn = Math.min(width, (height - top - bottom - 210) * oran);
 
@@ -57,20 +59,20 @@ export default function OrnekGorselTamEkran() {
     <View style={st.ekran}>
       {/* key: görsel değişince yakınlaştırma sıfırlanır */}
       {o && gorunum === 'kart' ? (
-        <YakinlasanGorsel key={`kart-${o.id}`} onKaydir={kaydir} onKapat={geriDon} onDokun={cevir}>
+        <YakinlasanGorsel key={`kart-${o.id}`} onKaydir={kaydir} onKapat={geriDon} onDokun={cevir} onBuyuk={setBuyuk}>
           <View style={st.kartAlan}>
             <View style={{ width: kartEn, aspectRatio: oran }}>
               <OrnekKart ornek={o} />
             </View>
           </View>
         </YakinlasanGorsel>
-      ) : ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} onDokun={cevir} /> : null}
+      ) : ref ? <YakinlasanGorsel key={ref} uri={fotoAdresi(ref)} onKaydir={kaydir} onKapat={geriDon} onDokun={cevir} onBuyuk={setBuyuk} /> : null}
 
       <View style={[st.ust, { top: top + 4 }]} pointerEvents="box-none">
         <YuvarlakButon etiket={dil === 'tr' ? 'Kapat' : 'Close'} onPress={() => geriDon()} style={st.yuvarlak}>
           <Simge ad="kapat" boyut={18} kalinlik={1.5} />
         </YuvarlakButon>
-        {gorunumler.length > 1 ? (
+        {yazilar && gorunumler.length > 1 ? (
           <View style={st.cipler}>
             {gorunumler.map((g) => (
               <Cip key={g} yazi={adlar[g]} secili={g === gorunum} onPress={() => setSecim(g)} ustte />
@@ -79,12 +81,12 @@ export default function OrnekGorselTamEkran() {
         ) : null}
       </View>
 
-      <TamEkranBilgi
+      {yazilar ? <TamEkranBilgi
         ad={o?.ad}
         sayac={sira.length > 1 ? `${konum + 1} / ${sira.length}` : undefined}
         ipuclari={[...(cevir ? [t.ornek.dokunIpucu] : []), t.ornek.buyutIpucu]}
         alt={bottom + 8}
-      />
+      /> : null}
     </View>
   );
 }

@@ -1,5 +1,5 @@
-// Gardırop kategori barı: Tümü'ndeyken kendiliğinden yavaşça ve sonsuz döngüyle akar (Yayın Kumandası'ndaki etiket şeridi gibi).
-// Dokununca durur, elle iki yana kaydırılır, bırakınca biraz sonra kaldığı yerden akar. Kategori seçiliyken durur, seçili sekme ortada kalır.
+// Gardırop kategori barı: kendiliğinden yavaşça ve sonsuz döngüyle akar (Yayın Kumandası'ndaki etiket şeridi gibi).
+// Dokununca durur, elle iki yana kaydırılır, bırakınca biraz sonra kaldığı yerden akar. Kategori seçilince önce o sekme ortaya gelir, sonra akış sürer.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { renk, yazi } from '@/theme';
@@ -16,22 +16,19 @@ export function AkanSekmeler({ sekmeler, aktif, onSec }: { sekmeler: Sekme[]; ak
   const [takim, setTakim] = useState(0); // sekmelerin bir takımının genişliği
   const tasiyor = en > 0 && takim + 48 > en + 4;
   const dongu = tasiyor ? takim + ARA : 0;
-  const akar = aktif === 'tumu';
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !dongu) return;
     const kutu = kaydirici.current?.getScrollableNode() as unknown as HTMLElement | undefined;
     if (!kutu) return;
 
-    if (!akar) {
+    if (aktif !== 'tumu') {
       // Seçili sekmeyi ortala; iki kopyadan yakın olanına git
       const secili = kutu.querySelector<HTMLElement>('[role=tab][aria-selected=true]');
-      if (!secili) return;
-      const orta = kutu.scrollLeft + secili.getBoundingClientRect().left - kutu.getBoundingClientRect().left + secili.offsetWidth / 2 - en / 2;
+      const orta = !secili ? kutu.scrollLeft : kutu.scrollLeft + secili.getBoundingClientRect().left - kutu.getBoundingClientRect().left + secili.offsetWidth / 2 - en / 2;
       const son = kutu.scrollWidth - en;
       const hedef = [orta, orta + dongu].filter((x) => x >= 0 && x <= son).sort((a, b) => Math.abs(a - kutu.scrollLeft) - Math.abs(b - kutu.scrollLeft))[0];
       kaydirici.current?.scrollTo({ x: hedef ?? Math.max(0, orta), y: 0, animated: true });
-      return;
     }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -65,7 +62,7 @@ export function AkanSekmeler({ sekmeler, aktif, onSec }: { sekmeler: Sekme[]; ak
       kutu.removeEventListener('touchcancel', birak);
       kutu.removeEventListener('wheel', ertele);
     };
-  }, [dongu, en, akar, aktif]);
+  }, [dongu, en, aktif]);
 
   const cizTakim = (kopya: boolean) => sekmeler.map((k) => {
     const sec = k.id === aktif;

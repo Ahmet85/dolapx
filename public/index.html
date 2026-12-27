@@ -32,6 +32,11 @@
         user-select: none;
         -webkit-tap-highlight-color: transparent;
       }
+      /* Sayfa iki parmakla / çift dokunuşla büyümesin (büyütme yalnız tam ekran görselde); kaydırma serbest */
+      html,
+      body {
+        touch-action: pan-x pan-y;
+      }
       input,
       textarea {
         -webkit-user-select: text;
@@ -48,5 +53,9 @@
   <body>
     <noscript>DolapX için JavaScript açık olmalı.</noscript>
     <div id="root"></div>
+    <script>
+      // iPhone'da sayfanın kendisi büyüyüp takılmasın
+      for (const olay of ['gesturestart', 'gesturechange']) document.addEventListener(olay, (e) => e.preventDefault(), { passive: false });
+    </script>
   </body>
 </html>

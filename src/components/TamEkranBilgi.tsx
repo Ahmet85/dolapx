@@ -1,23 +1,28 @@
-// Tam ekran görselin altındaki bilgi: ad ve sıra hep durur, kullanım ipuçları birkaç saniye sonra kalkar.
-// Fotoğraf açık renk olabilir; yazılar bu yüzden koyu bir zeminde durur.
+// Tam ekran görselin üstündeki yazılar: açılınca ve görünüm değişince birkaç saniye durur, sonra kalkar;
+// görsel büyütülünce hemen gizlenir. Fotoğraf açık renk olabilir; yazılar bu yüzden koyu bir zeminde durur.
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ustuZemin, renk, yazi } from '@/theme';
 
-const IPUCU_MS = 5000;
+const YAZI_MS = 3000;
+
+/** Yazılar şu an görünsün mü? anahtar: ekrandaki görünüm (değişince yazılar yeniden belirir). */
+export function useGeciciYazi(anahtar: string, buyuk: boolean) {
+  const [biten, setBiten] = useState<string | null>(null);
+  useEffect(() => {
+    const z = setTimeout(() => setBiten(anahtar), YAZI_MS);
+    return () => clearTimeout(z);
+  }, [anahtar]);
+  return !buyuk && biten !== anahtar;
+}
 
 export function TamEkranBilgi({ ad, sayac, ipuclari, alt }: { ad?: string; sayac?: string; ipuclari: string[]; alt: number }) {
-  const [ipucu, setIpucu] = useState(true);
-  useEffect(() => {
-    const z = setTimeout(() => setIpucu(false), IPUCU_MS);
-    return () => clearTimeout(z);
-  }, []);
   return (
     <View style={[st.kap, { bottom: alt }]} pointerEvents="none">
       <View style={st.kutu}>
         {ad ? <Text style={st.ad}>{ad}</Text> : null}
         {sayac ? <Text style={st.yazi}>{sayac}</Text> : null}
-        {ipucu ? ipuclari.map((x) => <Text key={x} style={st.yazi}>{x}</Text>) : null}
+        {ipuclari.map((x) => <Text key={x} style={st.yazi}>{x}</Text>)}
       </View>
     </View>
   );
