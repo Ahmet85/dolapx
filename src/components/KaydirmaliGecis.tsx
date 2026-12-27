@@ -17,7 +17,7 @@ import {
   type NativeSyntheticEvent,
   type ViewStyle,
 } from 'react-native';
-import { renk, yazi } from '@/theme';
+import { renk, ustuZemin, yazi } from '@/theme';
 
 interface Ozellikler {
   liste?: string[];
@@ -172,7 +172,7 @@ const st = StyleSheet.create({
     height: 26,
     borderRadius: 13,
     justifyContent: 'center',
-    backgroundColor: 'rgba(15,14,13,0.6)',
+    backgroundColor: ustuZemin,
     borderWidth: 1,
     borderColor: renk.cizgiAcik,
   },

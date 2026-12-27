@@ -85,7 +85,7 @@ export default function Ornekler() {
                   style={({ pressed }) => [{ gap: 3, opacity: pressed ? 0.7 : 1 }]}
                 >
                   <Etiket>{String(o.no).padStart(2, '0')}</Etiket>
-                  <Text numberOfLines={2} style={st.ad}>{o.ad} ›</Text>
+                  <Text numberOfLines={2} style={st.ad}>{`${o.ad}\u00a0›`}</Text>
                 </Pressable>
               </View>
             ))}

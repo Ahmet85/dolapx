@@ -10,6 +10,7 @@ import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { AKIS_ACIK } from '@/lib/akis';
 import { akistaPaylas } from '@/lib/akisGit';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { fotoAdresi } from '@/lib/fotoDepo';
@@ -20,7 +21,7 @@ import { altKategoriBul } from '@/lib/kategoriler';
 import { ornekOgeleri, useOrnekler } from '@/lib/ornekler';
 import { bakimDegistir } from '@/lib/bakimDurum';
 import { useKombinler } from '@/lib/kombinler';
-import { renk, urunGolgesi, yazi } from '@/theme';
+import { renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 
 export default function OrnekDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -159,7 +160,7 @@ export default function OrnekDetay() {
               devreDisi={ogeler.length === 0}
               simge={<Simge ad={kayitli ? 'kalpDolu' : 'kalp'} boyut={16} kalinlik={1.4} />}
             />
-            {ogeler.length > 1 ? (
+            {AKIS_ACIK && ogeler.length > 1 ? (
               <Buton yazi={t.akis.akistaPaylas} tur="ikincil" onPress={() => akistaPaylas({ ornek: ornek.id })} simge={<Simge ad="paylas" boyut={16} kalinlik={1.4} />} />
             ) : null}
           </View>
@@ -176,7 +177,7 @@ export default function OrnekDetay() {
 
 const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
-  yuvarlak: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  yuvarlak: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },
   ad: { fontFamily: yazi.serif, fontSize: 38, lineHeight: 42, color: renk.metin },
   aciklama: { fontFamily: yazi.govde, fontSize: 15, lineHeight: 23, color: renk.metin, marginTop: 4 },

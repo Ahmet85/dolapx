@@ -8,7 +8,7 @@ import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { ornekGorunumleri, type OrnekKombin } from '@/lib/ornekler';
-import { renk, yazi } from '@/theme';
+import { renk, ustuZemin, yazi } from '@/theme';
 import { OrnekKart } from './OrnekKart';
 
 export function OrnekGorsel({ ornek, kompakt }: { ornek: OrnekKombin; kompakt?: boolean }) {
@@ -68,16 +68,16 @@ const st = StyleSheet.create({
   kompakt: { left: 6, right: 6, bottom: 6 },
   rozet: {
     fontFamily: yazi.govdeYari,
-    fontSize: 9,
-    letterSpacing: 1.4,
+    fontSize: 11,
+    letterSpacing: 1.2,
     color: renk.metin,
-    backgroundColor: 'rgba(15,14,13,0.62)',
+    backgroundColor: ustuZemin,
     paddingHorizontal: 8,
     paddingVertical: 5,
     overflow: 'hidden',
   },
-  secili: { color: renk.vurgu },
-  buyut: { position: 'absolute', top: 10, right: 10, width: 38, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,14,13,0.62)' },
+  secili: { color: renk.vurguAcik },
+  buyut: { position: 'absolute', top: 10, right: 10, width: 38, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: ustuZemin },
   buyutKucuk: { top: 6, right: 6, width: 30, height: 30 },
-  kucuk: { fontSize: 8, letterSpacing: 1, paddingHorizontal: 6, paddingVertical: 4 },
+  kucuk: { fontSize: 10, letterSpacing: 0.8, paddingHorizontal: 6, paddingVertical: 4 },
 });

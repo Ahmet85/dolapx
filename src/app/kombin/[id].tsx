@@ -15,10 +15,11 @@ import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { geriDon, komsular, siraAl, siraKaydet } from '@/lib/gezinti';
 import { onYukle } from '@/lib/onYukle';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
+import { AKIS_ACIK } from '@/lib/akis';
 import { akistaPaylas } from '@/lib/akisGit';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { altKategoriBul } from '@/lib/kategoriler';
-import { renk, urunGolgesi, yazi } from '@/theme';
+import { renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 
 export default function KombinDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -133,7 +134,7 @@ export default function KombinDetay() {
                 simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
               />
             ) : null}
-            {ogeler.length > 1 ? (
+            {AKIS_ACIK && ogeler.length > 1 ? (
               <Buton yazi={t.akis.akistaPaylas} tur="ikincil" onPress={() => akistaPaylas({ kombin: kombin.id })} simge={<Simge ad="paylas" boyut={16} kalinlik={1.4} />} />
             ) : null}
             <Buton
@@ -152,7 +153,7 @@ export default function KombinDetay() {
 
 const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
-  yuvarlak: { position: 'absolute', borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  yuvarlak: { position: 'absolute', borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
   sol: { left: 20 },
   sag: { right: 20 },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },

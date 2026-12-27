@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Simge, type SimgeAdi } from '@/components/Simge';
 import { useDil } from '@/i18n';
-import { akisYeniVar, davetSakla } from '@/lib/akis';
+import { AKIS_ACIK, akisYeniVar, davetSakla } from '@/lib/akis';
 import { useProfil } from '@/lib/profil';
 import { renk, yazi } from '@/theme';
 
@@ -21,7 +21,7 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const [yeni, setYeni] = useState(false);
   useEffect(() => {
     let iptal = false;
-    if (acik !== 'akis') akisYeniVar().then((v) => !iptal && setYeni(v));
+    if (AKIS_ACIK && acik !== 'akis') akisYeniVar().then((v) => !iptal && setYeni(v));
     return () => {
       iptal = true;
     };
@@ -31,6 +31,7 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
   return (
     <View accessibilityRole="tablist" style={[st.cubuk, { paddingBottom: Math.max(alt, 12) }]}>
       {state.routes.map((r, i) => {
+        if (r.name === 'akis' && !AKIS_ACIK) return null;
         const aktif = state.index === i;
         const c = aktif ? renk.vurgu : renk.soluk;
         return (

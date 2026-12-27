@@ -20,7 +20,7 @@ import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategoriBul } from '@/lib/kategoriler';
 import { mevsimMetni, para } from '@/lib/ozet';
 import { parfumBilgisi } from '@/lib/parfum';
-import { renk, urunGolgesi, yazi } from '@/theme';
+import { renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 
 export default function ParcaDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -246,8 +246,8 @@ const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
   sahne: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   foto: { width: '74%', height: 300, ...urunGolgesi(22, 26, 0.6) },
-  yuvarlak: { position: 'absolute', borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
-  buyutec: { position: 'absolute', right: 20, bottom: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,14,13,0.6)', borderWidth: 1, borderColor: renk.cizgiAcik, borderRadius: 16 },
+  yuvarlak: { position: 'absolute', borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
+  buyutec: { position: 'absolute', right: 20, bottom: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: ustuZemin, borderWidth: 1, borderColor: renk.cizgiAcik, borderRadius: 16 },
   sol: { left: 20 },
   sag: { right: 20 },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },

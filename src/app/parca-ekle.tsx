@@ -24,7 +24,7 @@ import { useProfil } from '@/lib/profil';
 import { etiketlemeDestekleniyor, etiketlemeHazirla, etiketTahmin } from '@/lib/etiketle';
 import { renkPaylari, renkTahmin } from '@/lib/renkBul';
 import { VARSAYILANLAR } from '@/lib/varsayilanlar';
-import { renk, urunGolgesi, yazi } from '@/theme';
+import { renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 
 type Alan = 'kategori' | 'altKategori' | 'renk' | 'ikinciRenk' | 'desen' | 'kumas' | 'mevsim' | 'kalip';
 
@@ -498,7 +498,7 @@ const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
   sahne: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   foto: { width: '72%', height: 280, ...urunGolgesi(22, 26, 0.6) },
-  geri: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  geri: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
   rozet: { position: 'absolute', right: 20, height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '70%' },
   kesikDegistir: { position: 'absolute', left: 20, bottom: 16, paddingVertical: 8 },
   fotoDegistir: { position: 'absolute', right: 20, bottom: 16, paddingVertical: 8 },

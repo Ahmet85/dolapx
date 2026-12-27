@@ -7,7 +7,7 @@ export type Kutu = [sol: number, ust: number, genislik: number, yukseklik: numbe
 const YERLESIM: Record<'duz' | 'disli', Partial<Record<Rol, Kutu>> & { ekler: Kutu[]; parfum: Kutu }> = {
   duz: {
     ust: [14, 2, 50, 46],
-    alt: [18, 40, 42, 58],
+    alt: [7, 42, 64, 50], // geniş kutu: kare fotoğraftaki pantolon da boyunu korusun
     tek: [12, 2, 54, 96],
     takim: [12, 2, 54, 96],
     ayakkabi: [64, 72, 32, 24],
@@ -21,7 +21,7 @@ const YERLESIM: Record<'duz' | 'disli', Partial<Record<Rol, Kutu>> & { ekler: Ku
   disli: {
     dis: [2, 4, 40, 62],
     ust: [34, 2, 40, 42],
-    alt: [36, 38, 36, 60],
+    alt: [22, 42, 64, 50],
     tek: [30, 2, 46, 96],
     takim: [30, 2, 46, 96],
     ayakkabi: [70, 74, 28, 22],

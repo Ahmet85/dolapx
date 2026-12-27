@@ -24,7 +24,7 @@ export function VitrinKart({ parca, onPress }: { parca: Parca; onPress: () => vo
       </View>
       <View style={st.yazilar}>
         <Text numberOfLines={2} style={st.ad}>{parca.ad}</Text>
-        <Etiket>{parcaOzeti(parca, dil, t)}</Etiket>
+        <Etiket satir={2} style={{ lineHeight: 14 }}>{parcaOzeti(parca, dil, t)}</Etiket>
       </View>
     </Pressable>
   );

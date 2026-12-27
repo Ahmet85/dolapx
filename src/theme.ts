@@ -17,6 +17,9 @@ export const renk = {
   tehlike: '#C46A5A',
 } as const;
 
+/** Fotoğrafın üstünde duran düğme ve yazıların zemini: açık renk fotoğrafta da okunur. */
+export const ustuZemin = 'rgba(15,14,13,0.86)';
+
 export const yazi = {
   serif: 'CormorantGaramond_500Medium',
   serifKalin: 'CormorantGaramond_600SemiBold',

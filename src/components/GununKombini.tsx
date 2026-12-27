@@ -18,7 +18,7 @@ import { useOrnekler, type OrnekKombin } from '@/lib/ornekler';
 import { parfumOner, uygunParfumler } from '@/lib/parfum';
 import { useProfil, type TarzTercihi } from '@/lib/profil';
 import { mevsimHavasi, roleGoreSirala, rolu, tarzYap, type HavaId } from '@/lib/tarz';
-import { renk, yazi } from '@/theme';
+import { renk, ustuZemin, yazi } from '@/theme';
 import { KombinKolaj } from './KombinKolaj';
 import { Etiket } from './Ortak';
 import { Simge } from './Simge';
@@ -158,7 +158,7 @@ export function GununKombini() {
           <Text style={st.bilgi} numberOfLines={2}>{bilgi}</Text>
         </View>
         <Pressable accessibilityRole="link" onPress={ac} style={{ gap: 3 }}>
-          {ornek ? <Text style={st.tasarimAd} numberOfLines={2}>{ornek.ad} ›</Text> : null}
+          {ornek ? <Text style={st.tasarimAd} numberOfLines={2}>{`${ornek.ad}\u00a0›`}</Text> : null}
           {ogeler.slice(0, 4).map((o) => (
             <Text key={o.parca.id} style={st.parca} numberOfLines={1}>{o.parca.ad}</Text>
           ))}
@@ -190,8 +190,8 @@ export function GununKombini() {
 const st = StyleSheet.create({
   kart: { flexDirection: 'row', gap: 16, paddingBottom: 20, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
   kolaj: { width: 150 },
-  buyut: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,14,13,0.62)' },
-  sag: { flex: 1, justifyContent: 'space-between', paddingVertical: 4 },
+  buyut: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: ustuZemin },
+  sag: { flex: 1, gap: 10, justifyContent: 'space-between', paddingVertical: 4 },
   tasarim: { width: '100%' },
   tasarimAd: { fontFamily: yazi.serifItalik, fontSize: 18, lineHeight: 21, color: renk.vurgu },
   bilgi: { fontFamily: yazi.serif, fontSize: 20, lineHeight: 24, color: renk.metin },

@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useDil } from '@/i18n';
-import { etiketStili, kose, renk, yazi } from '@/theme';
+import { etiketStili, kose, renk, ustuZemin, yazi } from '@/theme';
 
 // Ürünün arkasındaki yumuşak spot ışığı.
 export function Spot({ merkez = renk.spotMerkez, kenar = renk.spotKenar, cy = '42%' }: { merkez?: string; kenar?: string; cy?: string }) {
@@ -21,10 +21,10 @@ export function Spot({ merkez = renk.spotMerkez, kenar = renk.spotKenar, cy = '4
 }
 
 // Büyük harfli, geniş aralıklı küçük etiket. Metin dile göre büyütülür (i → İ).
-export function Etiket({ children, renk: r, style, boyut }: { children: string; renk?: string; style?: StyleProp<TextStyle>; boyut?: number }) {
+export function Etiket({ children, renk: r, style, boyut, satir = 1 }: { children: string; renk?: string; style?: StyleProp<TextStyle>; boyut?: number; satir?: number }) {
   const { buyuk } = useDil();
   return (
-    <Text numberOfLines={1} style={[etiketStili, r ? { color: r } : null, boyut ? { fontSize: boyut, letterSpacing: boyut * 0.16 } : null, style]}>
+    <Text numberOfLines={satir} style={[etiketStili, r ? { color: r } : null, boyut ? { fontSize: boyut, letterSpacing: boyut * 0.16 } : null, style]}>
       {buyuk(children)}
     </Text>
   );
@@ -92,16 +92,17 @@ export function PuanNoktalari({ deger, onChange, etiket }: { deger: number; onCh
   );
 }
 
-export function Cip({ yazi: y, secili, onPress, renkNoktasi }: { yazi: string; secili: boolean; onPress: () => void; renkNoktasi?: string }) {
+/** `ustte`: fotoğrafın üstünde duran çip; zemini koyu, seçili olanı dolu altın. */
+export function Cip({ yazi: y, secili, onPress, renkNoktasi, ustte }: { yazi: string; secili: boolean; onPress: () => void; renkNoktasi?: string; ustte?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: secili }}
       onPress={onPress}
-      style={({ pressed }) => [s.cip, secili ? s.cipSecili : null, { opacity: pressed ? 0.75 : 1 }]}
+      style={({ pressed }) => [s.cip, secili ? s.cipSecili : null, ustte ? (secili ? s.cipUstteSecili : s.cipUstte) : null, { opacity: pressed ? 0.75 : 1 }]}
     >
       {renkNoktasi ? <View style={[s.renkNokta, { backgroundColor: renkNoktasi }]} /> : null}
-      <Text style={[s.cipYazi, secili ? { color: renk.vurgu } : null]}>{y}</Text>
+      <Text style={[s.cipYazi, secili ? { color: ustte ? renk.zemin : renk.vurgu } : null]}>{y}</Text>
     </Pressable>
   );
 }
@@ -144,6 +145,8 @@ export const s = StyleSheet.create({
     gap: 8,
   },
   cipSecili: { borderColor: renk.vurgu, backgroundColor: 'rgba(201,169,110,0.08)' },
+  cipUstte: { backgroundColor: ustuZemin, paddingHorizontal: 11, borderColor: renk.soluk },
+  cipUstteSecili: { backgroundColor: renk.vurgu, paddingHorizontal: 11, borderColor: renk.vurgu },
   cipYazi: { fontFamily: yazi.govdeOrta, fontSize: 13, color: renk.metin },
   renkNokta: { width: 12, height: 12, borderRadius: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.25)' },
 });

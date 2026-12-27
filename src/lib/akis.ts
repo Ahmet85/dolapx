@@ -7,6 +7,8 @@ import { stilistAyariOku } from './stilist';
 import { ANA_ROLLER, roleGoreSirala, rolu, type KombinOgesi } from './tarz';
 
 const ADRES = process.env.EXPO_PUBLIC_AKIS ?? 'https://dolapx-stilist.dolapx-stilist.workers.dev';
+/** Akış sunucusu buluta açılana kadar sekme ve paylaş düğmeleri gizli durur; açılınca `true` yapılır. Yerel denemede (EXPO_PUBLIC_AKIS) hep açıktır. */
+export const AKIS_ACIK = !!process.env.EXPO_PUBLIC_AKIS || false;
 const UYELIK = 'dolapx.akis';
 const KAYITLI = 'dolapx.akisKayitli';
 const GORULEN = 'dolapx.akisGorulen';

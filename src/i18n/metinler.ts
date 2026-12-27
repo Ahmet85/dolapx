@@ -166,7 +166,7 @@ export const tr = {
     bosBaslik: 'Henüz kayıtlı kombin yok',
     bosMetin: 'Tarz Yap’ta beğendiğin kombinleri kaydet ya da parçaları seçerek kendi kombinini kur.',
     tarzaGit: 'Tarz Yap’a git',
-    adYer: 'Kombinin adı (ör. Pazar kahvaltısı)',
+    adYer: 'Kombine bir ad ver',
     varsayilanAd: 'Kombin',
     yeniBaslik: 'Yeni kombin',
     duzenleBaslik: 'Kombini düzenle',
@@ -339,6 +339,7 @@ export const tr = {
     bitiyor: 'bitmek üzere olabilir',
     sil: 'Ürünü sil',
   },
+  sayfaYok: { baslik: 'Bu sayfa bulunamadı', metin: 'Bağlantı eski ya da yanlış olabilir.', don: 'Gardıroba dön' },
   liste: {
     baslik: 'Alışveriş listesi',
     giris: 'Aldığının yanındaki işarete dokun, listeden düşsün.',
@@ -1086,6 +1087,7 @@ export const en: Metinler = {
     bitiyor: 'may be running out',
     sil: 'Delete product',
   },
+  sayfaYok: { baslik: 'Page not found', metin: 'The link may be old or wrong.', don: 'Back to wardrobe' },
   liste: {
     baslik: 'Shopping list',
     giris: 'Tap the mark next to what you bought and it drops off the list.',

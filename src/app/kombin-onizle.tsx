@@ -16,7 +16,7 @@ import { giyimGunleri, gunAnahtari, useGardirop } from '@/lib/gardirop';
 import { geriDon, siraKaydet } from '@/lib/gezinti';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
-import { renk, urunGolgesi, yazi } from '@/theme';
+import { renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 
 export default function KombinOnizle() {
   const { parcalar: ham, ad, parfum: parfumId } = useLocalSearchParams<{ parcalar?: string; ad?: string; parfum?: string }>();
@@ -108,7 +108,7 @@ export default function KombinOnizle() {
 
 const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
-  yuvarlak: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  yuvarlak: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },
   ad: { fontFamily: yazi.serif, fontSize: 38, lineHeight: 42, color: renk.metin },
   liste: { borderTopWidth: 1, borderTopColor: renk.cizgi },

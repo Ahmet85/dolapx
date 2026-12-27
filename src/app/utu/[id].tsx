@@ -11,7 +11,7 @@ import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { kirisikligiAzalt, type UtuGucu } from '@/lib/utu';
-import { renk, urunGolgesi, yazi } from '@/theme';
+import { renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 
 const GUCLER: UtuGucu[] = ['hafif', 'orta', 'guclu'];
 
@@ -127,7 +127,7 @@ const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
   sahne: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   foto: { width: '80%', height: 340, marginTop: 30, ...urunGolgesi(22, 26, 0.6) },
-  geri: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  geri: { position: 'absolute', left: 20, borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
   rozet: { position: 'absolute', right: 24 },
   onceSonra: {
     position: 'absolute',
@@ -138,7 +138,7 @@ const st = StyleSheet.create({
     borderWidth: 1,
     borderColor: renk.cizgiAcik,
     borderRadius: 20,
-    backgroundColor: 'rgba(15,14,13,0.6)',
+    backgroundColor: ustuZemin,
   },
   alt: { flex: 1, paddingHorizontal: 24, paddingTop: 20, gap: 18 },
   baslik: { fontFamily: yazi.serif, fontSize: 30, lineHeight: 34, color: renk.metin },

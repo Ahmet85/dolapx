@@ -2,18 +2,19 @@
 // Büyütülmemişken sağa/sola kaydırınca komşu örnek kombin, aşağı çekince kapanır.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cip, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { OrnekKart } from '@/components/OrnekKart';
+import { TamEkranBilgi } from '@/components/TamEkranBilgi';
 import { YakinlasanGorsel } from '@/components/YakinlasanGorsel';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { geriDon, komsular, siraAl, sonGoruleniYaz } from '@/lib/gezinti';
 import { onYukle } from '@/lib/onYukle';
 import { ornekGorunumleri, useOrnekler, type OrnekGorunumu } from '@/lib/ornekler';
-import { renk, yazi } from '@/theme';
+import { renk, ustuZemin } from '@/theme';
 
 export default function OrnekGorselTamEkran() {
   const { id, gorunum: ilk } = useLocalSearchParams<{ id: string; gorunum?: OrnekGorunumu }>();
@@ -72,18 +73,18 @@ export default function OrnekGorselTamEkran() {
         {gorunumler.length > 1 ? (
           <View style={st.cipler}>
             {gorunumler.map((g) => (
-              <Cip key={g} yazi={adlar[g]} secili={g === gorunum} onPress={() => setSecim(g)} />
+              <Cip key={g} yazi={adlar[g]} secili={g === gorunum} onPress={() => setSecim(g)} ustte />
             ))}
           </View>
         ) : null}
       </View>
 
-      <View style={[st.alt, { bottom: bottom + 16 }]} pointerEvents="none">
-        {o ? <Text style={st.ad}>{o.ad}</Text> : null}
-        {sira.length > 1 ? <Text style={st.ipucu}>{`${konum + 1} / ${sira.length}`}</Text> : null}
-        {sonraki ? <Text style={st.ipucu}>{t.ornek.dokunIpucu}</Text> : null}
-        <Text style={st.ipucu}>{t.ornek.buyutIpucu}</Text>
-      </View>
+      <TamEkranBilgi
+        ad={o?.ad}
+        sayac={sira.length > 1 ? `${konum + 1} / ${sira.length}` : undefined}
+        ipuclari={[...(sonraki ? [t.ornek.dokunIpucu] : []), t.ornek.buyutIpucu]}
+        alt={bottom + 8}
+      />
     </View>
   );
 }
@@ -91,10 +92,7 @@ export default function OrnekGorselTamEkran() {
 const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: '#000' },
   ust: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  yuvarlak: { borderColor: renk.cizgiAcik, backgroundColor: 'rgba(15,14,13,0.6)' },
+  yuvarlak: { borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
   kartAlan: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  cipler: { flexDirection: 'row', gap: 8 },
-  alt: { position: 'absolute', left: 24, right: 24, alignItems: 'center', gap: 4 },
-  ad: { fontFamily: yazi.serifItalik, fontSize: 22, color: renk.metin, textShadowColor: '#000', textShadowRadius: 8 },
-  ipucu: { fontFamily: yazi.govde, fontSize: 12, color: renk.ikincil, textShadowColor: '#000', textShadowRadius: 6 },
+  cipler: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
 });
