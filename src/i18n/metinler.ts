@@ -198,9 +198,10 @@ export const tr = {
     temizlemede: 'Temizlemede',
     dolapta: 'Dolapta',
     sirala: 'Sırala',
-    siralama: { yeni: 'Yeni eklenen', azGiyilen: 'En az giyilen', cokGiyilen: 'En çok giyilen', unutulan: 'Uzun süredir giyilmeyen' } as Record<string, string>,
+    siralama: { benim: 'Kendi sıram', yeni: 'Yeni eklenen', azGiyilen: 'En az giyilen', cokGiyilen: 'En çok giyilen', unutulan: 'Uzun süredir giyilmeyen' } as Record<string, string>,
     temizle: 'Temizle',
     sonuc: (n: number) => `${n} parça`,
+    siraIpucu: 'Yerini değiştirmek için parçaya basılı tut, sürükle.',
   },
   duzenle: { baslik: 'Parçayı düzenle', kaydet: 'Kaydet', not: 'Değiştirmek istediğin satıra dokun.' },
   hosgeldin: {
@@ -960,9 +961,10 @@ export const en: Metinler = {
     temizlemede: 'At the cleaner’s',
     dolapta: 'In wardrobe',
     sirala: 'Sort',
-    siralama: { yeni: 'Newest', azGiyilen: 'Least worn', cokGiyilen: 'Most worn', unutulan: 'Not worn for a while' },
+    siralama: { benim: 'My order', yeni: 'Newest', azGiyilen: 'Least worn', cokGiyilen: 'Most worn', unutulan: 'Not worn for a while' },
     temizle: 'Clear',
     sonuc: (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`,
+    siraIpucu: 'To move a piece, press and hold it, then drag.',
   },
   duzenle: { baslik: 'Edit piece', kaydet: 'Save', not: 'Tap the row you want to change.' },
   hosgeldin: {

@@ -52,6 +52,8 @@ interface GardiropBaglami {
   ekle: (p: YeniParca) => Promise<Parca>;
   guncelle: (id: string, degisiklik: Partial<Parca>) => void;
   sil: (id: string) => void;
+  /** Verilen parçalar, dolapta kapladıkları yerlere bu sırayla dizilir; diğerleri yerinde kalır. */
+  sirala: (idler: string[]) => void;
   bugunGiydim: (id: string) => void;
   arkaPlaniUygula: (id: string, kesikUri: string) => Promise<void>;
   orijinaleDon: (id: string) => void;
@@ -136,6 +138,14 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
             fotoyuSil(p.fotoYan);
           }
           return eski.filter((x) => x.id !== id);
+        }),
+      sirala: (idler) =>
+        kaydet((eski) => {
+          const bul = new Map(eski.map((x) => [x.id, x]));
+          const sira = idler.flatMap((id) => bul.get(id) ?? []);
+          const tasinan = new Set(sira.map((x) => x.id));
+          let i = 0;
+          return eski.map((x) => (tasinan.has(x.id) ? sira[i++] : x));
         }),
       bugunGiydim: (id) =>
         kaydet((eski) =>

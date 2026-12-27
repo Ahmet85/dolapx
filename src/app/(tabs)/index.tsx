@@ -1,7 +1,8 @@
 // Gardırop: selam, başlık, kategori sekmeleri, vitrin kartları ızgarası, arama, filtre ve + butonu.
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useMemo, useState } from 'react';
+import { type FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GununKombini } from '@/components/GununKombini';
 import { IhtiyacSatiri } from '@/components/IhtiyacSatiri';
@@ -9,7 +10,7 @@ import { TrendSatiri } from '@/components/TrendSatiri';
 import { ListeButonu } from '@/components/ListeButonu';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
-import { VitrinKart } from '@/components/VitrinKart';
+import { SiralanirIzgara } from '@/components/SiralanirIzgara';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
 import { useBasaDonen } from '@/lib/basaDon';
@@ -28,8 +29,12 @@ function selam(t: ReturnType<typeof useDil>['t']): string {
   return t.selam.gece;
 }
 
-type Siralama = 'yeni' | 'azGiyilen' | 'cokGiyilen' | 'unutulan';
-const SIRALAMALAR: Siralama[] = ['yeni', 'azGiyilen', 'cokGiyilen', 'unutulan'];
+type Siralama = 'benim' | 'yeni' | 'azGiyilen' | 'cokGiyilen' | 'unutulan';
+const SIRALAMALAR: Siralama[] = ['benim', 'yeni', 'azGiyilen', 'cokGiyilen', 'unutulan'];
+
+/** Elle sıralama kullanıldı mı (ipucu gizlenir) ve Alt sekmesi elle dizildi mi (eşofmanlar artık kendiliğinden sona atılmaz)? */
+const SIRA_ANAHTARI = 'dolapx.elleSira';
+interface ElleSira { kullanildi?: boolean; alt?: boolean }
 
 // Türkçe büyük/küçük harfe duyarsız arama.
 function kucult(m: string) {
@@ -38,7 +43,7 @@ function kucult(m: string) {
 
 export default function Gardirop() {
   const { t, dil, buyuk } = useDil();
-  const { parcalar, hazir } = useGardirop();
+  const { parcalar, hazir, sirala } = useGardirop();
   const { cinsiyet, tesettur } = useProfil();
   const ust = useSafeAreaInsets().top;
   const izgara = useBasaDonen<FlatList>('index');
@@ -50,14 +55,20 @@ export default function Gardirop() {
   const [mevsimF, setMevsimF] = useState<string[]>([]);
   const [resmiyetF, setResmiyetF] = useState<number[]>([]);
   const [durumF, setDurumF] = useState<'hepsi' | 'dolapta' | 'temizlemede'>('hepsi');
-  const [siralama, setSiralama] = useState<Siralama>('yeni');
-  const aktifFiltre = renkF.length + mevsimF.length + resmiyetF.length + (durumF !== 'hepsi' ? 1 : 0) + (siralama !== 'yeni' ? 1 : 0);
+  const [siralama, setSiralama] = useState<Siralama>('benim');
+  const [elle, setElle] = useState<ElleSira | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(SIRA_ANAHTARI)
+      .then((v) => setElle(v ? (JSON.parse(v) as ElleSira) : {}))
+      .catch(() => setElle({}));
+  }, []);
+  const aktifFiltre = renkF.length + mevsimF.length + resmiyetF.length + (durumF !== 'hepsi' ? 1 : 0) + (siralama !== 'benim' ? 1 : 0);
   const filtreTemizle = () => {
     setRenkF([]);
     setMevsimF([]);
     setResmiyetF([]);
     setDurumF('hepsi');
-    setSiralama('yeni');
+    setSiralama('benim');
   };
   const degistir = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
   // Yalnızca gardıropta bulunan renkler filtrede görünür
@@ -87,13 +98,22 @@ export default function Gardirop() {
       return kucult(metin).includes(q);
     });
     const zaman = (iso?: string) => (iso ? Date.parse(iso) : 0);
-    if (siralama === 'azGiyilen') liste.sort((a, b) => a.giyilmeSayisi - b.giyilmeSayisi);
+    if (siralama === 'yeni') liste.sort((a, b) => zaman(b.eklenme) - zaman(a.eklenme));
+    else if (siralama === 'azGiyilen') liste.sort((a, b) => a.giyilmeSayisi - b.giyilmeSayisi);
     else if (siralama === 'cokGiyilen') liste.sort((a, b) => b.giyilmeSayisi - a.giyilmeSayisi);
     else if (siralama === 'unutulan') liste.sort((a, b) => zaman(a.sonGiyilme) - zaman(b.sonGiyilme));
-    // Alt sekmesinde önce pantolon ve jean, en altta eşofman altları
-    if (aktif === 'alt' && siralama === 'yeni') liste.sort((a, b) => Number(a.altKategori === 'esofman') - Number(b.altKategori === 'esofman'));
+    // Kullanıcı kendi dizene kadar Alt sekmesinde önce pantolon ve jean, en altta eşofman altları
+    if (aktif === 'alt' && siralama === 'benim' && !elle?.alt) liste.sort((a, b) => Number(a.altKategori === 'esofman') - Number(b.altKategori === 'esofman'));
     return liste;
-  }, [parcalar, aktif, arama, dil, renkF, mevsimF, resmiyetF, durumF, siralama]);
+  }, [parcalar, aktif, arama, dil, renkF, mevsimF, resmiyetF, durumF, siralama, elle]);
+
+  const elleDiz = (idler: string[]) => {
+    sirala(idler);
+    const yeni = { kullanildi: true, alt: elle?.alt || aktif === 'alt' };
+    setElle(yeni);
+    AsyncStorage.setItem(SIRA_ANAHTARI, JSON.stringify(yeni)).catch(() => {});
+  };
+  const ipucu = elle && !elle.kullanildi && siralama === 'benim' && !arama.trim() && gorunen.length > 1 ? <Text style={st.ipucu}>{t.filtre.siraIpucu}</Text> : null;
 
   const sekmeler = [{ id: 'tumu', ad: t.gardirop.tumu }, ...doluKategoriler.map((k) => ({ id: k.id, ad: k.kisa[dil] }))];
   const bos = hazir && parcalar.length === 0;
@@ -217,34 +237,27 @@ export default function Gardirop() {
               })}
             </ScrollView>
           </View>
-          <FlatList
-            ref={izgara}
+          <SiralanirIzgara
             key={listeAnahtari}
-            data={gorunen}
-            keyExtractor={(p) => p.id}
-            numColumns={2}
-            columnWrapperStyle={{ gap: 14 }}
-            contentContainerStyle={st.izgara}
-            renderItem={({ item, index }) => (
-              <>
-                <VitrinKart
-                  parca={item}
-                  onPress={() => {
-                    siraKaydet('parca', gorunen.map((x) => x.id));
-                    router.push({ pathname: '/parca/[id]', params: { id: item.id } });
-                  }}
-                />
-                {/* Tek kalan son kart tüm satırı kaplamasın */}
-                {index === gorunen.length - 1 && gorunen.length % 2 === 1 ? <View style={{ flex: 1 }} /> : null}
-              </>
-            )}
-            ListHeaderComponent={
-              arama.trim() || aktifFiltre ? undefined
-                : aktif === 'tumu' ? <View><GununKombini /><TrendSatiri /><IhtiyacSatiri /></View>
-                : aktif === 'parfum' ? <TrendSatiri yalnizParfum />
-                : undefined
+            listeRef={izgara}
+            veri={gorunen}
+            siralanir={siralama === 'benim'}
+            onSirala={elleDiz}
+            onAc={(p) => {
+              siraKaydet('parca', gorunen.map((x) => x.id));
+              router.push({ pathname: '/parca/[id]', params: { id: p.id } });
+            }}
+            stil={st.izgara}
+            ust={
+              <View>
+                {arama.trim() || aktifFiltre ? null
+                  : aktif === 'tumu' ? <><GununKombini /><TrendSatiri /><IhtiyacSatiri /></>
+                  : aktif === 'parfum' ? <TrendSatiri yalnizParfum />
+                  : null}
+                {ipucu}
+              </View>
             }
-            ListEmptyComponent={<Text style={st.sonucYok}>{t.gardirop.sonucYok}</Text>}
+            bos={<Text style={st.sonucYok}>{t.gardirop.sonucYok}</Text>}
           />
         </>
       )}
@@ -300,6 +313,7 @@ const st = StyleSheet.create({
   sekme: { height: 44, justifyContent: 'center', borderBottomWidth: 1, marginBottom: -1 },
   sekmeYazi: { fontFamily: yazi.govdeYari, fontSize: 12, letterSpacing: 1.7 },
   izgara: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 120, gap: 20 },
+  ipucu: { fontFamily: yazi.govde, fontSize: 12, color: renk.soluk, textAlign: 'center' },
   sonucYok: { fontFamily: yazi.govde, fontSize: 14, color: renk.ikincil, textAlign: 'center', marginTop: 40 },
   ekle: {
     position: 'absolute',
