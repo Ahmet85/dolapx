@@ -274,6 +274,28 @@ export function havaMetni(hava: HavaId, sehirAd?: string, d?: HavaDurumu | null)
   return `${HAVA_TR[hava]} · ${sehirAd} şu an ${Math.round(d.sicaklik)}°, önümüzdeki 12 saat hissedilen ${Math.round(d.enDusuk)}–${Math.round(d.enYuksek)}°, yağış ihtimali %${d.yagisIhtimali}${d.kar ? ', kar' : ''}`;
 }
 
+/** Trendyol'un kısa bağlantısının (ty.gl) gittiği ürün adresi; ürün adı orada yazar. Bulunamazsa null. Claude'a gitmez. */
+export async function kisaBaglantiyiAc(adres: string): Promise<string | null> {
+  const a = await stilistAyariOku();
+  if (!a) return null;
+  const kontrol = new AbortController();
+  const zamanlayici = setTimeout(() => kontrol.abort(), 10_000);
+  try {
+    const r = await fetch(`${a.adres}/coz`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-erisim-kodu': a.kod },
+      body: JSON.stringify({ adres }),
+      signal: kontrol.signal,
+    });
+    const v = (await r.json()) as { adres?: unknown };
+    return r.ok && typeof v.adres === 'string' ? v.adres : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(zamanlayici);
+  }
+}
+
 /** Profil'deki "Kaydet ve dene": Worker'a ulaşılıyor mu, kod doğru mu? Claude'a gitmez. */
 export async function stilistiDene(a: StilistAyari): Promise<'tamam' | 'kod' | 'anahtar' | 'ulasilamadi'> {
   const kontrol = new AbortController();

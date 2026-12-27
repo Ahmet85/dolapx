@@ -1,6 +1,5 @@
 // "Dolabıma yakışır mı?": beğendiğin ürünün bağlantısını yapıştır; tür, renk ve kumaş bağlantının yazısından okunur,
 // eksik kalanı sen seçersin, parça dolaptakilerle denenir. ?metin= ile dolu açılır (alışveriş listesinden).
-import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -11,14 +10,16 @@ import { OrnekSirasi, ParcaKutusu } from '@/components/OrnekSirasi';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
-import { baglantiOku, type BaglantiBilgisi } from '@/lib/baglanti';
+import { baglantiOku, kisaBaglantiMi, type BaglantiBilgisi } from '@/lib/baglanti';
 import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { ihtiyacAdi, ihtiyacKombinleri } from '@/lib/ihtiyac';
 import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
+import { panoOku } from '@/lib/pano';
 import { useProfil } from '@/lib/profil';
+import { kisaBaglantiyiAc } from '@/lib/stilist';
 import { VARSAYILANLAR } from '@/lib/varsayilanlar';
 import { yakisirMi, type DenenenParca, type YakisirSonucu } from '@/lib/yakisir';
 import { renk, yazi } from '@/theme';
@@ -38,6 +39,30 @@ export default function Yakisir() {
   const [katSecili, setKatSecili] = useState(ilk.kategori ?? 'ust');
   const [listeId, setListeId] = useState<string | null>(null);
   const [panoNotu, setPanoNotu] = useState(false);
+  // Adında ürün yazmayan kısa bağlantı açılır; açılınca adres uzunuyla değişir, açılamayan burada tutulur
+  const [acilmayan, setAcilmayan] = useState<string | null>(null);
+  const kisa = kisaBaglantiMi(b.adres) && !b.ad ? b.adres : null;
+  const acilamadi = !!kisa && acilmayan === kisa;
+  const aciliyor = !!kisa && !acilamadi;
+  useEffect(() => {
+    if (!kisa) return;
+    let iptal = false;
+    kisaBaglantiyiAc(kisa).then((uzun) => {
+      if (iptal) return;
+      const y = uzun ? baglantiOku(uzun) : null;
+      if (!y?.ad) return setAcilmayan(kisa);
+      setB((e) => {
+        // Beklerken elle seçilen değişmez
+        const son = { ...y, ...Object.fromEntries(Object.entries(e).filter(([k, v]) => v && k !== 'adres' && k !== 'magaza')) };
+        setAcik(eksik(son));
+        return son;
+      });
+      if (y.kategori) setKatSecili(y.kategori);
+    });
+    return () => {
+      iptal = true;
+    };
+  }, [kisa]);
   const basladi = !!metin.trim() || !!b.altKategori;
 
   const oku = (m: string) => {
@@ -47,9 +72,11 @@ export default function Yakisir() {
     setAcik(eksik(y));
     if (y.kategori) setKatSecili(y.kategori);
     setListeId(null);
+    setPanoNotu(false);
+    setAcilmayan(null);
   };
   const yapistir = async () => {
-    const m = await Clipboard.getStringAsync().catch(() => '');
+    const m = await panoOku();
     setPanoNotu(!m.trim());
     if (m.trim()) oku(m.trim());
   };
@@ -105,6 +132,10 @@ export default function Yakisir() {
 
         {basladi || acik ? (
           <View>
+            {aciliyor ? (
+              <View style={st.bekle}><ActivityIndicator color={renk.vurgu} /><Text style={st.not}>{t.yakisir.aciliyor}</Text></View>
+            ) : null}
+            {acilamadi ? <Text style={[st.not, { paddingBottom: 10 }]}>{t.yakisir.acilamadi}</Text> : null}
             {b.ad || b.magaza ? <Text style={[st.not, { paddingBottom: 10 }]}>{[b.magaza, b.ad].filter(Boolean).join(' · ')}</Text> : null}
             {satirlar.map((s) => (
               <View key={s.id} style={st.satir}>
@@ -211,6 +242,7 @@ const st = StyleSheet.create({
   baslik: { fontFamily: yazi.serif, fontSize: 40, lineHeight: 44, color: renk.metin, letterSpacing: -0.4 },
   not: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
   girdi: { minHeight: 44, borderBottomWidth: 1, borderBottomColor: renk.cizgiAcik, color: renk.metin, fontFamily: yazi.govde, fontSize: 16 },
+  bekle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 10 },
   bag: { alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' },
   satir: { borderBottomWidth: 1, borderBottomColor: renk.cizgi },
   satirUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: 16 },

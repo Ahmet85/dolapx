@@ -177,6 +177,29 @@ async function gunlukSinir(env: Env): Promise<boolean> {
   return true;
 }
 
+// Trendyol'un kısa paylaşım bağlantısı: yalnız ty.gl'ye "nereye gidiyor" diye sorulur, ürün sayfası açılmaz.
+// Başka hiçbir adrese istek atılmaz (sunucu başkası adına sayfa açmak için kullanılamaz).
+async function kisaBaglantiyiCoz(ham: unknown): Promise<string | null> {
+  let u: URL;
+  try {
+    u = new URL(metin(ham, 300));
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' || u.hostname !== 'ty.gl' || u.port) return null;
+  try {
+    const r = await fetch(`https://ty.gl${u.pathname}`, { redirect: 'manual', signal: AbortSignal.timeout(8000) });
+    const yer = r.headers.get('location');
+    if (!yer) return null;
+    const ara = new URL(yer);
+    const son = new URL(ara.searchParams.get('adjust_redirect') ?? yer);
+    if (son.protocol !== 'https:' || !(son.hostname === 'trendyol.com' || son.hostname.endsWith('.trendyol.com'))) return null;
+    return `${son.origin}${son.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const origin = izinliKaynak(req.headers.get('origin'));
@@ -200,10 +223,18 @@ export default {
       const kod = !!env.ERISIM_KODU && esit(req.headers.get('x-erisim-kodu') ?? '', env.ERISIM_KODU);
       return cevap({ tamam: true, kod, anahtar: !!env.ANTHROPIC_API_KEY, model: MODEL }, 200, origin);
     }
-    if (url.pathname !== '/kombin' || req.method !== 'POST') return cevap({ hata: 'bulunamadi' }, 404, origin);
+    // Kısa bağlantıyı açma: Claude'a gitmez, ücret yazmaz
+    const coz = url.pathname === '/coz';
+    if ((url.pathname !== '/kombin' && !coz) || req.method !== 'POST') return cevap({ hata: 'bulunamadi' }, 404, origin);
     if (!origin) return cevap({ hata: 'kaynak' }, 403, null);
     if (!env.ERISIM_KODU || !esit(req.headers.get('x-erisim-kodu') ?? '', env.ERISIM_KODU)) return cevap({ hata: 'kod' }, 401, origin);
     if (Number(req.headers.get('content-length') ?? 0) > 150_000) return cevap({ hata: 'buyuk' }, 413, origin);
+
+    if (coz) {
+      const g = (await req.json().catch(() => null)) as { adres?: unknown } | null;
+      const adres = await kisaBaglantiyiCoz(g?.adres);
+      return adres ? cevap({ adres }, 200, origin) : cevap({ hata: 'acilmadi' }, 404, origin);
+    }
 
     let istek: Istek | null = null;
     try {

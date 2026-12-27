@@ -66,6 +66,8 @@ function turBul(metin: string): { kategori: string; altKategori: string } | null
 }
 
 export const adresGuvenli = (x: unknown): x is string => typeof x === 'string' && /^https?:\/\/[^\s]+$/i.test(x);
+/** Adında ürün yazmayan kısa bağlantı mı (yalnız Trendyol'unki açılabiliyor). */
+export const kisaBaglantiMi = (adres?: string): adres is string => !!adres && /^https:\/\/ty\.gl\//i.test(adres);
 export const baglantiVarMi = (metin: string) => /https?:\/\/\S+/i.test(metin);
 
 export function baglantiOku(metin: string): BaglantiBilgisi {
