@@ -202,7 +202,7 @@ export const tr = {
     temizle: 'Temizle',
     sonuc: (n: number) => `${n} parça`,
   },
-  duzenle: { baslik: 'Parçayı düzenle', kaydet: 'Kaydet' },
+  duzenle: { baslik: 'Parçayı düzenle', kaydet: 'Kaydet', not: 'Değiştirmek istediğin satıra dokun.' },
   hosgeldin: {
     etiket: 'Hoş geldin',
     baslik: 'Gardırobun, kişisel stilistinle.',
@@ -964,7 +964,7 @@ export const en: Metinler = {
     temizle: 'Clear',
     sonuc: (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`,
   },
-  duzenle: { baslik: 'Edit piece', kaydet: 'Save' },
+  duzenle: { baslik: 'Edit piece', kaydet: 'Save', not: 'Tap the row you want to change.' },
   hosgeldin: {
     etiket: 'Welcome',
     baslik: 'Your wardrobe, with a personal stylist.',

@@ -21,7 +21,7 @@ import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { altKategoriBul, kategoriBul } from '@/lib/kategoriler';
 import { mevsimMetni, para } from '@/lib/ozet';
 import { parfumBilgisi } from '@/lib/parfum';
-import { renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
+import { kose, renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 
 export default function ParcaDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -175,7 +175,13 @@ export default function ParcaDetay() {
 
         <View style={st.icerik}>
           <View style={{ gap: 6 }}>
-            <Etiket renk={renk.vurgu}>{parfumMu ? t.detay.kullanim(parca.giyilmeSayisi) : t.detay.giyilme(parca.giyilmeSayisi)}</Etiket>
+            <View style={st.adUst}>
+              <Etiket renk={renk.vurgu}>{parfumMu ? t.detay.kullanim(parca.giyilmeSayisi) : t.detay.giyilme(parca.giyilmeSayisi)}</Etiket>
+              <Pressable accessibilityRole="button" accessibilityLabel={t.detay.duzenle} hitSlop={6} onPress={() => router.push({ pathname: '/parca-ekle', params: { id: parca.id } })} style={st.duzenle}>
+                <Simge ad="kalem" boyut={14} renk={renk.vurgu} kalinlik={1.4} />
+                <Etiket renk={renk.vurgu}>{t.detay.duzenle}</Etiket>
+              </Pressable>
+            </View>
             <Text style={st.ad}>{parca.ad}</Text>
             {temizlemede ? <Etiket>{t.detay.temizlemede}</Etiket> : null}
           </View>
@@ -243,12 +249,6 @@ export default function ParcaDetay() {
                   />
                 ) : null}
                 <Buton
-                  yazi={t.detay.duzenle}
-                  tur="ikincil"
-                  onPress={() => router.push({ pathname: '/parca-ekle', params: { id: parca.id } })}
-                  simge={<Simge ad="kalem" boyut={16} kalinlik={1.4} />}
-                />
-                <Buton
                   yazi={t.ilan.sat}
                   tur="ikincil"
                   onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: parca.id } })}
@@ -274,6 +274,8 @@ const st = StyleSheet.create({
   sol: { left: 20 },
   sag: { right: 20 },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },
+  adUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  duzenle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingHorizontal: 14, borderWidth: 1, borderColor: renk.cizgiAcik, borderRadius: kose.buton },
   ad: { fontFamily: yazi.serif, fontSize: 38, lineHeight: 42, color: renk.metin },
   liste: { borderTopWidth: 1, borderTopColor: renk.cizgi },
   satir: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderBottomWidth: 1, borderBottomColor: renk.cizgi },

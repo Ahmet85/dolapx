@@ -37,8 +37,8 @@ export default function Liste() {
     return [{ o, ad, alt: [marka, o.magaza, o.parca ? o.ad : undefined, u && u.durum !== 'var' ? t.bakim.durum[u.durum] : undefined].filter(Boolean).join(' · '), magazalar }];
   });
   const bolumler = [
-    { ad: t.liste.bakim, satirlar: satirlar.filter((s) => s.o.bakimId) },
     { ad: t.liste.kiyafet, satirlar: satirlar.filter((s) => s.o.parca) },
+    { ad: t.liste.bakim, satirlar: satirlar.filter((s) => s.o.bakimId) },
     { ad: t.liste.diger, satirlar: satirlar.filter((s) => !s.o.bakimId && !s.o.parca) },
   ].filter((b) => b.satirlar.length);
 

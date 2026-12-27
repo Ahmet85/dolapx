@@ -316,13 +316,15 @@ function ParcaEkle({ id, oncekiEklendi, alinan, on }: { alinan?: string; id?: st
 
         <View style={st.form}>
           <View style={{ gap: 6 }}>
-            <View style={st.degerSatir}>
-              <Simge ad="yildiz" boyut={13} renk={renk.vurgu} kalinlik={1.6} />
-              {tahmin === 'calisiyor' ? <ActivityIndicator size="small" color={renk.vurgu} /> : null}
-              <Etiket renk={renk.vurgu}>
-                {tahmin === 'calisiyor' ? t.ekle.tahminCalisiyor : tahmin === 'hazir' ? t.ekle.tahminHazir : tahmin === 'olmadi' ? t.ekle.tahminOlmadi : etiketlemeDestekleniyor ? t.ekle.tahminBekliyor : t.ekle.yzSonra}
-              </Etiket>
-            </View>
+            {mevcut ? null : (
+              <View style={st.degerSatir}>
+                <Simge ad="yildiz" boyut={13} renk={renk.vurgu} kalinlik={1.6} />
+                {tahmin === 'calisiyor' ? <ActivityIndicator size="small" color={renk.vurgu} /> : null}
+                <Etiket renk={renk.vurgu}>
+                  {tahmin === 'calisiyor' ? t.ekle.tahminCalisiyor : tahmin === 'hazir' ? t.ekle.tahminHazir : tahmin === 'olmadi' ? t.ekle.tahminOlmadi : etiketlemeDestekleniyor ? t.ekle.tahminBekliyor : t.ekle.yzSonra}
+                </Etiket>
+              </View>
+            )}
             <TextInput
               value={ad}
               onChangeText={setAd}
@@ -332,7 +334,7 @@ function ParcaEkle({ id, oncekiEklendi, alinan, on }: { alinan?: string; id?: st
               multiline
               accessibilityLabel={t.ekle.adYer}
             />
-            <Text style={st.not}>{etiketlemeDestekleniyor ? t.ekle.tahminNot : t.ekle.yzNot}</Text>
+            <Text style={st.not}>{mevcut ? t.duzenle.not : etiketlemeDestekleniyor ? t.ekle.tahminNot : t.ekle.yzNot}</Text>
           </View>
 
           <View style={st.liste}>

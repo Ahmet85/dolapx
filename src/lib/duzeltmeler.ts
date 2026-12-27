@@ -5,6 +5,9 @@ import type { Parca } from './gardirop';
 type Duzeltme = { [A in keyof Parca]?: [Parca[A], Parca[A]] };
 
 const DUZELTMELER: Record<string, Duzeltme> = {
+  // 16 Aralık paketinde adına bakılıp üste konmuştu; ikisi de dış giyim
+  'gard-151226-k01': { kategori: ['ust', 'dis'], altKategori: ['hirka', 'kaban'] },
+  'gard-151226-g01': { kategori: ['ust', 'dis'], altKategori: ['gomlek', 'ceket'] },
   mx649eg167d0u9: { ad: ['Taba Ceket', 'Taba Deri Ceket'], kumas: [undefined, 'deri'] },
   mx649easanrzrd: { ad: ['Lacivert Blazer', 'Antrasit Blazer'], renk: ['lacivert', 'antrasit'] },
   mx649e81ugiurn: { ad: ['Kamuflaj Gri Eşofman altı', 'Gri Kapitone Eşofman altı'], desen: ['kamuflaj', 'duz'], kumas: ['pamuk', 'polyester'], sicaklik: [3, 4] },
