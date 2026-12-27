@@ -13,6 +13,8 @@ export const tr = {
     sonucYok: 'Bu aramaya uyan parça yok.',
     ekle: 'Parça ekle',
     depoDolu: 'Tarayıcı deposu doldu; son değişiklik kaydedilemedi. Bu deneme sürümünde birkaç parça silerek yer açabilirsin.',
+    okunamadiBaslik: 'Dolabın açılamadı',
+    okunamadi: 'Dolabın şu an okunamadı. Parçaların silinmedi; onları korumak için değişiklik kaydedilmiyor. Uygulamayı kapatıp yeniden aç.',
   },
   ekle: {
     baslik: 'Yeni parça',
@@ -777,6 +779,8 @@ export const en: Metinler = {
     sonucYok: 'No pieces match this search.',
     ekle: 'Add piece',
     depoDolu: 'Browser storage is full; the last change could not be saved. In this trial version you can delete a few pieces to free up space.',
+    okunamadiBaslik: 'Wardrobe not loaded',
+    okunamadi: 'Your wardrobe could not be read right now. Nothing was deleted; changes are not saved to keep it safe. Close and reopen the app.',
   },
   ekle: {
     baslik: 'New piece',

@@ -1,8 +1,8 @@
 // Kaydedilen kombinler ve 👎 alanlar (şimdilik cihazda; Supabase gelince `outfits` tablosuna taşınacak).
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { anaAnahtar, anaIdler } from './ciftGorunum';
 import { ayniGun, type Parca } from './gardirop';
+import { guvenliOku, guvenliYaz, nesneMi, yazmayaAc } from './guvenliKayit';
 import { roleGoreSirala, rolu, type EtkinlikId, type KombinOgesi } from './tarz';
 
 export interface KayitliKombin {
@@ -51,8 +51,12 @@ export function KombinSaglayici({ children }: { children: ReactNode }) {
   const [hazir, setHazir] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(ANAHTAR)
-      .then((v) => v && setDepo(anaya({ kombinler: [], begenilmeyen: [], begenilen: [], ...JSON.parse(v) })))
+    guvenliOku<Partial<Depo>>(ANAHTAR, nesneMi)
+      .then((v) => {
+        const okunan = v && anaya({ kombinler: [], begenilmeyen: [], begenilen: [], ...v });
+        yazmayaAc(ANAHTAR);
+        if (okunan) setDepo(okunan);
+      })
       .catch(() => {})
       .finally(() => setHazir(true));
   }, []);
@@ -61,7 +65,7 @@ export function KombinSaglayici({ children }: { children: ReactNode }) {
     const yaz = (degistir: (d: Depo) => Depo) =>
       setDepo((eski) => {
         const yeni = degistir(eski);
-        AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
+        guvenliYaz(ANAHTAR, yeni).catch(() => {});
         return yeni;
       });
     return {

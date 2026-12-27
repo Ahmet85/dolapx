@@ -1,6 +1,6 @@
 // Profil (şimdilik cihazda). Supabase gelince `profiles` tablosuna taşınacak.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { guvenliOku, guvenliYaz, nesneMi, yazmayaAc } from './guvenliKayit';
 import type { Cinsiyet } from './kategoriler';
 
 const ANAHTAR = 'dolapx.profil';
@@ -39,8 +39,11 @@ export function ProfilSaglayici({ children }: { children: ReactNode }) {
   const [hazir, setHazir] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(ANAHTAR)
-      .then((v) => v && setProfil({ ...BOS, ...JSON.parse(v) }))
+    guvenliOku<Partial<Profil>>(ANAHTAR, nesneMi)
+      .then((v) => {
+        yazmayaAc(ANAHTAR);
+        if (v) setProfil({ ...BOS, ...v });
+      })
       .catch(() => {})
       .finally(() => setHazir(true));
   }, []);
@@ -49,7 +52,7 @@ export function ProfilSaglayici({ children }: { children: ReactNode }) {
     const guncelle = (degisiklik: Partial<Profil>) =>
       setProfil((eski) => {
         const yeni = { ...eski, ...degisiklik };
-        AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
+        guvenliYaz(ANAHTAR, yeni).catch(() => {});
         return yeni;
       });
     return { ...profil, hazir, guncelle, cinsiyetSec: (cinsiyet) => guncelle({ cinsiyet }) };

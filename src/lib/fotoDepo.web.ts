@@ -14,20 +14,36 @@ function db(): Promise<IDBDatabase> {
     dbSozu = new Promise((coz, red) => {
       const istek = indexedDB.open(DB_ADI, 1);
       istek.onupgradeneeded = () => istek.result.createObjectStore(DEPO);
-      istek.onsuccess = () => coz(istek.result);
-      istek.onerror = () => red(istek.error);
+      istek.onsuccess = () => {
+        istek.result.onclose = () => (dbSozu = null);
+        coz(istek.result);
+      };
+      istek.onerror = () => {
+        dbSozu = null;
+        red(istek.error);
+      };
     });
   }
   return dbSozu;
 }
 
-async function islem<T>(kip: IDBTransactionMode, yap: (d: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function tekIslem<T>(kip: IDBTransactionMode, yap: (d: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const d = await db();
   return new Promise((coz, red) => {
     const istek = yap(d.transaction(DEPO, kip).objectStore(DEPO));
     istek.onsuccess = () => coz(istek.result);
     istek.onerror = () => red(istek.error);
   });
+}
+
+// iPhone arka plandan dönünce depo bağlantısı kopabiliyor: bir kez yeniden bağlanıp dener.
+async function islem<T>(kip: IDBTransactionMode, yap: (d: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  try {
+    return await tekIslem(kip, yap);
+  } catch {
+    dbSozu = null;
+    return tekIslem(kip, yap);
+  }
 }
 
 async function resmeCevir(uri: string): Promise<HTMLImageElement> {
@@ -80,7 +96,8 @@ export async function fotolariYukle(refler: string[]): Promise<void> {
     refler
       .filter((r) => r.startsWith(ONEK) && !adresler.has(r))
       .map(async (r) => {
-        const blob = await islem<Blob | undefined>('readonly', (d) => d.get(r.slice(ONEK.length)));
+        // Tek fotoğrafın okunamaması ötekileri durdurmasın
+        const blob = await islem<Blob | undefined>('readonly', (d) => d.get(r.slice(ONEK.length))).catch(() => undefined);
         if (blob) adresler.set(r, URL.createObjectURL(blob));
       }),
   );

@@ -1,10 +1,10 @@
 // Örnek hazır kombinler: stilist seçkisinden gelen kombinler, giyilmiş halde görselleriyle.
 // Görseller kodda değil, yalnızca cihazda durur (içe aktarma dosyasıyla gelir).
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { anaIdler } from './ciftGorunum';
 import { fotolariYukle, fotoyuSakla, fotoyuSil } from './fotoDepo';
 import type { Parca } from './gardirop';
+import { guvenliOku, guvenliYaz, yazmayaAc } from './guvenliKayit';
 import { sanalParca } from './ihtiyac';
 import { kombinOgeleri } from './kombinler';
 import { roleGoreSirala, rolu, type EtkinlikId, type KombinOgesi } from './tarz';
@@ -90,11 +90,11 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
   const [hazir, setHazir] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(ANAHTAR)
+    guvenliOku<OrnekKombin[]>(ANAHTAR, Array.isArray)
       .then(async (v) => {
-        if (!v) return;
-        const liste = (JSON.parse(v) as OrnekKombin[]).map((o) => ({ ...o, parcaIdler: anaIdler(o.parcaIdler) }));
+        const liste = (v ?? []).map((o) => ({ ...o, parcaIdler: anaIdler(o.parcaIdler) }));
         await fotolariYukle(liste.flatMap(gorselleri)).catch(() => {});
+        yazmayaAc(ANAHTAR);
         setOrnekler(liste);
       })
       .catch(() => {})
@@ -104,7 +104,7 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
   const degistir = (f: (eski: OrnekKombin[]) => OrnekKombin[]) =>
     setOrnekler((eski) => {
       const liste = f(eski);
-      AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste)).catch(() => {});
+      guvenliYaz(ANAHTAR, liste).catch(() => {});
       return liste;
     });
 
@@ -148,7 +148,7 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
         // Güncellenen örnek yerinde kalır, yeniler sona eklenir
         const eskiler = new Set(ornekler.map((o) => o.id));
         const liste = [...ornekler.map((o) => yeni.find((y) => y.id === o.id) ?? o), ...yeni.filter((y) => !eskiler.has(y.id))];
-        await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
+        await guvenliYaz(ANAHTAR, liste);
         setOrnekler(liste);
         return yeni.length;
       },

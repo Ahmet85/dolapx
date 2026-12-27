@@ -47,7 +47,7 @@ function kucult(m: string) {
 
 export default function Gardirop() {
   const { t, dil, buyuk } = useDil();
-  const { parcalar, hazir, sirala } = useGardirop();
+  const { parcalar, hazir, okunamadi, sirala } = useGardirop();
   const { cinsiyet, tesettur } = useProfil();
   const ust = useSafeAreaInsets().top;
   const izgara = useBasaDonen<FlatList>('index');
@@ -218,9 +218,9 @@ export default function Gardirop() {
       {bos ? (
         <View style={st.bos}>
           <Simge ad="aski" boyut={44} renk={renk.vurgu} kalinlik={1} />
-          <Text style={st.bosBaslik}>{t.gardirop.bosBaslik}</Text>
-          <Text style={st.bosMetin}>{t.gardirop.bosMetin}</Text>
-          <Buton yazi={t.gardirop.bosButon} onPress={() => router.push('/parca-ekle')} style={{ alignSelf: 'stretch', marginTop: 12 }} />
+          <Text style={st.bosBaslik}>{okunamadi ? t.gardirop.okunamadiBaslik : t.gardirop.bosBaslik}</Text>
+          <Text style={st.bosMetin}>{okunamadi ? t.gardirop.okunamadi : t.gardirop.bosMetin}</Text>
+          {okunamadi ? null : <Buton yazi={t.gardirop.bosButon} onPress={() => router.push('/parca-ekle')} style={{ alignSelf: 'stretch', marginTop: 12 }} />}
         </View>
       ) : (
         <>

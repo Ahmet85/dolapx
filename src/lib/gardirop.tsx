@@ -1,12 +1,12 @@
 // Gardırop deposu (şimdilik cihazda: AsyncStorage + uygulama klasörüne kopyalanan fotoğraflar).
 // Supabase gelince `items` tablosu ve fotoğraf deposuyla aynı arayüz korunarak değiştirilecek.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Platform } from 'react-native';
 import { useDil } from '@/i18n';
 import { fotolariYukle, fotoyuSakla, fotoyuSil, tasinmaliMi } from './fotoDepo';
 import { ciftleriBirlestir } from './ciftGorunum';
 import { etiketDuzelt } from './duzeltmeler';
+import { guvenliOku, guvenliYaz, yazilabilir, yazmayaAc } from './guvenliKayit';
 
 export type Puan = 1 | 2 | 3 | 4 | 5;
 
@@ -42,6 +42,11 @@ export type YeniParca = Omit<Parca, 'id' | 'durum' | 'giyilmeSayisi' | 'eklenme'
 
 const ANAHTAR = 'dolapx.parcalar';
 
+function uyar(metin: string) {
+  if (Platform.OS === 'web') window.alert(metin);
+  else Alert.alert(metin);
+}
+
 function yeniId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -49,6 +54,8 @@ function yeniId(): string {
 interface GardiropBaglami {
   parcalar: Parca[];
   hazir: boolean;
+  /** Dolap bu açılışta okunamadı: boş görünür ama silinmemiştir, değişiklik kaydedilmez. */
+  okunamadi: boolean;
   ekle: (p: YeniParca) => Promise<Parca>;
   guncelle: (id: string, degisiklik: Partial<Parca>) => void;
   sil: (id: string) => void;
@@ -71,38 +78,52 @@ const Baglam = createContext<GardiropBaglami | null>(null);
 export function GardiropSaglayici({ children }: { children: ReactNode }) {
   const [parcalar, setParcalar] = useState<Parca[]>([]);
   const [hazir, setHazir] = useState(false);
+  const [okunamadi, setOkunamadi] = useState(false);
   const { t } = useDil();
 
   useEffect(() => {
     (async () => {
-      const v = await AsyncStorage.getItem(ANAHTAR);
-      let liste: Parca[] = v ? JSON.parse(v) : [];
+      const okunan = (await guvenliOku<Parca[]>(ANAHTAR, Array.isArray)) ?? [];
+      let liste = okunan;
       // Eski web sürümünde fotoğraflar localStorage'da (data: adresi) duruyordu; büyük depoya taşı.
       if (liste.some((p) => tasinmaliMi(p.foto))) {
         liste = await Promise.all(
-          liste.map(async (p) => (tasinmaliMi(p.foto) ? { ...p, foto: await fotoyuSakla(p.foto, p.id, 'orijinal') } : p)),
+          liste.map(async (p) => (tasinmaliMi(p.foto) ? { ...p, foto: await fotoyuSakla(p.foto, p.id, 'orijinal').catch(() => p.foto) } : p)),
         );
-        await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
       }
       const duzgun = ciftleriBirlestir(liste.map(etiketDuzelt));
       if (duzgun.length !== liste.length || duzgun.some((p, i) => p !== liste[i])) {
         liste = duzgun;
-        await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
       }
-      await fotolariYukle(liste.flatMap((p) => [p.foto, p.fotoOrijinal ?? '', p.fotoUtusuz ?? '', p.fotoYan ?? ''].filter(Boolean)));
+      // Fotoğraf okunamazsa parça yine listede kalır
+      await fotolariYukle(liste.flatMap((p) => [p.foto, p.fotoOrijinal ?? '', p.fotoUtusuz ?? '', p.fotoYan ?? ''].filter(Boolean))).catch(() => {});
+      yazmayaAc(ANAHTAR);
       setParcalar(liste);
+      if (liste !== okunan) await guvenliYaz(ANAHTAR, liste).catch(() => {});
     })()
-      .catch(() => {})
+      .catch(() => setOkunamadi(true))
       .finally(() => setHazir(true));
   }, []);
 
+  useEffect(() => {
+    if (okunamadi) uyar(t.gardirop.okunamadi);
+  }, [okunamadi, t]);
+
+  /** Ekleme ekranları "eklendi" demesin diye okunmamış dolapta hata verir. */
+  const kilitliyseDur = useCallback(() => {
+    if (yazilabilir(ANAHTAR)) return;
+    uyar(t.gardirop.okunamadi);
+    throw new Error('kayit-okunmadi');
+  }, [t]);
+
   const kaydet = useCallback((degistir: (eski: Parca[]) => Parca[]) => {
+    if (!yazilabilir(ANAHTAR)) {
+      uyar(t.gardirop.okunamadi);
+      return;
+    }
     setParcalar((eski) => {
       const yeni = degistir(eski);
-      AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {
-        if (Platform.OS === 'web') window.alert(t.gardirop.depoDolu);
-        else Alert.alert(t.gardirop.depoDolu);
-      });
+      guvenliYaz(ANAHTAR, yeni).catch(() => uyar(t.gardirop.depoDolu));
       return yeni;
     });
   }, [t]);
@@ -111,7 +132,9 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
     () => ({
       parcalar,
       hazir,
+      okunamadi,
       ekle: async ({ fotoKesik, ...p }) => {
+        kilitliyseDur();
         const id = yeniId();
         const orijinal = await fotoyuSakla(p.foto, id, 'orijinal');
         const kesik = fotoKesik ? await fotoyuSakla(fotoKesik, `${id}-kesik`, 'kesik') : undefined;
@@ -189,6 +212,7 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
           }),
         ),
       iceAktar: async (gelen, guncelle = false) => {
+        kilitliyseDur();
         const mevcut = new Map(parcalar.map((x) => [x.id, x]));
         const goruldu = new Set<string>();
         const eklenen: Parca[] = [];
@@ -235,7 +259,7 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
         return { eklenen, guncellenen: yenilenen.size, atlanan: goruldu.size - eklenen.length - yenilenen.size };
       },
     }),
-    [parcalar, hazir, kaydet],
+    [parcalar, hazir, okunamadi, kaydet, kilitliyseDur],
   );
 
   return <Baglam.Provider value={deger}>{children}</Baglam.Provider>;
