@@ -14,8 +14,10 @@ import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { baglantiOku, kisaBaglantiMi, type BaglantiBilgisi } from '@/lib/baglanti';
-import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
+import { giydirDestekleniyor, urunuKirp } from '@/lib/banaGiydir';
+import { bakimDegistir, listeFotoAnahtari, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
+import { fotoyuSakla } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { benzerSozu } from '@/lib/benzer';
@@ -149,11 +151,14 @@ export default function Yakisir() {
   const parca = denenen && { kategori: denenen.kategori, altKategori: denenen.altKategori, renk: denenen.renk, kumas: denenen.kumas };
   const benzer = b.kategori && b.altKategori ? benzerSozu({ ...b, kategori: b.kategori, altKategori: b.altKategori }, cinsiyet) : '';
   const listede = !!listeId && liste.some((o) => o.id === listeId);
-  const listeDegis = () => {
+  const listeDegis = async () => {
     if (listeId && listede) return bakimDegistir((v) => ({ ...v, liste: v.liste.filter((o) => o.id !== listeId) }));
     const id = yeniKimlik();
     setListeId(id);
-    if (parca) bakimDegistir((v) => ({ ...v, liste: [...v.liste, { id, parca, ad: b.ad, adres: b.adres, magaza: b.magaza }] }));
+    if (!parca) return;
+    // Ekran görüntüsündeki kıyafet listede kalır: "Bana giydir" onu kullanır
+    const foto = goruntu && nokta ? await urunuKirp(goruntu.uri, nokta, parca.kategori).then((u) => fotoyuSakla(u, listeFotoAnahtari(id), 'kesik')).catch(() => undefined) : undefined;
+    bakimDegistir((v) => ({ ...v, liste: [...v.liste, { id, parca, ad: b.ad, adres: b.adres, magaza: b.magaza, foto }] }));
   };
   // Ev giyimi ve parfüm kombine girmediği için burada denenmez
   const kategoriler = kategorileriSirala(cinsiyet, tesettur).filter((k) => k.id !== 'ev' && k.id !== 'parfum' && (!k.tesettur || tesettur));
@@ -267,12 +272,13 @@ export default function Yakisir() {
             <Sonuc denenen={denenen} />
             <View style={{ gap: 10 }}>
               <Buton yazi={listede ? t.ihtiyac.listede : t.ihtiyac.listeye} onPress={listeDegis} tur={listede ? 'ikincil' : 'ana'} />
+              {listede && giydirDestekleniyor ? <Buton yazi={t.giydir.ac} onPress={() => router.push({ pathname: '/giydir/[id]', params: { id: listeId! } })} /> : null}
               <Buton
                 yazi={t.yakisir.aldim}
                 tur="ikincil"
                 onPress={() => {
                   if (listede) listeDegis(); // alındı: listeden düşer
-                  router.push({ pathname: '/parca-ekle', params: { kategori: parca.kategori, tur: parca.altKategori, renk: parca.renk, ...(parca.kumas ? { kumas: parca.kumas } : {}) } });
+                  router.push({ pathname: '/parca-ekle', params: { ...(listeId ? { alinan: listeId } : {}), kategori: parca.kategori, tur: parca.altKategori, renk: parca.renk, ...(parca.kumas ? { kumas: parca.kumas } : {}) } });
                 }}
               />
             </View>

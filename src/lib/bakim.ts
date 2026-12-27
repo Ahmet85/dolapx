@@ -85,6 +85,7 @@ export interface ListeOgesi {
   ad?: string; // elle yazılan ya da bağlantıdan okunan ürün adı
   adres?: string; // yapıştırılan ürün bağlantısı
   magaza?: string;
+  foto?: string; // kıyafetin görseli (ekran görüntüsünden kırpılmış); fotoDepo ref, yedekte data: adresi
 }
 
 export interface BakimVerisi {

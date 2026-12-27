@@ -73,6 +73,9 @@ function bolgeBul(img: HTMLImageElement, nx: number, ny: number) {
   return { kutu, rgb };
 }
 
+/** Dokunulan kıyafetin görüntüdeki yeri (resim pikseli); bulunamazsa null. */
+export const kiyafetKutusu = (img: HTMLImageElement, x: number, y: number) => bolgeBul(img, x, y).kutu;
+
 function renkAdi([r, g, b]: number[]): string {
   // Lacivert kumaş ekranda siyaha çok yakındır; ayıran, mavinin biraz fazla olması
   const sari = (r + g) / 2;

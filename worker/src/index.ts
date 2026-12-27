@@ -9,6 +9,8 @@ export interface Env {
   ANTHROPIC_API_KEY: string; // gizli: `npx wrangler secret put ANTHROPIC_API_KEY`
   ERISIM_KODU: string; // gizli: `npx wrangler secret put ERISIM_KODU` (Profil'e yapıştırılan kişisel kod)
   GUNLUK_SINIR?: string; // wrangler.toml [vars]; varsayılan 40
+  GIYDIR_SINIRI?: string; // günde kaç giydirme görseli; varsayılan 6 (ücretsiz pay ≈6 görsel)
+  AI?: Ai; // Workers AI: giydirme görseli
   SAYAC?: KVNamespace; // isteğe bağlı: varsa günlük istek sınırı uygulanır
 }
 
@@ -200,6 +202,69 @@ async function kisaBaglantiyiCoz(ham: unknown): Promise<string | null> {
   }
 }
 
+// "Üzerimde göster": boydan fotoğraf + ürün + dolap parçaları → giydirilmiş görsel (Workers AI, FLUX.2 klein 9B).
+// Talimat burada sabittir; uygulama yalnız kısa parça adları yollar. Görseller burada saklanmaz, günlüğe yazılmaz.
+const GIYDIR_MODELI = '@cf/black-forest-labs/flux-2-klein-9b';
+const GORSEL_ALANLARI = ['ben', 'yuz', 'urun', 'pano'] as const;
+const sadeAd = (x: unknown) => metin(x, 60).replace(/[^A-Za-z0-9 ,/'-]/g, '').trim();
+const YERLER = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
+function giydirTalimati(urun: string, parcalar: string[], dis: boolean): string {
+  return (
+    'Photorealistic edit of image 0. Keep exactly the same person as in image 0 and image 1 (image 1 is a close-up of the face): identical face, hair, facial hair, skin, body shape, height, pose and hand position, and the same background and light. Full body from head to shoes in frame. ' +
+    `Replace all of the person's clothes with these garments. From image 2: the ${urun}. Copy its exact colour, material, cut, collar, closure and pockets; do not add pockets, zips, logos or text that are not visible. Ignore any other person, text, buttons or app interface in image 2. ` +
+    (parcalar.length ? `From image 3 (a grid on white): ${parcalar.map((p, i) => `${YERLER[i]}: ${p}`).join('; ')}. Copy each garment's exact colour, pattern and details. ` : '') +
+    (dis ? 'The outer garment is worn open over the top so both are visible; it covers the sleeves and sides of the top. ' : '') +
+    (parcalar.length ? `Never transfer letters, badges, stripes, prints or colours from one garment to another: the ${urun} has only what is visible on it in image 2, and is otherwise plain. ` : '') +
+    'Natural fit and folds, real photograph.'
+  );
+}
+
+async function giydir(req: Request, env: Env, origin: string): Promise<Response> {
+  if (!env.AI) return cevap({ hata: 'servis' }, 502, origin);
+  const f = await req.formData().catch(() => null);
+  const urun = sadeAd(f?.get('urunAdi'));
+  if (!f || !urun) return cevap({ hata: 'istek' }, 400, origin);
+  const parcalar = f.getAll('parcaAdi').map(sadeAd).filter(Boolean).slice(0, 4);
+  const giden = new FormData();
+  let n = 0;
+  for (const alan of GORSEL_ALANLARI) {
+    const g = f.get(alan) as unknown;
+    if (alan === 'pano' && !parcalar.length) continue;
+    if (!(g instanceof Blob) || g.type !== 'image/jpeg' || g.size > 400_000) return cevap({ hata: 'istek' }, 400, origin);
+    giden.append(`input_image_${n++}`, g, `${alan}.jpg`);
+  }
+  const olcu = (ad: string) => {
+    const s = Math.round(Number(f.get(ad)) / 16) * 16;
+    return s >= 512 && s <= 1536 ? s : 0;
+  };
+  const en = olcu('en');
+  const boy = olcu('boy');
+  if (!en || !boy || en * boy > 1_060_000) return cevap({ hata: 'istek' }, 400, origin);
+  giden.append('prompt', giydirTalimati(urun, parcalar, f.get('dis') === '1'));
+  giden.append('width', String(en));
+  giden.append('height', String(boy));
+
+  const sinir = Number(env.GIYDIR_SINIRI ?? 6) || 6;
+  const anahtar = `giydir:${new Date().toISOString().slice(0, 10)}`;
+  const sayi = Number((await env.SAYAC?.get(anahtar)) ?? 0);
+  if (sayi >= sinir) return cevap({ hata: 'sinir' }, 429, origin);
+  try {
+    const paket = new Response(giden);
+    const y = (await env.AI.run(GIYDIR_MODELI as Parameters<Ai['run']>[0], {
+      multipart: { body: paket.body, contentType: paket.headers.get('content-type') },
+    } as never)) as { image?: string };
+    if (!y?.image) return cevap({ hata: 'servis' }, 502, origin);
+    await env.SAYAC?.put(anahtar, String(sayi + 1), { expirationTtl: 60 * 60 * 48 });
+    return cevap({ gorsel: y.image, kalan: sinir - sayi - 1 }, 200, origin);
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e);
+    console.error('giydir', m.slice(0, 200));
+    if (/neurons|allocation|4006/i.test(m)) return cevap({ hata: 'sinir' }, 429, origin);
+    return cevap({ hata: /nsfw|flagged|safety|moderat/i.test(m) ? 'ret' : 'servis' }, 502, origin);
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const origin = izinliKaynak(req.headers.get('origin'));
@@ -225,11 +290,13 @@ export default {
     }
     // Kısa bağlantıyı açma: Claude'a gitmez, ücret yazmaz
     const coz = url.pathname === '/coz';
-    if ((url.pathname !== '/kombin' && !coz) || req.method !== 'POST') return cevap({ hata: 'bulunamadi' }, 404, origin);
+    const giysi = url.pathname === '/giydir';
+    if ((url.pathname !== '/kombin' && !coz && !giysi) || req.method !== 'POST') return cevap({ hata: 'bulunamadi' }, 404, origin);
     if (!origin) return cevap({ hata: 'kaynak' }, 403, null);
     if (!env.ERISIM_KODU || !esit(req.headers.get('x-erisim-kodu') ?? '', env.ERISIM_KODU)) return cevap({ hata: 'kod' }, 401, origin);
-    if (Number(req.headers.get('content-length') ?? 0) > 150_000) return cevap({ hata: 'buyuk' }, 413, origin);
+    if (Number(req.headers.get('content-length') ?? 0) > (giysi ? 1_300_000 : 150_000)) return cevap({ hata: 'buyuk' }, 413, origin);
 
+    if (giysi) return giydir(req, env, origin);
     if (coz) {
       const g = (await req.json().catch(() => null)) as { adres?: unknown } | null;
       const adres = await kisaBaglantiyiCoz(g?.adres);

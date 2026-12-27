@@ -8,7 +8,7 @@ import { Buton, Cip, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { siraKaydet } from '@/lib/gezinti';
-import { useOrnekler, type OrnekKombin } from '@/lib/ornekler';
+import { ALINACAKLAR, useOrnekler, type OrnekKombin } from '@/lib/ornekler';
 import { renk, yazi } from '@/theme';
 
 export default function Ornekler() {
@@ -46,10 +46,10 @@ export default function Ornekler() {
         {ornekler.length ? <Text style={st.not}>{t.ornek.not}</Text> : null}
       </View>
 
-      {seckinler.length > 1 ? (
+      {seckinler.length > 1 || seckin === ALINACAKLAR ? (
         <View style={st.cipler}>
           {seckinler.map((s) => (
-            <Cip key={s} yazi={s} secili={s === seckin} onPress={() => setSecili(s)} />
+            <Cip key={s} yazi={t.ornek.seckinAd[s] ?? s} secili={s === seckin} onPress={() => setSecili(s)} />
           ))}
         </View>
       ) : null}

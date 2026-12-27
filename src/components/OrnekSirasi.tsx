@@ -16,6 +16,7 @@ export function OrnekSirasi({ yeni, ad, ogeler }: { yeni: Parca; ad: string; oge
   return (
     <View style={st.sira}>
       <View style={[st.kutu, st.yeni, { backgroundColor: hex }]} accessibilityLabel={ad}>
+        {yeni.foto ? <Image source={{ uri: fotoAdresi(yeni.foto) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
         <View style={st.yeniEtiket}><Text style={st.yeniYazi}>{t.ihtiyac.yeni}</Text></View>
       </View>
       {digerleri.map((o) => <ParcaKutusu key={o.parca.id} parca={o.parca} />)}

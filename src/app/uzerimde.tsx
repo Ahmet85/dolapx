@@ -10,22 +10,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
-import { bedenDestekleniyor, bedenHazirla, kirp, noktalariBul, type Nokta } from '@/lib/beden';
-import { fotoAdresi, fotolariYukle, fotoyuSakla, fotoyuSil } from '@/lib/fotoDepo';
+import { bedenDestekleniyor, bedenHazirla, kirp, noktalariBul } from '@/lib/beden';
+import { BEDEN_ANAHTARI, bedenOku, type BedenKaydi } from '@/lib/bedenKaydi';
+import { fotoAdresi, fotoyuSakla, fotoyuSil } from '@/lib/fotoDepo';
 import { useGardirop, type Parca } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { ayaklarGorunuyor, cakisanlar, govdeGorunuyor, yerlestir, yuvasi, type Yuva } from '@/lib/giydir';
 import { renk, yazi } from '@/theme';
 
-const ANAHTAR = 'dolapx.beden';
 const EN_YUKSEK = 560;
 const YUVA_SIRASI: Yuva[] = ['govde', 'alt', 'tek', 'dis', 'ayak', 'bas', 'boyun', 'canta', 'kolye', 'kravat', 'bel', 'goz', 'bilek'];
-
-interface BedenKaydi {
-  foto: string; // fotoDepo ref
-  noktalar: Nokta[];
-  oran: number; // en / boy
-}
 
 const uyar = (m: string) => (Platform.OS === 'web' ? window.alert(m) : Alert.alert(m));
 
@@ -67,13 +61,7 @@ export default function UzerimdeEkrani() {
   useEffect(() => {
     if (!bedenDestekleniyor) return;
     bedenHazirla();
-    AsyncStorage.getItem(ANAHTAR)
-      .then(async (j) => {
-        const k = j ? (JSON.parse(j) as BedenKaydi) : null;
-        if (k) await fotolariYukle([k.foto]);
-        setBeden(k && fotoAdresi(k.foto) ? k : null);
-      })
-      .catch(() => setBeden(null));
+    bedenOku().then(setBeden);
   }, []);
 
   // Seçilen parçaların saydam kenarlarını kırp (oran doğru çıksın)
@@ -105,7 +93,7 @@ export default function UzerimdeEkrani() {
       }
       const foto = await fotoyuSakla(uri, 'beden', 'orijinal');
       const kayit: BedenKaydi = { foto, noktalar: b.noktalar, oran: b.en / b.boy };
-      await AsyncStorage.setItem(ANAHTAR, JSON.stringify(kayit));
+      await AsyncStorage.setItem(BEDEN_ANAHTARI, JSON.stringify(kayit));
       setBeden(kayit);
       setDurum('bos');
     } catch {
@@ -116,7 +104,7 @@ export default function UzerimdeEkrani() {
 
   function sil() {
     if (beden) fotoyuSil(beden.foto);
-    AsyncStorage.removeItem(ANAHTAR).catch(() => {});
+    AsyncStorage.removeItem(BEDEN_ANAHTARI).catch(() => {});
     setBeden(null);
   }
 

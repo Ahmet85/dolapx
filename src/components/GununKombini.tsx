@@ -79,7 +79,7 @@ export function GununKombini() {
   const tasarimlar = useMemo(
     () =>
       ornekler.filter((o) => {
-        if (!o.gorsel || o.kolaj) return false;
+        if (!o.gorsel || o.kolaj || o.alinacak) return false; // alınmamış ürünlü kombin bugün giyilemez
         const og = kombinOgeleri(o, parcalar);
         return og.length > 1 && og.length === o.parcaIdler.length && ornekHavalari(og).includes(havaId);
       }),

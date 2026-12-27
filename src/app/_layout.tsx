@@ -66,6 +66,7 @@ export default function KokDuzen() {
               <Stack.Screen name="ilan/[id]" />
               <Stack.Screen name="utu/[id]" />
               <Stack.Screen name="uzerimde" />
+              <Stack.Screen name="giydir/[id]" />
               <Stack.Screen name="hosgeldin" options={{ gestureEnabled: false, animation: 'fade' }} />
             </Stack>
             </OrnekSaglayici>

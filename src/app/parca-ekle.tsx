@@ -13,6 +13,7 @@ import { Buton, Cip, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/compon
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { geriDon } from '@/lib/gezinti';
+import { useOrnekler } from '@/lib/ornekler';
 import { arkaPlanDestekleniyor, arkaPlanHazirla, arkaPlaniKaldir } from '@/lib/arkaPlan';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { DESENLER, KALIPLAR, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiketler';
@@ -29,16 +30,17 @@ type Alan = 'kategori' | 'altKategori' | 'renk' | 'ikinciRenk' | 'desen' | 'kuma
 
 // Düzenlemede form, parçalar depodan yüklendikten sonra kurulur (doğrudan adresle açılınca da dolu gelsin).
 export default function ParcaEkleEkrani() {
-  const { id, n, kategori, tur, renk: onRenk, kumas } = useLocalSearchParams<{ id?: string; n?: string; kategori?: string; tur?: string; renk?: string; kumas?: string }>();
+  const { id, n, kategori, tur, renk: onRenk, kumas, alinan } = useLocalSearchParams<{ alinan?: string; id?: string; n?: string; kategori?: string; tur?: string; renk?: string; kumas?: string }>();
   const { hazir } = useGardirop();
   if (id && !hazir) return <View style={st.ekran} />;
   // n: "Kaydet ve yenisini ekle" sonrası formu sıfırlamak için
-  return <ParcaEkle key={id ?? `yeni-${n ?? ''}`} id={id} oncekiEklendi={!!n} on={kategori && tur ? { kategori, tur, renk: onRenk, kumas } : undefined} />;
+  return <ParcaEkle key={id ?? `yeni-${n ?? ''}`} id={id} oncekiEklendi={!!n} alinan={alinan} on={kategori && tur ? { kategori, tur, renk: onRenk, kumas } : undefined} />;
 }
 
-function ParcaEkle({ id, oncekiEklendi, on }: { id?: string; oncekiEklendi: boolean; on?: { kategori: string; tur: string; renk?: string; kumas?: string } }) {
+function ParcaEkle({ id, oncekiEklendi, alinan, on }: { alinan?: string; id?: string; oncekiEklendi: boolean; on?: { kategori: string; tur: string; renk?: string; kumas?: string } }) {
   const { t, dil } = useDil();
   const { ekle, guncelle, parcalar } = useGardirop();
+  const { alinacakAlindi } = useOrnekler();
   const mevcut = parcalar.find((p) => p.id === id);
   const { cinsiyet, tesettur } = useProfil();
   const { top, bottom } = useSafeAreaInsets();
@@ -194,7 +196,7 @@ function ParcaEkle({ id, oncekiEklendi, on }: { id?: string; oncekiEklendi: bool
         geriDon();
         return;
       }
-      await ekle({
+      const eklenen = await ekle({
         foto,
         fotoKesik: kesik && kesikKullan ? kesik : undefined,
         ad: ad.trim() || otomatikAd,
@@ -211,6 +213,7 @@ function ParcaEkle({ id, oncekiEklendi, on }: { id?: string; oncekiEklendi: bool
         marka: marka.trim() || undefined,
         fiyat: fiyatOku(fiyat),
       });
+      if (alinan) alinacakAlindi(alinan, eklenen.id); // "Alınacaklar"daki görseller artık bu parçayı gösterir
       if (yenisi) router.setParams({ n: String(Date.now()) }); // form sıfırlanır, ekran açık kalır
       else geriDon();
     } catch (e) {

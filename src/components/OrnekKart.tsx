@@ -7,8 +7,7 @@ import { useDil } from '@/i18n';
 import { RENKLER, secenekAdi } from '@/lib/etiketler';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
-import { kombinOgeleri } from '@/lib/kombinler';
-import type { OrnekKombin } from '@/lib/ornekler';
+import { ornekOgeleri, type OrnekKombin } from '@/lib/ornekler';
 import { etkinlikBul } from '@/lib/tarz';
 import { yazi } from '@/theme';
 
@@ -22,7 +21,7 @@ export function OrnekKart({ ornek, kompakt }: { ornek: OrnekKombin; kompakt?: bo
   const [en, setEn] = useState(0);
   const olcek = en / EN;
   const boy = EN / (ornek.oran ?? 2 / 3);
-  const liste = kombinOgeleri(ornek, parcalar).map((o) => o.parca).slice(0, EN_COK_PARCA);
+  const liste = ornekOgeleri(ornek, parcalar).map((o) => o.parca).slice(0, EN_COK_PARCA);
   const sutun = liste.length <= 4 ? 2 : 3;
   const satirlar = Array.from({ length: Math.ceil(liste.length / sutun) }, (_, i) => liste.slice(i * sutun, i * sutun + sutun));
   const renkler = [...new Set(liste.map((p) => p.renk).filter((r): r is string => !!r))].slice(0, 4);

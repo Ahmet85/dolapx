@@ -38,10 +38,10 @@ export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[]
     surum: 1,
     tarih: new Date().toISOString(),
     parcalar: liste,
-    bakim,
+    bakim: bakim && { ...bakim, liste: await Promise.all(bakim.liste.map(async (o) => ({ ...o, foto: await fotoVerisi(o.foto) }))) },
     kombinler: kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))),
     ornekler: await Promise.all(
-      ornekler.map(async (o) => ({ ...o, gorsel: await fotoVerisi(o.gorsel), gorsel2: await fotoVerisi(o.gorsel2) })),
+      ornekler.map(async (o) => ({ ...o, alinacak: o.alinacak && { ...o.alinacak, foto: (await fotoVerisi(o.alinacak.foto)) ?? '' }, gorsel: await fotoVerisi(o.gorsel), gorsel2: await fotoVerisi(o.gorsel2) })),
     ),
   };
 }
@@ -116,6 +116,7 @@ function ornekleriOku(ham: unknown): OrnekKombin[] {
   if (!Array.isArray(ham)) return [];
   const liste: OrnekKombin[] = [];
   for (const x of ham as Partial<OrnekKombin>[]) {
+    const a = x?.alinacak;
     const id = metin(x?.id);
     const ad = metin(x?.ad);
     if (!x || !id || !ad || !Array.isArray(x.parcaIdler) || !x.parcaIdler.length) continue;
@@ -131,6 +132,10 @@ function ornekleriOku(ham: unknown): OrnekKombin[] {
       trend: metin(x.trend),
       gorsel: veriMi(x.gorsel) ? x.gorsel : undefined,
       gorsel2: veriMi(x.gorsel2) ? x.gorsel2 : undefined,
+      alinacak:
+        a && metin(a.listeId) && metin(a.ad) && veriMi(a.foto) && altKategoriBul(a.kategori, a.altKategori)
+          ? { listeId: a.listeId, ad: a.ad, foto: a.foto, kategori: a.kategori, altKategori: a.altKategori, renk: metin(a.renk), kumas: metin(a.kumas), adres: metin(a.adres) && /^https?:\/\//.test(a.adres!) ? a.adres : undefined }
+          : undefined,
       kolaj: x.kolaj === true,
       ikinciKolaj: x.ikinciKolaj === true,
       oran: typeof x.oran === 'number' && x.oran > 0.2 && x.oran < 5 ? x.oran : undefined,

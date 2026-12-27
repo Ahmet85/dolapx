@@ -3,7 +3,7 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrnekGorsel } from '@/components/OrnekGorsel';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
@@ -16,14 +16,15 @@ import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { geriDon, komsular, siraAl, siraKaydet, sonGoruleniAl } from '@/lib/gezinti';
 import { onYukle } from '@/lib/onYukle';
 import { altKategoriBul } from '@/lib/kategoriler';
-import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
-import { useOrnekler } from '@/lib/ornekler';
+import { ornekOgeleri, useOrnekler } from '@/lib/ornekler';
+import { bakimDegistir } from '@/lib/bakimDurum';
+import { useKombinler } from '@/lib/kombinler';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
 export default function OrnekDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, dil } = useDil();
-  const { ornekler } = useOrnekler();
+  const { ornekler, sil } = useOrnekler();
   const { parcalar, bugunGiydim } = useGardirop();
   const { kombinler, kaydet, giydim } = useKombinler();
   const { top, bottom } = useSafeAreaInsets();
@@ -51,7 +52,9 @@ export default function OrnekDetay() {
   }
 
   const ornek = o;
-  const ogeler = kombinOgeleri(ornek, parcalar);
+  const al = ornek.alinacak;
+  const hepsi = ornekOgeleri(ornek, parcalar);
+  const ogeler = hepsi.filter((x) => x.parca.foto !== al?.foto); // dolaptakiler
   const eksik = ogeler.length < ornek.parcaIdler.length;
   const anahtar = [...ornek.parcaIdler].sort().join(',');
   const kayitli = kombinler.find((k) => [...k.parcaIdler].sort().join(',') === anahtar);
@@ -63,6 +66,21 @@ export default function OrnekDetay() {
   function giy() {
     ogeler.forEach((x) => bugunGiydim(x.parca.id));
     giydim(kayitliKombin().id);
+  }
+
+  function aldim() {
+    if (!al) return;
+    bakimDegistir((v) => ({ ...v, liste: v.liste.filter((x) => x.id !== al.listeId) }));
+    router.push({ pathname: '/parca-ekle', params: { alinan: al.listeId, kategori: al.kategori, tur: al.altKategori, ...(al.renk ? { renk: al.renk } : {}), ...(al.kumas ? { kumas: al.kumas } : {}) } });
+  }
+
+  function gorseliSil() {
+    const yap = () => {
+      sil(ornek.id);
+      geriDon();
+    };
+    if (Platform.OS === 'web') return window.confirm(t.giydir.silSor) && yap();
+    Alert.alert(t.giydir.silSor, undefined, [{ text: t.ekle.vazgec, style: 'cancel' }, { text: t.giydir.sil, style: 'destructive', onPress: yap }]);
   }
 
   const sira = siraAl('ornek', ornek.id, ornekler.map((x) => x.id));
@@ -80,7 +98,7 @@ export default function OrnekDetay() {
 
         <View style={st.icerik}>
           <View style={{ gap: 6 }}>
-            <Etiket renk={renk.vurgu}>{`${ornek.seckin} · ${ornek.bolum}`}</Etiket>
+            <Etiket renk={renk.vurgu}>{`${t.ornek.seckinAd[ornek.seckin] ?? ornek.seckin} · ${ornek.bolum}`}</Etiket>
             <Text style={st.ad}>{ornek.ad}</Text>
             {ornek.aciklama ? <Text style={st.aciklama}>{ornek.aciklama}</Text> : null}
             {ornek.trend ? <Text style={st.bilgi}>{`${t.ornek.trend}: ${ornek.trend}`}</Text> : null}
@@ -91,10 +109,11 @@ export default function OrnekDetay() {
             <View style={st.satir}>
               <Etiket>{t.kombin.parcalar}</Etiket>
             </View>
-            {ogeler.map((x) => (
+            {hepsi.map((x) => (
               <Pressable
                 key={x.parca.id}
                 accessibilityRole="link"
+                disabled={x.parca.foto === al?.foto}
                 onPress={() => {
                   siraKaydet('parca', ogeler.map((y) => y.parca.id));
                   router.push({ pathname: '/parca/[id]', params: { id: x.parca.id } });
@@ -105,11 +124,18 @@ export default function OrnekDetay() {
                   <Image source={{ uri: fotoAdresi(x.parca.foto) }} style={st.parcaFoto} contentFit="contain" />
                   <Text style={st.parcaAd} numberOfLines={1}>{x.parca.ad}</Text>
                 </View>
-                <Text style={st.deger}>{altKategoriBul(x.parca.kategori, x.parca.altKategori)?.ad[dil] ?? ''}</Text>
+                <Text style={[st.deger, x.parca.foto === al?.foto && { color: renk.vurgu }]}>{x.parca.foto === al?.foto ? t.giydir.alinacak : (altKategoriBul(x.parca.kategori, x.parca.altKategori)?.ad[dil] ?? '')}</Text>
               </Pressable>
             ))}
           </View>
 
+          {al ? (
+            <View style={{ gap: 12 }}>
+              <Text style={st.bilgi}>{t.giydir.yapayNot}</Text>
+              <Buton yazi={t.giydir.aldim} onPress={aldim} simge={<Simge ad="tik" boyut={16} renk={renk.zemin} kalinlik={2} />} />
+              {al.adres ? <Buton yazi={t.liste.urunuAc} tur="ikincil" onPress={() => Linking.openURL(al.adres!)} /> : null}
+            </View>
+          ) : (
           <View style={{ gap: 12 }}>
             <Buton
               yazi={giyildi ? t.stil.giyildi : t.stil.giydim}
@@ -133,6 +159,10 @@ export default function OrnekDetay() {
               simge={<Simge ad={kayitli ? 'kalpDolu' : 'kalp'} boyut={16} kalinlik={1.4} />}
             />
           </View>
+          )}
+          {ornek.id.startsWith('al-') ? (
+            <Pressable accessibilityRole="button" onPress={gorseliSil} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}><Etiket>{t.giydir.sil}</Etiket></Pressable>
+          ) : null}
         </View>
       </GecisScroll>
       </KaydirmaliGecis>

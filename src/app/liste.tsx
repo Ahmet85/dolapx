@@ -10,6 +10,8 @@ import { useDil } from '@/i18n';
 import { baglantiVarMi } from '@/lib/baglanti';
 import { alindi, bakimAramaSozu, bakimMagazalari, profilinListesi, urunAdi, type BakimVerisi, type ListeOgesi } from '@/lib/bakim';
 import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
+import { giydirDestekleniyor } from '@/lib/banaGiydir';
+import { fotoyuSil } from '@/lib/fotoDepo';
 import { gunAnahtari } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { ihtiyacAdi, magazaAramalari } from '@/lib/ihtiyac';
@@ -23,7 +25,7 @@ export default function Liste() {
   const { top, bottom } = useSafeAreaInsets();
   const [yeni, setYeni] = useState('');
   const [acikId, setAcikId] = useState<string | null>(null);
-  const [son, setSon] = useState<{ ad: string; onceki: BakimVerisi; parca?: ListeOgesi['parca'] } | null>(null);
+  const [son, setSon] = useState<{ ad: string; onceki: BakimVerisi; oge: ListeOgesi } | null>(null);
 
   const satirlar = profilinListesi({ urunler, liste }, cinsiyet).flatMap((o) => {
     const u = o.bakimId ? urunler.find((x) => x.id === o.bakimId) : undefined;
@@ -40,16 +42,18 @@ export default function Liste() {
   ].filter((b) => b.satirlar.length);
 
   const al = (o: ListeOgesi, ad: string) => {
-    setSon({ ad, onceki: { urunler, liste }, parca: o.parca });
+    setSon({ ad, onceki: { urunler, liste }, oge: o });
     bakimDegistir((v) => alindi(v, o.id, gunAnahtari(new Date())));
   };
   const cikar = (o: ListeOgesi) => {
     setSon(null); // "Geri al" yalnız son alınanı geri getirsin
+    fotoyuSil(o.foto);
     bakimDegistir((v) => ({ ...v, liste: v.liste.filter((x) => x.id !== o.id) }));
   };
-  const dolabaEkle = (p: NonNullable<ListeOgesi['parca']>) => {
+  const dolabaEkle = (p: NonNullable<ListeOgesi['parca']>, alinan: string) => {
+    fotoyuSil(son?.oge.foto); // artık geri alınamaz
     setSon(null);
-    router.push({ pathname: '/parca-ekle', params: { kategori: p.kategori, tur: p.altKategori, ...(p.renk ? { renk: p.renk } : {}), ...(p.kumas ? { kumas: p.kumas } : {}) } });
+    router.push({ pathname: '/parca-ekle', params: { alinan, kategori: p.kategori, tur: p.altKategori, ...(p.renk ? { renk: p.renk } : {}), ...(p.kumas ? { kumas: p.kumas } : {}) } });
   };
   const ekle = () => {
     const ad = yeni.trim();
@@ -88,8 +92,8 @@ export default function Liste() {
           <View style={st.son}>
             <Text style={st.sonYazi}>{t.liste.alindi(son.ad)}</Text>
             <View style={st.sonDugmeler}>
-              {son.parca ? (
-                <Pressable accessibilityRole="button" onPress={() => dolabaEkle(son.parca!)} style={st.bag}><Etiket renk={renk.vurgu} boyut={10}>{t.liste.dolabaEkle}</Etiket></Pressable>
+              {son.oge.parca ? (
+                <Pressable accessibilityRole="button" onPress={() => dolabaEkle(son.oge.parca!, son.oge.id)} style={st.bag}><Etiket renk={renk.vurgu} boyut={10}>{t.liste.dolabaEkle}</Etiket></Pressable>
               ) : null}
               <Pressable
                 accessibilityRole="button"
@@ -126,6 +130,7 @@ export default function Liste() {
                   </View>
                   {acik ? (
                     <View style={{ gap: 8 }}>
+                      {giydirDestekleniyor && o.parca?.renk ? <Buton yazi={t.giydir.ac} onPress={() => router.push({ pathname: '/giydir/[id]', params: { id: o.id } })} /> : null}
                       {o.adres ? <Buton yazi={t.liste.urunuAc} tur="ikincil" onPress={() => Linking.openURL(o.adres!)} /> : null}
                       <View style={st.magazalar}>
                         {magazalar.map((m) => (
