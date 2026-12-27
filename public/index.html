@@ -26,6 +26,17 @@
         overflow: hidden;
         overscroll-behavior: none;
       }
+      /* Basılı tutunca mavi yazı seçimi çıkmasın; yazı kutuları ve kopyalanacak metinler (selectable) seçilebilir kalır */
+      * {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      input,
+      textarea {
+        -webkit-user-select: text;
+        user-select: text;
+      }
       #root {
         display: flex;
         height: 100%;
