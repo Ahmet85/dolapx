@@ -7,6 +7,7 @@ import { roleGoreSirala, rolu, type EtkinlikId, type KombinOgesi } from './tarz'
 export interface KayitliKombin {
   id: string;
   parcaIdler: string[];
+  parfumId?: string; // giysi sayılmaz: anahtar, eksik parça ve beğeni hesabına girmez
   ad?: string;
   etkinlik?: EtkinlikId;
   kaynak: 'tarz' | 'elle';

@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
+import { KombinParfumu } from '@/components/KombinParfumu';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
@@ -18,12 +19,13 @@ import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
 import { renk, urunGolgesi, yazi } from '@/theme';
 
 export default function KombinOnizle() {
-  const { parcalar: ham, ad, parfum } = useLocalSearchParams<{ parcalar?: string; ad?: string; parfum?: string }>();
+  const { parcalar: ham, ad, parfum: parfumId } = useLocalSearchParams<{ parcalar?: string; ad?: string; parfum?: string }>();
   const { t, dil } = useDil();
   const { parcalar, bugunGiydim } = useGardirop();
   const { kombinler, kaydet } = useKombinler();
   const { top, bottom } = useSafeAreaInsets();
 
+  const parfum = parfumId ? parcalar.find((p) => p.id === parfumId) : undefined;
   const idler = (ham ?? '').split(',').filter(Boolean);
   const ogeler = kombinOgeleri({ parcaIdler: idler }, parcalar);
   const bugun = gunAnahtari(new Date());
@@ -37,7 +39,7 @@ export default function KombinOnizle() {
       <KaydirmaliGecis onKapat={geriDon}>
       <GecisScroll contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
-          <KombinKolaj ogeler={ogeler} parfum={parcalar.find((p) => p.id === parfum)} yukseklik={460} />
+          <KombinKolaj ogeler={ogeler} parfum={parfum} yukseklik={460} />
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, { top: top + 4 }]}>
             <Simge ad="geri" boyut={18} kalinlik={1.5} />
           </YuvarlakButon>
@@ -69,10 +71,12 @@ export default function KombinOnizle() {
             ))}
           </View>
 
+          <KombinParfumu parfum={parfum} />
+
           <View style={{ gap: 12 }}>
             <Buton
               yazi={giyildi ? t.gunun.giyildi : t.gunun.giyecegim}
-              onPress={() => ogeler.forEach((o) => bugunGiydim(o.parca.id))}
+              onPress={() => [...ogeler.map((o) => o.parca), ...(parfum ? [parfum] : [])].forEach((p) => bugunGiydim(p.id))}
               devreDisi={giyildi || ogeler.length === 0}
               simge={<Simge ad="tik" boyut={16} renk={renk.zemin} kalinlik={2} />}
             />
@@ -89,7 +93,7 @@ export default function KombinOnizle() {
               tur="ikincil"
               devreDisi={ogeler.length < 2}
               onPress={() => {
-                const k = kayitli ?? kaydet({ parcaIdler: ogeler.map((o) => o.parca.id), ad: baslik, etkinlik: 'gunluk', kaynak: 'tarz' });
+                const k = kayitli ?? kaydet({ parcaIdler: ogeler.map((o) => o.parca.id), parfumId: parfum?.id, ad: baslik, etkinlik: 'gunluk', kaynak: 'tarz' });
                 router.push({ pathname: '/kombin/[id]', params: { id: k.id } });
               }}
               simge={<Simge ad={kayitli ? 'kalpDolu' : 'kalp'} boyut={16} kalinlik={1.4} />}

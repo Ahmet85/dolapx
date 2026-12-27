@@ -169,7 +169,7 @@ export function GununKombini() {
             accessibilityRole="button"
             accessibilityState={{ disabled: giyildi }}
             disabled={giyildi}
-            onPress={() => ogeler.forEach((o) => bugunGiydim(o.parca.id))}
+            onPress={() => [...ogeler.map((o) => o.parca), ...(parfum ? [parfum.parca] : [])].forEach((p) => bugunGiydim(p.id))}
             style={({ pressed }) => [st.bag, { opacity: pressed ? 0.7 : 1 }]}
           >
             <Simge ad="tik" boyut={13} renk={giyildi ? renk.soluk : renk.vurgu} kalinlik={2} />

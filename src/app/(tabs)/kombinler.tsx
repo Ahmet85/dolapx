@@ -64,7 +64,7 @@ export default function Kombinler() {
               }}
               style={({ pressed }) => [st.kart, { opacity: pressed ? 0.85 : 1 }]}
             >
-              <KombinKolaj ogeler={kombinOgeleri(item, parcalar)} yukseklik={220} />
+              <KombinKolaj ogeler={kombinOgeleri(item, parcalar)} parfum={item.parfumId ? parcalar.find((p) => p.id === item.parfumId) : undefined} yukseklik={220} />
               <View style={{ gap: 3 }}>
                 <Text numberOfLines={2} style={st.ad}>{item.ad || t.kombin.varsayilanAd}</Text>
                 <Etiket>{t.detay.giyilme(item.giyilmeSayisi)}</Etiket>

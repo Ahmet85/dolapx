@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
+import { KombinParfumu } from '@/components/KombinParfumu';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
@@ -22,7 +23,7 @@ export default function KombinDetay() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, dil } = useDil();
   const { parcalar, bugunGiydim } = useGardirop();
-  const { kombinler, giydim, sil } = useKombinler();
+  const { kombinler, giydim, sil, guncelle } = useKombinler();
   const { top, bottom } = useSafeAreaInsets();
   const k = kombinler.find((x) => x.id === id);
 
@@ -44,10 +45,12 @@ export default function KombinDetay() {
   const kombin = k;
   const ogeler = kombinOgeleri(kombin, parcalar);
   const eksik = ogeler.length < kombin.parcaIdler.length;
+  const parfum = kombin.parfumId ? parcalar.find((p) => p.id === kombin.parfumId) : undefined;
   const giyildi = ayniGun(kombin.sonGiyilme);
 
   function giy() {
     ogeler.forEach((o) => bugunGiydim(o.parca.id));
+    if (parfum) bugunGiydim(parfum.id);
     giydim(kombin.id);
   }
 
@@ -73,7 +76,7 @@ export default function KombinDetay() {
       <KaydirmaliGecis liste={sira} id={kombin.id} onGit={(yeni) => router.setParams({ id: yeni })} onKapat={geriDon} sayacUst={top + 12}>
       <GecisScroll key={kombin.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
-          <KombinKolaj ogeler={ogeler} yukseklik={440} />
+          <KombinKolaj ogeler={ogeler} parfum={parfum} yukseklik={440} />
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, st.sol, { top: top + 4 }]}>
             <Simge ad="geri" boyut={18} kalinlik={1.5} />
           </YuvarlakButon>
@@ -111,6 +114,8 @@ export default function KombinDetay() {
               </Pressable>
             ))}
           </View>
+
+          <KombinParfumu parfum={parfum} onSec={(parfumId) => guncelle(kombin.id, { parfumId })} />
 
           <View style={{ gap: 12 }}>
             <Buton

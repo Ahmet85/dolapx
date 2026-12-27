@@ -133,6 +133,7 @@ export default function Stil() {
   function kombinKaydet(k: Kombin) {
     const kayit = kaydet({
       parcaIdler: k.ogeler.map((o) => o.parca.id),
+      parfumId: k.parfum?.parca.id,
       etkinlik,
       kaynak: 'tarz',
       ad: `${t.stil.etkinlikAd[etkinlik]} · ${t.stil.havaKisa[hava]}`,
