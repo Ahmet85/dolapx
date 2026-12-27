@@ -1,20 +1,32 @@
-// Alt menü: Gardırop / Stil / Kombinler / Örnekler / Bakım / Profil — taslaktaki altın noktalı lüks çubuk.
-import { Redirect, Tabs } from 'expo-router';
+// Alt menü: Gardırop / Stil / Akış / Kombinler / Örnekler / Bakım / Profil — taslaktaki altın noktalı lüks çubuk.
+import { Redirect, Tabs, useGlobalSearchParams } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Simge, type SimgeAdi } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { akisYeniVar, davetSakla } from '@/lib/akis';
 import { useProfil } from '@/lib/profil';
 import { renk, yazi } from '@/theme';
 
-const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', kombinler: 'kalp', ornekler: 'yildiz', bakim: 'damla', profil: 'kisi' };
+const SIMGELER: Record<string, SimgeAdi> = { index: 'aski', stil: 'stil', akis: 'akis', kombinler: 'kalp', ornekler: 'yildiz', bakim: 'damla', profil: 'kisi' };
 
 // SDK 58: sekme çubuğu `emitter` ve `navigateToTab` alır (eski `navigation` yok).
 function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { t, buyuk } = useDil();
   const alt = useSafeAreaInsets().bottom;
-  const adlar: Record<string, string> = { index: t.sekme.gardirop, stil: t.sekme.stil, kombinler: t.sekme.kombinler, ornekler: t.sekme.ornekler, bakim: t.sekme.bakim, profil: t.sekme.profil };
+  // Görülmemiş paylaşım noktası: açılışta ve sekme değişince bakılır, Akış açılınca söner
+  const acik = state.routes[state.index]?.name;
+  const [yeni, setYeni] = useState(false);
+  useEffect(() => {
+    let iptal = false;
+    if (acik !== 'akis') akisYeniVar().then((v) => !iptal && setYeni(v));
+    return () => {
+      iptal = true;
+    };
+  }, [acik]);
+  const adlar: Record<string, string> = { index: t.sekme.gardirop, stil: t.sekme.stil, akis: t.sekme.akis, kombinler: t.sekme.kombinler, ornekler: t.sekme.ornekler, bakim: t.sekme.bakim, profil: t.sekme.profil };
 
   return (
     <View accessibilityRole="tablist" style={[st.cubuk, { paddingBottom: Math.max(alt, 12) }]}>
@@ -35,7 +47,7 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
           >
             <Simge ad={SIMGELER[r.name] ?? 'aski'} renk={c} kalinlik={1.3} />
             <Text style={[st.yazi, { color: c }]}>{buyuk(adlar[r.name] ?? r.name)}</Text>
-            <View style={[st.nokta, { backgroundColor: aktif ? renk.vurgu : 'transparent' }]} />
+            <View style={[st.nokta, { backgroundColor: aktif || (yeni && r.name === 'akis') ? renk.vurgu : 'transparent' }]} />
           </Pressable>
         );
       })}
@@ -45,6 +57,10 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
 export default function SekmeDuzeni() {
   const { hazir, kurulumBitti } = useProfil();
+  const { davet } = useGlobalSearchParams<{ davet?: string }>();
+  useEffect(() => {
+    if (davet) davetSakla(davet);
+  }, [davet]);
   if (!hazir) return <View style={{ flex: 1, backgroundColor: renk.zemin }} />;
   if (!kurulumBitti) return <Redirect href="/hosgeldin" />;
   return (
@@ -54,6 +70,7 @@ export default function SekmeDuzeni() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="stil" />
+      <Tabs.Screen name="akis" />
       <Tabs.Screen name="kombinler" />
       <Tabs.Screen name="ornekler" />
       <Tabs.Screen name="bakim" />

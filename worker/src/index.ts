@@ -3,6 +3,7 @@
 // Uygulama buraya yalnız parçaların etiket satırlarını, havayı, etkinliği ve notu yollar; talimat, model ve
 // çıktı şeması burada sabittir, uygulama bunları değiştiremez.
 import Anthropic from '@anthropic-ai/sdk';
+import { akisGorseli, akisIstegi } from './akis';
 import { SEZON_TREND_RAPORU, TREND_IDLERI } from './trend';
 
 export interface Env {
@@ -11,6 +12,7 @@ export interface Env {
   GUNLUK_SINIR?: string; // wrangler.toml [vars]; varsayılan 40
   GIYDIR_SINIRI?: string; // günde kaç giydirme görseli; varsayılan 6 (ücretsiz pay ≈6 görsel)
   AI?: Ai; // Workers AI: giydirme görseli
+  AKIS?: D1Database; // Akış (akis.ts); yoksa Akış kapalıdır
   SAYAC?: KVNamespace; // isteğe bağlı: varsa günlük istek sınırı uygulanır
 }
 
@@ -277,7 +279,7 @@ export default {
         headers: {
           'access-control-allow-origin': origin,
           'access-control-allow-methods': 'GET, POST, OPTIONS',
-          'access-control-allow-headers': 'content-type, x-erisim-kodu',
+          'access-control-allow-headers': 'content-type, x-erisim-kodu, x-uye',
           'access-control-max-age': '86400',
           vary: 'Origin',
         },
@@ -287,6 +289,25 @@ export default {
     if (url.pathname === '/saglik' && req.method === 'GET') {
       const kod = !!env.ERISIM_KODU && esit(req.headers.get('x-erisim-kodu') ?? '', env.ERISIM_KODU);
       return cevap({ tamam: true, kod, anahtar: !!env.ANTHROPIC_API_KEY, model: MODEL }, 200, origin);
+    }
+    if (url.pathname.startsWith('/akis/')) {
+      if (!env.AKIS) return cevap({ hata: 'kapali' }, 503, origin);
+      const yol = url.pathname.slice(6);
+      // Görsel <img> ile açılır, başlık gönderemez: adresi tahmin edilemeyen 128 bitlik kimliktir
+      if (yol.startsWith('gorsel/') && req.method === 'GET') return akisGorseli(env.AKIS, yol.slice(7));
+      if (req.method !== 'POST') return cevap({ hata: 'bulunamadi' }, 404, origin);
+      if (!origin) return cevap({ hata: 'kaynak' }, 403, null);
+      if (Number(req.headers.get('content-length') ?? 0) > 1_100_000) return cevap({ hata: 'buyuk' }, 413, origin);
+      const g = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+      if (!g || typeof g !== 'object') return cevap({ hata: 'istek' }, 400, origin);
+      const sahipKodu = !!env.ERISIM_KODU && esit(req.headers.get('x-erisim-kodu') ?? '', env.ERISIM_KODU);
+      try {
+        const [veri, durum = 200] = await akisIstegi(env.AKIS, yol, g, req.headers.get('x-uye') ?? '', sahipKodu);
+        return cevap(veri, durum, origin);
+      } catch (e) {
+        console.error('akis', yol, e instanceof Error ? e.message : String(e));
+        return cevap({ hata: 'servis' }, 500, origin);
+      }
     }
     // Kısa bağlantıyı açma: Claude'a gitmez, ücret yazmaz
     const coz = url.pathname === '/coz';

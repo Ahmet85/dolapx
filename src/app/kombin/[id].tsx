@@ -15,6 +15,7 @@ import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { geriDon, komsular, siraAl, siraKaydet } from '@/lib/gezinti';
 import { onYukle } from '@/lib/onYukle';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
+import { akistaPaylas } from '@/lib/akisGit';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { renk, urunGolgesi, yazi } from '@/theme';
@@ -131,6 +132,9 @@ export default function KombinDetay() {
                 onPress={() => router.push({ pathname: '/uzerimde', params: { parcalar: kombin.parcaIdler.join(',') } })}
                 simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
               />
+            ) : null}
+            {ogeler.length > 1 ? (
+              <Buton yazi={t.akis.akistaPaylas} tur="ikincil" onPress={() => akistaPaylas({ kombin: kombin.id })} simge={<Simge ad="paylas" boyut={16} kalinlik={1.4} />} />
             ) : null}
             <Buton
               yazi={t.kombin.duzenle}

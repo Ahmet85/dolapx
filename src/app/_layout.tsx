@@ -63,6 +63,9 @@ export default function KokDuzen() {
               <Stack.Screen name="ihtiyac" />
               <Stack.Screen name="liste" />
               <Stack.Screen name="magazalar" />
+              <Stack.Screen name="akis-paylas" />
+              <Stack.Screen name="akis-grup" />
+              <Stack.Screen name="akis-yorum/[id]" />
               <Stack.Screen name="yakisir" />
               <Stack.Screen name="ilan/[id]" />
               <Stack.Screen name="utu/[id]" />

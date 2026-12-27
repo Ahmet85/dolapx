@@ -10,6 +10,7 @@ import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { akistaPaylas } from '@/lib/akisGit';
 import { bedenDestekleniyor } from '@/lib/beden';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { ayniGun, useGardirop } from '@/lib/gardirop';
@@ -158,6 +159,9 @@ export default function OrnekDetay() {
               devreDisi={ogeler.length === 0}
               simge={<Simge ad={kayitli ? 'kalpDolu' : 'kalp'} boyut={16} kalinlik={1.4} />}
             />
+            {ogeler.length > 1 ? (
+              <Buton yazi={t.akis.akistaPaylas} tur="ikincil" onPress={() => akistaPaylas({ ornek: ornek.id })} simge={<Simge ad="paylas" boyut={16} kalinlik={1.4} />} />
+            ) : null}
           </View>
           )}
           {ornek.id.startsWith('al-') ? (
