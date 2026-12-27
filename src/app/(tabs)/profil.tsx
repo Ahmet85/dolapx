@@ -74,9 +74,11 @@ export default function Profil() {
       const { eklenen, guncellenen, atlanan } = await gardirop.iceAktar(paket.parcalar, guncelle);
       const idler = new Set([...gardirop.parcalar, ...eklenen].map((p) => p.id));
       kombin.iceAktar(paket.kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))));
-      if (paket.bakim.urunler.length || paket.bakim.liste.length) await bakimIceAktar(paket.bakim);
+      const bakimVar = paket.bakim.urunler.length || paket.bakim.liste.length;
+      const bakimSayisi = bakimVar ? await bakimIceAktar(paket.bakim) : 0;
       const ornekSayisi = paket.ornekler.length ? await ornek.iceAktar(paket.ornekler) : 0;
-      uyar([t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali, guncellenen), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : ''].filter(Boolean).join(' '));
+      const yalnizBakim = !paket.parcalar.length && !paket.hatali && paket.bakim.urunler.length > 0;
+      uyar([yalnizBakim ? '' : t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali, guncellenen), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : '', bakimSayisi || yalnizBakim ? t.aktarim.bakim(bakimSayisi) : ''].filter(Boolean).join(' '));
     } catch {
       uyar(t.aktarim.hata);
     } finally {
