@@ -1,6 +1,7 @@
 // Kaydedilen kombinler ve 👎 alanlar (şimdilik cihazda; Supabase gelince `outfits` tablosuna taşınacak).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { anaAnahtar, anaIdler } from './ciftGorunum';
 import { ayniGun, type Parca } from './gardirop';
 import { roleGoreSirala, rolu, type EtkinlikId, type KombinOgesi } from './tarz';
 
@@ -36,6 +37,13 @@ interface KombinBaglami extends Depo {
 }
 
 const ANAHTAR = 'dolapx.kombinler';
+/** İkinci görünümü ayrı parça sayan eski kayıtlar ana parçaya döner. */
+const anaya = (d: Depo): Depo => ({
+  kombinler: d.kombinler.map((k) => ({ ...k, parcaIdler: anaIdler(k.parcaIdler) })),
+  begenilmeyen: [...new Set(d.begenilmeyen.map(anaAnahtar))],
+  begenilen: [...new Set(d.begenilen.map(anaAnahtar))],
+});
+
 const Baglam = createContext<KombinBaglami | null>(null);
 
 export function KombinSaglayici({ children }: { children: ReactNode }) {
@@ -44,7 +52,7 @@ export function KombinSaglayici({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(ANAHTAR)
-      .then((v) => v && setDepo({ kombinler: [], begenilmeyen: [], begenilen: [], ...JSON.parse(v) }))
+      .then((v) => v && setDepo(anaya({ kombinler: [], begenilmeyen: [], begenilen: [], ...JSON.parse(v) })))
       .catch(() => {})
       .finally(() => setHazir(true));
   }, []);

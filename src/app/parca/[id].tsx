@@ -4,6 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GorunumEtiketi } from '@/components/GorunumEtiketi';
 import { Buton, Etiket, PuanNoktalari, Spot, YuvarlakButon } from '@/components/Ortak';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Simge } from '@/components/Simge';
@@ -27,6 +28,7 @@ export default function ParcaDetay() {
   const { t, dil } = useDil();
   const { parcalar, guncelle, sil, bugunGiydim, arkaPlaniUygula, orijinaleDon, hazir } = useGardirop();
   const [isleniyor, setIsleniyor] = useState(false);
+  const [yanId, setYanId] = useState<string | null>(null); // ikinci görünümü açık olan parça
   const { top, bottom } = useSafeAreaInsets();
   const p = parcalar.find((x) => x.id === id);
 
@@ -53,9 +55,12 @@ export default function ParcaDetay() {
   }
 
   const parca = p;
+  const yanda = !!parca.fotoYan && yanId === parca.id;
   const giyildi = ayniGun(parca.sonGiyilme);
   const temizlemede = parca.durum === 'temizlemede';
   const parfumMu = parca.kategori === 'parfum'; // giyilmez: giyilme, temizleme, ütü ve "bu parçayla" yok
+
+  const buyut = () => router.push({ pathname: '/parca-gorsel', params: { id: parca.id, ...(yanda ? { yan: '1' } : {}) } });
 
   function uyar(metin: string) {
     if (Platform.OS === 'web') window.alert(metin);
@@ -141,15 +146,16 @@ export default function ParcaDetay() {
           <Spot merkez="#2E2925" kenar="#161412" cy="52%" />
           <Pressable
             accessibilityRole="imagebutton"
-            accessibilityLabel={t.ornek.buyut}
-            onPress={() => router.push({ pathname: '/parca-gorsel', params: { id: parca.id } })}
+            accessibilityLabel={parca.fotoYan ? t.ornek.dokunIpucu : t.ornek.buyut}
+            onPress={parca.fotoYan ? () => setYanId(yanda ? null : parca.id) : buyut}
             style={[st.foto, { marginTop: top + 30 }]}
           >
-            <Image source={{ uri: fotoAdresi(parca.foto) }} style={StyleSheet.absoluteFill} contentFit="contain" />
+            <Image source={{ uri: fotoAdresi(yanda ? parca.fotoYan : parca.foto) }} style={StyleSheet.absoluteFill} contentFit="contain" transition={180} />
           </Pressable>
-          <View style={st.buyutec} pointerEvents="none">
+          <Pressable accessibilityRole="button" accessibilityLabel={t.ornek.buyut} hitSlop={8} onPress={buyut} style={st.buyutec}>
             <Simge ad="ara" boyut={15} renk={renk.ikincil} kalinlik={1.6} />
-          </View>
+          </Pressable>
+          {parca.fotoYan ? <GorunumEtiketi ikinci={yanda} style={st.gorunum} /> : null}
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, st.sol, { top: top + 4 }]}>
             <Simge ad="geri" boyut={18} kalinlik={1.5} />
           </YuvarlakButon>
@@ -250,6 +256,7 @@ const st = StyleSheet.create({
   foto: { width: '74%', height: 300, ...urunGolgesi(22, 26, 0.6) },
   yuvarlak: { position: 'absolute', borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
   buyutec: { position: 'absolute', right: 20, bottom: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: ustuZemin, borderWidth: 1, borderColor: renk.cizgiAcik, borderRadius: 16 },
+  gorunum: { position: 'absolute', left: 20, bottom: 18 },
   sol: { left: 20 },
   sag: { right: 20 },
   icerik: { paddingHorizontal: 24, paddingTop: 24, gap: 24 },

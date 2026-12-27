@@ -1,9 +1,10 @@
 // Parça fotoğrafı tam ekran: iki parmakla büyüt (kumaş, düğme, dikiş), çift dokun; büyütülmemişken
 // sağa/sola kaydırınca geldiğin listedeki komşu parça, aşağı çekince kapanır.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GorunumEtiketi } from '@/components/GorunumEtiketi';
 import { YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { TamEkranBilgi } from '@/components/TamEkranBilgi';
@@ -16,11 +17,14 @@ import { onYukle } from '@/lib/onYukle';
 import { renk, ustuZemin } from '@/theme';
 
 export default function ParcaGorselTamEkran() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, yan } = useLocalSearchParams<{ id: string; yan?: string }>();
   const { t, dil } = useDil();
   const { parcalar } = useGardirop();
   const { top, bottom } = useSafeAreaInsets();
   const p = parcalar.find((x) => x.id === id);
+  const [yanId, setYanId] = useState<string | null>(yan ? id : null); // ikinci görünümü açık olan parça
+  const yanda = !!p?.fotoYan && yanId === id;
+  const cevir = p?.fotoYan ? () => setYanId(yanda ? null : id) : undefined;
   const sira = siraAl('parca', id, parcalar.map((x) => x.id));
   const konum = sira.indexOf(id);
 
@@ -39,21 +43,22 @@ export default function ParcaGorselTamEkran() {
 
   return (
     <View style={st.ekran}>
-      {p ? <YakinlasanGorsel key={p.id} uri={fotoAdresi(p.foto)} onKaydir={kaydir} onKapat={geriDon} /> : null}
+      {p ? <YakinlasanGorsel key={`${p.id}-${yanda}`} uri={fotoAdresi(yanda ? p.fotoYan : p.foto)} onKaydir={kaydir} onKapat={geriDon} onDokun={cevir} /> : null}
 
       <View style={[st.ust, { top: top + 4 }]} pointerEvents="box-none">
         <YuvarlakButon etiket={dil === 'tr' ? 'Kapat' : 'Close'} onPress={() => geriDon()} style={st.yuvarlak}>
           <Simge ad="kapat" boyut={18} kalinlik={1.5} />
         </YuvarlakButon>
+        {cevir ? <GorunumEtiketi ikinci={yanda} /> : null}
       </View>
 
-      <TamEkranBilgi ad={p?.ad} sayac={sira.length > 1 ? `${konum + 1} / ${sira.length}` : undefined} ipuclari={[t.ornek.buyutIpucu]} alt={bottom + 8} />
+      <TamEkranBilgi ad={p?.ad} sayac={sira.length > 1 ? `${konum + 1} / ${sira.length}` : undefined} ipuclari={[...(cevir ? [t.ornek.dokunIpucu] : []), t.ornek.buyutIpucu]} alt={bottom + 8} />
     </View>
   );
 }
 
 const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: '#000' },
-  ust: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center' },
+  ust: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   yuvarlak: { borderColor: renk.cizgiAcik, backgroundColor: ustuZemin },
 });

@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Alert, Platform } from 'react-native';
 import { useDil } from '@/i18n';
 import { fotolariYukle, fotoyuSakla, fotoyuSil, tasinmaliMi } from './fotoDepo';
+import { ciftleriBirlestir } from './ciftGorunum';
 import { etiketDuzelt } from './duzeltmeler';
 
 export type Puan = 1 | 2 | 3 | 4 | 5;
@@ -14,6 +15,7 @@ export interface Parca {
   foto: string; // fotoğrafın ref'i (gösterim için fotoAdresi kullan)
   fotoOrijinal?: string; // foto arka planı silinmiş haliyse orijinali burada durur
   fotoUtusuz?: string; // kırışıklık azaltıldıysa öncesi (geri almak için)
+  fotoYan?: string; // aynı ürünün ikinci görünümü (yandan); fotoğrafa dokununca gelir
   ad: string;
   kategori: string;
   altKategori: string;
@@ -80,12 +82,12 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
         );
         await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
       }
-      const duzgun = liste.map(etiketDuzelt);
-      if (duzgun.some((p, i) => p !== liste[i])) {
+      const duzgun = ciftleriBirlestir(liste.map(etiketDuzelt));
+      if (duzgun.length !== liste.length || duzgun.some((p, i) => p !== liste[i])) {
         liste = duzgun;
         await AsyncStorage.setItem(ANAHTAR, JSON.stringify(liste));
       }
-      await fotolariYukle(liste.flatMap((p) => [p.foto, p.fotoOrijinal ?? '', p.fotoUtusuz ?? ''].filter(Boolean)));
+      await fotolariYukle(liste.flatMap((p) => [p.foto, p.fotoOrijinal ?? '', p.fotoUtusuz ?? '', p.fotoYan ?? ''].filter(Boolean)));
       setParcalar(liste);
     })()
       .catch(() => {})
@@ -131,6 +133,7 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
             fotoyuSil(p.foto);
             fotoyuSil(p.fotoOrijinal);
             fotoyuSil(p.fotoUtusuz);
+            fotoyuSil(p.fotoYan);
           }
           return eski.filter((x) => x.id !== id);
         }),
@@ -181,8 +184,8 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
         const eklenen: Parca[] = [];
         const yenilenen = new Map<string, Parca>();
         const silinecek: (string | undefined)[] = [];
-        for (const ham of gelen) {
-          const g = etiketDuzelt(ham); // eski yedekten yanlış etiket geri gelmesin
+        // Eski yedekten yanlış etiket ve ayrı duran ikinci görünüm geri gelmesin
+        for (const g of ciftleriBirlestir(gelen.map(etiketDuzelt))) {
           if (goruldu.has(g.id)) continue;
           goruldu.add(g.id);
           const eski = mevcut.get(g.id);
@@ -194,12 +197,13 @@ export function GardiropSaglayici({ children }: { children: ReactNode }) {
             foto: await fotoyuSakla(g.foto, `${g.id}-ice${ek}`, 'kesik'),
             fotoOrijinal: g.fotoOrijinal ? await fotoyuSakla(g.fotoOrijinal, `${g.id}${ek}`, 'kesik') : undefined,
             fotoUtusuz: g.fotoUtusuz ? await fotoyuSakla(g.fotoUtusuz, `${g.id}-utusuz${ek}`, 'kesik') : undefined,
+            fotoYan: g.fotoYan ? await fotoyuSakla(g.fotoYan, `${g.id}-yan${ek}`, 'kesik') : eski?.fotoYan,
           };
           if (!eski) {
             eklenen.push({ ...g, ...fotolar });
             continue;
           }
-          silinecek.push(eski.foto, eski.fotoOrijinal, eski.fotoUtusuz);
+          silinecek.push(eski.foto, eski.fotoOrijinal, eski.fotoUtusuz, g.fotoYan ? eski.fotoYan : undefined);
           yenilenen.set(g.id, {
             ...g,
             ...fotolar,

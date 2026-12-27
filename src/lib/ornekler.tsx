@@ -2,6 +2,7 @@
 // Görseller kodda değil, yalnızca cihazda durur (içe aktarma dosyasıyla gelir).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { anaIdler } from './ciftGorunum';
 import { fotolariYukle, fotoyuSakla, fotoyuSil } from './fotoDepo';
 import type { Parca } from './gardirop';
 import { sanalParca } from './ihtiyac';
@@ -89,7 +90,7 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(ANAHTAR)
       .then(async (v) => {
         if (!v) return;
-        const liste: OrnekKombin[] = JSON.parse(v);
+        const liste = (JSON.parse(v) as OrnekKombin[]).map((o) => ({ ...o, parcaIdler: anaIdler(o.parcaIdler) }));
         await fotolariYukle(liste.flatMap(gorselleri)).catch(() => {});
         setOrnekler(liste);
       })

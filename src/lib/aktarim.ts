@@ -1,6 +1,7 @@
 // Dışa / içe aktarma: dolabı tek bir .json dosyasına (fotoğraflar içinde, data: adresi) yazar ya da o dosyadan okur.
 // Yedek almak, başka cihaza taşımak ve hazır paketle (ör. etiketlenmiş ürün fotoğrafları) parça eklemek için.
 import { bakimOku, type BakimVerisi } from './bakim';
+import { anaIdler, ciftleriBirlestir } from './ciftGorunum';
 import { fotoVerisi } from './fotoDepo';
 import type { Parca, Puan } from './gardirop';
 import { altKategoriBul } from './kategoriler';
@@ -30,7 +31,7 @@ export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[]
   for (const p of parcalar) {
     const foto = await fotoVerisi(p.foto);
     if (!foto) continue; // fotoğrafı okunamayan parça pakete girmez
-    liste.push({ ...p, foto, fotoOrijinal: await fotoVerisi(p.fotoOrijinal), fotoUtusuz: await fotoVerisi(p.fotoUtusuz) });
+    liste.push({ ...p, foto, fotoOrijinal: await fotoVerisi(p.fotoOrijinal), fotoUtusuz: await fotoVerisi(p.fotoUtusuz), fotoYan: await fotoVerisi(p.fotoYan) });
   }
   const idler = new Set(liste.map((p) => p.id));
   return {
@@ -84,6 +85,7 @@ export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler:
       foto: x.foto,
       fotoOrijinal: veriMi(x.fotoOrijinal) ? x.fotoOrijinal : undefined,
       fotoUtusuz: veriMi(x.fotoUtusuz) ? x.fotoUtusuz : undefined,
+      fotoYan: veriMi(x.fotoYan) ? x.fotoYan : undefined,
       ad,
       kategori: x.kategori,
       altKategori: x.altKategori,
@@ -107,7 +109,8 @@ export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler:
   const kombinler = (Array.isArray(paket.kombinler) ? paket.kombinler : []).filter(
     (k): k is KayitliKombin => !!k && typeof k.id === 'string' && Array.isArray(k.parcaIdler) && k.parcaIdler.length > 0,
   );
-  return { parcalar, kombinler, ornekler: ornekleriOku(paket.ornekler), bakim: bakimOku(paket.bakim), hatali };
+  // Kimlikler hemen ana parçaya döner: dolapta "eksik parça" sayılmasın
+  return { parcalar: ciftleriBirlestir(parcalar), kombinler: kombinler.map((k) => ({ ...k, parcaIdler: anaIdler(k.parcaIdler) })), ornekler: ornekleriOku(paket.ornekler), bakim: bakimOku(paket.bakim), hatali };
 }
 
 const ETKINLIK_IDLERI = new Set<string>(ETKINLIKLER.map((e) => e.id));
@@ -127,7 +130,7 @@ function ornekleriOku(ham: unknown): OrnekKombin[] {
       seckin: metin(x.seckin) ?? 'Örnekler',
       bolum: metin(x.bolum) ?? '',
       etkinlik: x.etkinlik && ETKINLIK_IDLERI.has(x.etkinlik) ? (x.etkinlik as EtkinlikId) : 'gunluk',
-      parcaIdler: x.parcaIdler.filter((p): p is string => typeof p === 'string'),
+      parcaIdler: anaIdler(x.parcaIdler.filter((p): p is string => typeof p === 'string')),
       aciklama: metin(x.aciklama),
       trend: metin(x.trend),
       gorsel: veriMi(x.gorsel) ? x.gorsel : undefined,

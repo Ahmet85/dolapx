@@ -106,7 +106,7 @@ export default function TopluEkle() {
       if (x.iz && izFarki(iz, x.iz) < AYNI_ESIK) return { liste: true };
     }
     for (const p of dolap.current) {
-      for (const ref of [p.fotoOrijinal, p.foto, p.fotoUtusuz]) {
+      for (const ref of [p.fotoOrijinal, p.foto, p.fotoUtusuz, p.fotoYan]) {
         const diger = ref ? await izCikar(fotoAdresi(ref)) : null;
         if (diger && izFarki(iz, diger) < AYNI_ESIK) return { ad: p.ad };
       }
