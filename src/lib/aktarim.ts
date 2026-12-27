@@ -1,5 +1,6 @@
 // Dışa / içe aktarma: dolabı tek bir .json dosyasına (fotoğraflar içinde, data: adresi) yazar ya da o dosyadan okur.
 // Yedek almak, başka cihaza taşımak ve hazır paketle (ör. etiketlenmiş ürün fotoğrafları) parça eklemek için.
+import { bakimOku, type BakimVerisi } from './bakim';
 import { fotoVerisi } from './fotoDepo';
 import type { Parca, Puan } from './gardirop';
 import { altKategoriBul } from './kategoriler';
@@ -20,9 +21,11 @@ export interface DolapxPaketi {
   kombinler?: KayitliKombin[];
   /** Örnek hazır kombinler; görselleri data: adresi olarak taşınır. */
   ornekler?: OrnekKombin[];
+  /** Bakım ürünleri ve alışveriş listesi */
+  bakim?: BakimVerisi;
 }
 
-export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[], ornekler: OrnekKombin[] = []): Promise<DolapxPaketi> {
+export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[], ornekler: OrnekKombin[] = [], bakim?: BakimVerisi): Promise<DolapxPaketi> {
   const liste: PaketParcasi[] = [];
   for (const p of parcalar) {
     const foto = await fotoVerisi(p.foto);
@@ -35,6 +38,7 @@ export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[]
     surum: 1,
     tarih: new Date().toISOString(),
     parcalar: liste,
+    bakim,
     kombinler: kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))),
     ornekler: await Promise.all(
       ornekler.map(async (o) => ({ ...o, gorsel: await fotoVerisi(o.gorsel), gorsel2: await fotoVerisi(o.gorsel2) })),
@@ -56,7 +60,7 @@ const veriMi = (x: unknown): x is string => typeof x === 'string' && /^data:imag
  * Dosya içeriğini okuyup geçerli parçaları döner. Paket değilse null.
  * Eksik alanlar varsayılanla doldurulur; fotoğrafı ya da kategorisi geçersiz olan parça atlanır.
  */
-export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler: KayitliKombin[]; ornekler: OrnekKombin[]; hatali: number } | null {
+export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler: KayitliKombin[]; ornekler: OrnekKombin[]; bakim: BakimVerisi; hatali: number } | null {
   let ham: unknown;
   try {
     ham = JSON.parse(icerik);
@@ -103,7 +107,7 @@ export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler:
   const kombinler = (Array.isArray(paket.kombinler) ? paket.kombinler : []).filter(
     (k): k is KayitliKombin => !!k && typeof k.id === 'string' && Array.isArray(k.parcaIdler) && k.parcaIdler.length > 0,
   );
-  return { parcalar, kombinler, ornekler: ornekleriOku(paket.ornekler), hatali };
+  return { parcalar, kombinler, ornekler: ornekleriOku(paket.ornekler), bakim: bakimOku(paket.bakim), hatali };
 }
 
 const ETKINLIK_IDLERI = new Set<string>(ETKINLIKLER.map((e) => e.id));

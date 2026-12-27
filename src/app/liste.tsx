@@ -1,0 +1,163 @@
+// Alışveriş listesi: azalan bakım ürünleri, seçilen kıyafet önerileri ve elle yazılanlar. "Aldım" deyince düşer.
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
+import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { Simge } from '@/components/Simge';
+import { useDil } from '@/i18n';
+import { alindi, bakimMagazalari, urunAdi, type BakimVerisi, type ListeOgesi } from '@/lib/bakim';
+import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
+import { gunAnahtari } from '@/lib/gardirop';
+import { geriDon } from '@/lib/gezinti';
+import { ihtiyacAdi, magazaAramalari } from '@/lib/ihtiyac';
+import { useProfil } from '@/lib/profil';
+import { kose, renk, yazi } from '@/theme';
+
+export default function Liste() {
+  const { t, dil } = useDil();
+  const { urunler, liste, hazir } = useBakim();
+  const { cinsiyet } = useProfil();
+  const { top, bottom } = useSafeAreaInsets();
+  const [yeni, setYeni] = useState('');
+  const [acikId, setAcikId] = useState<string | null>(null);
+  const [son, setSon] = useState<{ ad: string; onceki: BakimVerisi; parca?: ListeOgesi['parca'] } | null>(null);
+
+  const satirlar = liste.flatMap((o) => {
+    const u = o.bakimId ? urunler.find((x) => x.id === o.bakimId) : undefined;
+    if (o.bakimId && !u) return [];
+    const ad = u ? urunAdi(u, dil) : o.parca ? ihtiyacAdi(o.parca, dil) : (o.ad ?? '');
+    const marka = u?.tur ? u.ad : undefined;
+    const magazalar = o.parca ? magazaAramalari(o.parca, cinsiyet) : bakimMagazalari([marka, u ? urunAdi(u, 'tr') : ad].filter(Boolean).join(' '));
+    return [{ o, ad, alt: [marka, u && u.durum !== 'var' ? t.bakim.durum[u.durum] : undefined].filter(Boolean).join(' · '), magazalar }];
+  });
+  const bolumler = [
+    { ad: t.liste.bakim, satirlar: satirlar.filter((s) => s.o.bakimId) },
+    { ad: t.liste.kiyafet, satirlar: satirlar.filter((s) => s.o.parca) },
+    { ad: t.liste.diger, satirlar: satirlar.filter((s) => !s.o.bakimId && !s.o.parca) },
+  ].filter((b) => b.satirlar.length);
+
+  const al = (o: ListeOgesi, ad: string) => {
+    setSon({ ad, onceki: { urunler, liste }, parca: o.parca });
+    bakimDegistir((v) => alindi(v, o.id, gunAnahtari(new Date())));
+  };
+  const cikar = (o: ListeOgesi) => {
+    setSon(null); // "Geri al" yalnız son alınanı geri getirsin
+    bakimDegistir((v) => ({ ...v, liste: v.liste.filter((x) => x.id !== o.id) }));
+  };
+  const dolabaEkle = (p: NonNullable<ListeOgesi['parca']>) => {
+    setSon(null);
+    router.push({ pathname: '/parca-ekle', params: { kategori: p.kategori, tur: p.altKategori, ...(p.renk ? { renk: p.renk } : {}), ...(p.kumas ? { kumas: p.kumas } : {}) } });
+  };
+  const ekle = () => {
+    const ad = yeni.trim();
+    if (!ad) return;
+    bakimDegistir((v) => ({ ...v, liste: [...v.liste, { id: yeniKimlik(), ad }] }));
+    setYeni('');
+    setSon(null);
+  };
+
+  return (
+    <KaydirmaliGecis onKapat={geriDon}>
+      <GecisScroll style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: top + 12, paddingBottom: bottom + 40 }]} keyboardShouldPersistTaps="handled">
+        <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()}>
+          <Simge ad="geri" boyut={18} kalinlik={1.5} />
+        </YuvarlakButon>
+        <View style={{ gap: 8 }}>
+          <Text style={st.baslik}>{t.liste.baslik}</Text>
+          <Text style={st.not}>{satirlar.length ? t.liste.giris : t.liste.bos}</Text>
+        </View>
+
+        <View style={st.yazSatir}>
+          <TextInput value={yeni} onChangeText={setYeni} onSubmitEditing={ekle} placeholder={t.liste.yaz} placeholderTextColor={renk.soluk} style={st.girdi} returnKeyType="done" accessibilityLabel={t.liste.yaz} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t.liste.ekle} onPress={ekle} style={st.artiButon}>
+            <Simge ad="arti" boyut={18} renk={yeni.trim() ? renk.vurgu : renk.soluk} />
+          </Pressable>
+        </View>
+
+        {son ? (
+          <View style={st.son}>
+            <Text style={st.sonYazi}>{t.liste.alindi(son.ad)}</Text>
+            <View style={st.sonDugmeler}>
+              {son.parca ? (
+                <Pressable accessibilityRole="button" onPress={() => dolabaEkle(son.parca!)} style={st.bag}><Etiket renk={renk.vurgu} boyut={10}>{t.liste.dolabaEkle}</Etiket></Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  bakimDegistir(() => son.onceki);
+                  setSon(null);
+                }}
+                style={st.bag}
+              >
+                <Etiket boyut={10}>{t.liste.geriAl}</Etiket>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
+        {bolumler.map((b) => (
+          <View key={b.ad}>
+            <Etiket renk={renk.vurgu}>{b.ad}</Etiket>
+            {b.satirlar.map(({ o, ad, alt, magazalar }) => {
+              const acik = acikId === o.id;
+              return (
+                <View key={o.id} style={st.satir}>
+                  <View style={st.satirUst}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${ad}: ${t.liste.aldim}`} onPress={() => al(o, ad)} hitSlop={8} style={({ pressed }) => [st.kutu, pressed && { backgroundColor: renk.vurgu }]}>
+                      <Simge ad="tik" boyut={14} renk={renk.vurgu} kalinlik={2} />
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: acik }} accessibilityLabel={ad} onPress={() => setAcikId(acik ? null : o.id)} style={st.satirAdi}>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={st.ad}>{ad}</Text>
+                        {alt ? <Text style={st.not}>{alt}</Text> : null}
+                      </View>
+                      <Etiket boyut={10} renk={acik ? renk.vurgu : undefined}>{t.liste.magaza}</Etiket>
+                    </Pressable>
+                  </View>
+                  {acik ? (
+                    <View style={{ gap: 8 }}>
+                      <View style={st.magazalar}>
+                        {magazalar.map((m) => (
+                          <Pressable key={m.ad} accessibilityRole="link" accessibilityLabel={`${m.ad}: ${ad}`} onPress={() => Linking.openURL(m.adres)} style={({ pressed }) => [st.magaza, { opacity: pressed ? 0.7 : 1 }]}>
+                            <Text style={st.magazaYazi}>{m.ad}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                      <Pressable accessibilityRole="button" onPress={() => cikar(o)} style={st.bag}><Etiket boyut={10}>{t.liste.cikar}</Etiket></Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        ))}
+        {hazir ? <Buton yazi={t.liste.bakimaGit} tur="ikincil" onPress={() => { setSon(null); router.navigate('/bakim'); }} /> : null}
+        {satirlar.length ? <Text style={st.not}>{t.liste.not}</Text> : null}
+      </GecisScroll>
+    </KaydirmaliGecis>
+  );
+}
+
+const st = StyleSheet.create({
+  ekran: { flex: 1, backgroundColor: renk.zemin },
+  icerik: { paddingHorizontal: 24, gap: 24 },
+  baslik: { fontFamily: yazi.serif, fontSize: 44, lineHeight: 48, color: renk.metin, letterSpacing: -0.4 },
+  not: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
+  yazSatir: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  girdi: { flex: 1, minHeight: 44, borderBottomWidth: 1, borderBottomColor: renk.cizgiAcik, color: renk.metin, fontFamily: yazi.govde, fontSize: 16 },
+  artiButon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  son: { borderLeftWidth: 2, borderLeftColor: renk.vurgu, paddingLeft: 12, gap: 4 },
+  sonYazi: { fontFamily: yazi.govde, fontSize: 14, lineHeight: 20, color: renk.metin },
+  sonDugmeler: { flexDirection: 'row', gap: 22 },
+  bag: { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' },
+  satir: { paddingVertical: 14, gap: 12, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
+  satirUst: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  kutu: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
+  satirAdi: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
+  ad: { fontFamily: yazi.serif, fontSize: 22, lineHeight: 26, color: renk.metin },
+  magazalar: { flexDirection: 'row', gap: 8 },
+  magaza: { flex: 1, minHeight: 44, borderRadius: kose.kart, borderWidth: 1, borderColor: renk.cizgiAcik, alignItems: 'center', justifyContent: 'center' },
+  magazaYazi: { fontFamily: yazi.govdeOrta, fontSize: 12, color: renk.metin },
+});

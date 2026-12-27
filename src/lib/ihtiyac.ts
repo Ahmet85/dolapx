@@ -135,7 +135,7 @@ export function ihtiyacKombinleri(i: Ihtiyac, parcalar: Parca[], tarzlar: TarzTe
 }
 
 /** "Bej trençkot", "Siyah deri ceket" */
-export function ihtiyacAdi(p: Parca, dil: 'tr' | 'en'): string {
+export function ihtiyacAdi(p: Pick<Parca, 'kategori' | 'altKategori' | 'renk' | 'kumas'>, dil: 'tr' | 'en'): string {
   const parcalar = [secenekAdi(RENKLER, p.renk, dil)];
   if (p.kumas && AYIRAN_KUMAS.includes(p.kumas) && p.altKategori !== 'jean') parcalar.push(secenekAdi(KUMASLAR, p.kumas, dil));
   parcalar.push(altKategoriBul(p.kategori, p.altKategori)?.ad[dil] ?? p.altKategori);
@@ -144,7 +144,7 @@ export function ihtiyacAdi(p: Parca, dil: 'tr' | 'en'): string {
 }
 
 /** Mağazaların kendi arama sayfası (adresler 27 Aralık 2026'da denendi). Ürün, fiyat ve stok orada. */
-export function magazaAramalari(p: Parca, cinsiyet: Cinsiyet | null): { ad: string; adres: string }[] {
+export function magazaAramalari(p: Pick<Parca, 'kategori' | 'altKategori' | 'renk' | 'kumas'>, cinsiyet: Cinsiyet | null): { ad: string; adres: string }[] {
   const ne = ihtiyacAdi(p, 'tr').toLocaleLowerCase('tr');
   const q = encodeURIComponent(ne);
   const kim = cinsiyet === 'kadin' ? 'kadın' : cinsiyet === 'erkek' ? 'erkek' : '';

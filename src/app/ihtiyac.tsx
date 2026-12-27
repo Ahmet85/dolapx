@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { Etiket, YuvarlakButon } from '@/components/Ortak';
+import { ListeButonu } from '@/components/ListeButonu';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { RENKLER } from '@/lib/etiketler';
@@ -13,6 +14,7 @@ import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { ihtiyacAdi, ihtiyacKombinleri, magazaAramalari, type Ihtiyac } from '@/lib/ihtiyac';
+import { bakimDegistir, useBakim } from '@/lib/bakimDurum';
 import { useIhtiyac } from '@/lib/ihtiyacDurum';
 import { altKategoriBul } from '@/lib/kategoriler';
 import { useProfil } from '@/lib/profil';
@@ -28,9 +30,12 @@ export default function IhtiyacEkrani() {
   return (
     <KaydirmaliGecis onKapat={geriDon}>
       <GecisScroll style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: top + 12, paddingBottom: bottom + 40 }]}>
-        <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()}>
-          <Simge ad="geri" boyut={18} kalinlik={1.5} />
-        </YuvarlakButon>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()}>
+            <Simge ad="geri" boyut={18} kalinlik={1.5} />
+          </YuvarlakButon>
+          <ListeButonu />
+        </View>
         <View style={{ gap: 10 }}>
           <Text style={st.baslik}>{t.ihtiyac.baslik}</Text>
           <Text style={st.metin}>{t.ihtiyac.giris}</Text>
@@ -57,6 +62,13 @@ function IhtiyacKarti({ x, onGec }: { x: Ihtiyac; onGec: () => void }) {
   const { cinsiyet, tarzlar, tesettur } = useProfil();
   const kombinler = useMemo(() => ihtiyacKombinleri(x, parcalar, tarzlar, tesettur), [x, parcalar, tarzlar, tesettur]);
   const ad = ihtiyacAdi(x.parca, dil);
+  const listede = useBakim().liste.some((o) => o.id === x.id);
+  const listeDegis = () =>
+    bakimDegistir((v) => {
+      const kalan = v.liste.filter((o) => o.id !== x.id);
+      const { kategori, altKategori, renk: r, kumas } = x.parca;
+      return { ...v, liste: kalan.length < v.liste.length ? kalan : [...kalan, { id: x.id, parca: { kategori, altKategori, renk: r, kumas } }] };
+    });
   const tur = altKategoriBul(x.parca.kategori, x.parca.altKategori)?.ad[dil] ?? ad;
   const hex = RENKLER.find((r) => r.id === x.parca.renk)?.hex;
   const nedenler = [
@@ -117,9 +129,15 @@ function IhtiyacKarti({ x, onGec }: { x: Ihtiyac; onGec: () => void }) {
           ))}
         </View>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${ad}: ${t.ihtiyac.gec}`} onPress={onGec} style={st.bag}>
-        <Etiket>{t.ihtiyac.gec}</Etiket>
-      </Pressable>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: listede }} accessibilityLabel={`${ad}: ${listede ? t.ihtiyac.listede : t.ihtiyac.listeye}`} onPress={listeDegis} style={[st.bag, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+          <Simge ad={listede ? 'tik' : 'sepet'} boyut={15} renk={renk.vurgu} kalinlik={1.6} />
+          <Etiket renk={renk.vurgu}>{listede ? t.ihtiyac.listede : t.ihtiyac.listeye}</Etiket>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${ad}: ${t.ihtiyac.gec}`} onPress={onGec} style={st.bag}>
+          <Etiket>{t.ihtiyac.gec}</Etiket>
+        </Pressable>
+      </View>
     </View>
   );
 }

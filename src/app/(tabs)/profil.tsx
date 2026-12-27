@@ -11,6 +11,7 @@ import { Simge } from '@/components/Simge';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
 import { dosyaAdi, paketHazirla, paketOku } from '@/lib/aktarim';
+import { bakimIceAktar, bakimVerisi } from '@/lib/bakimDurum';
 import { dosyaKaydet, dosyaSec, dosyaSecilebilir } from '@/lib/dosya';
 import { useGardirop } from '@/lib/gardirop';
 import { useKombinler } from '@/lib/kombinler';
@@ -48,7 +49,7 @@ export default function Profil() {
     if (!gardirop.parcalar.length) return uyar(t.aktarim.bos);
     setIslem('disa');
     try {
-      const paket = await paketHazirla(gardirop.parcalar, kombin.kombinler, ornek.ornekler);
+      const paket = await paketHazirla(gardirop.parcalar, kombin.kombinler, ornek.ornekler, await bakimVerisi());
       await dosyaKaydet(dosyaAdi(), JSON.stringify(paket));
     } catch {
       uyar(t.aktarim.hata);
@@ -71,6 +72,7 @@ export default function Profil() {
       const { eklenen, guncellenen, atlanan } = await gardirop.iceAktar(paket.parcalar, guncelle);
       const idler = new Set([...gardirop.parcalar, ...eklenen].map((p) => p.id));
       kombin.iceAktar(paket.kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))));
+      if (paket.bakim.urunler.length || paket.bakim.liste.length) await bakimIceAktar(paket.bakim);
       const ornekSayisi = paket.ornekler.length ? await ornek.iceAktar(paket.ornekler) : 0;
       uyar([t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali, guncellenen), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : ''].filter(Boolean).join(' '));
     } catch {

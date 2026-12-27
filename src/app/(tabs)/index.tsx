@@ -5,6 +5,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GununKombini } from '@/components/GununKombini';
 import { IhtiyacSatiri } from '@/components/IhtiyacSatiri';
+import { ListeButonu } from '@/components/ListeButonu';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { VitrinKart } from '@/components/VitrinKart';
@@ -101,6 +102,7 @@ export default function Gardirop() {
           <Text style={st.logo}>{APP_NAME.toUpperCase()}</Text>
           {!bos ? (
             <View style={st.ustButonlar}>
+            <ListeButonu />
             <YuvarlakButon etiket={t.filtre.baslik} onPress={() => setFiltreAcik(!filtreAcik)} style={filtreAcik ? { borderColor: renk.vurgu } : undefined}>
               <Simge ad="filtre" boyut={18} renk={filtreAcik || aktifFiltre ? renk.vurgu : undefined} />
               {aktifFiltre ? <View style={st.rozetNokta} /> : null}

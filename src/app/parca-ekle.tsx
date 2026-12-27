@@ -1,6 +1,7 @@
 // Parça ekle: fotoğraf çek / galeriden seç → (arka plan silme, yapay zekâ etiketleme: sunucu gelince)
 // → kullanıcı etiketleri onaylar/düzeltir → dolaba ekle.
 // ?id=<parça> ile açılırsa aynı form mevcut parçayı düzenler (fotoğraf değişmez).
+// ?kategori=&tur=<alt kategori>&renk=&kumas= ile açılırsa (alışveriş listesinden) bilgiler dolu gelir.
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -28,35 +29,37 @@ type Alan = 'kategori' | 'altKategori' | 'renk' | 'ikinciRenk' | 'desen' | 'kuma
 
 // Düzenlemede form, parçalar depodan yüklendikten sonra kurulur (doğrudan adresle açılınca da dolu gelsin).
 export default function ParcaEkleEkrani() {
-  const { id, n } = useLocalSearchParams<{ id?: string; n?: string }>();
+  const { id, n, kategori, tur, renk: onRenk, kumas } = useLocalSearchParams<{ id?: string; n?: string; kategori?: string; tur?: string; renk?: string; kumas?: string }>();
   const { hazir } = useGardirop();
   if (id && !hazir) return <View style={st.ekran} />;
   // n: "Kaydet ve yenisini ekle" sonrası formu sıfırlamak için
-  return <ParcaEkle key={id ?? `yeni-${n ?? ''}`} id={id} oncekiEklendi={!!n} />;
+  return <ParcaEkle key={id ?? `yeni-${n ?? ''}`} id={id} oncekiEklendi={!!n} on={kategori && tur ? { kategori, tur, renk: onRenk, kumas } : undefined} />;
 }
 
-function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean }) {
+function ParcaEkle({ id, oncekiEklendi, on }: { id?: string; oncekiEklendi: boolean; on?: { kategori: string; tur: string; renk?: string; kumas?: string } }) {
   const { t, dil } = useDil();
   const { ekle, guncelle, parcalar } = useGardirop();
   const mevcut = parcalar.find((p) => p.id === id);
   const { cinsiyet, tesettur } = useProfil();
   const { top, bottom } = useSafeAreaInsets();
+  const onKategori = on && altKategoriBul(on.kategori, on.tur) ? on.kategori : undefined;
+  const onDeger = onKategori && on ? (VARSAYILANLAR[on.tur] ?? {}) : {};
 
   const [foto, setFoto] = useState<string | null>(mevcut ? fotoAdresi(mevcut.foto) : null);
   const [ad, setAd] = useState(mevcut?.ad ?? '');
-  const [kategori, setKategori] = useState<string | undefined>(mevcut?.kategori);
-  const [altKategori, setAltKategori] = useState<string | undefined>(mevcut?.altKategori);
-  const [anaRenk, setAnaRenk] = useState<string | undefined>(mevcut?.renk);
+  const [kategori, setKategori] = useState<string | undefined>(mevcut?.kategori ?? onKategori);
+  const [altKategori, setAltKategori] = useState<string | undefined>(mevcut?.altKategori ?? (onKategori ? on?.tur : undefined));
+  const [anaRenk, setAnaRenk] = useState<string | undefined>(mevcut?.renk ?? on?.renk);
   const [ikinciRenk, setIkinciRenk] = useState<string | undefined>(mevcut?.ikinciRenk);
   const [desen, setDesen] = useState<string>(mevcut?.desen ?? 'duz');
-  const [kumas, setKumas] = useState<string | undefined>(mevcut?.kumas);
-  const [mevsimler, setMevsimler] = useState<string[]>(mevcut?.mevsimler ?? []);
-  const [resmiyet, setResmiyet] = useState<Puan>(mevcut?.resmiyet ?? 3);
-  const [sicaklik, setSicaklik] = useState<Puan>(mevcut?.sicaklik ?? 3);
+  const [kumas, setKumas] = useState<string | undefined>(mevcut?.kumas ?? on?.kumas ?? onDeger.kumas);
+  const [mevsimler, setMevsimler] = useState<string[]>(mevcut?.mevsimler ?? onDeger.mevsimler ?? []);
+  const [resmiyet, setResmiyet] = useState<Puan>(mevcut?.resmiyet ?? onDeger.resmiyet ?? 3);
+  const [sicaklik, setSicaklik] = useState<Puan>(mevcut?.sicaklik ?? onDeger.sicaklik ?? 3);
   const [kalip, setKalip] = useState<string | undefined>(mevcut?.kalip);
   const [marka, setMarka] = useState(mevcut?.marka ?? '');
   const [fiyat, setFiyat] = useState(mevcut?.fiyat ? String(mevcut.fiyat) : '');
-  const [acik, setAcik] = useState<Alan | null>(mevcut ? null : 'kategori');
+  const [acik, setAcik] = useState<Alan | null>(mevcut || onKategori ? null : 'kategori');
   const [kaydediliyor, setKaydediliyor] = useState(false);
   // Arka plan silme: 'calisiyor' → 'hazir' (kesik var) ya da 'olmadi'
   const [kesik, setKesik] = useState<string | null>(null);
@@ -68,7 +71,7 @@ function ParcaEkle({ id, oncekiEklendi }: { id?: string; oncekiEklendi: boolean 
 
   const islemNo = useRef(0); // eski fotoğrafın geç gelen sonucu yenisini ezmesin
   // Kullanıcının elle değiştirdiği alanlar: otomatik tahmin ve tür varsayılanları bunlara dokunmaz
-  const dokunulan = useRef(new Set<string>());
+  const dokunulan = useRef(new Set<string>(onKategori ? ['kategori', ...(on?.renk ? ['renk'] : []), ...(on?.kumas ? ['kumas'] : [])] : []));
   const dokun = (alan: string) => dokunulan.current.add(alan);
   const [renkTahmini, setRenkTahmini] = useState(false);
   const [tahmin, setTahmin] = useState<'yok' | 'calisiyor' | 'hazir' | 'olmadi'>('yok');
