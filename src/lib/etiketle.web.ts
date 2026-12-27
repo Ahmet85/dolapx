@@ -89,24 +89,33 @@ function resim(uri: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Görüntünün bir bölümü (piksel). */
+export interface Kutu {
+  x: number;
+  y: number;
+  g: number;
+  h: number;
+}
+
 /** Kıyafetin tamamı görünsün diye kırpmadan kareye sığdırır, açık zemine oturtur. */
-async function girdi(uri: string): Promise<Float32Array> {
-  const img = await resim(uri);
+async function girdi(kaynak: string | HTMLImageElement, kutu?: Kutu): Promise<Float32Array> {
+  const img = typeof kaynak === 'string' ? await resim(kaynak) : kaynak;
+  const k = kutu ?? { x: 0, y: 0, g: img.naturalWidth, h: img.naturalHeight };
   const t = document.createElement('canvas');
   t.width = GIRIS;
   t.height = GIRIS;
   const ctx = t.getContext('2d', { willReadFrequently: true })!;
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, GIRIS, GIRIS);
-  const oran = Math.min(GIRIS / img.naturalWidth, GIRIS / img.naturalHeight) * 0.94;
-  const g = img.naturalWidth * oran;
-  const y = img.naturalHeight * oran;
+  const oran = Math.min(GIRIS / k.g, GIRIS / k.h) * 0.94;
+  const g = k.g * oran;
+  const y = k.h * oran;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, (GIRIS - g) / 2, (GIRIS - y) / 2, g, y);
+  ctx.drawImage(img, k.x, k.y, k.g, k.h, (GIRIS - g) / 2, (GIRIS - y) / 2, g, y);
   const p = ctx.getImageData(0, 0, GIRIS, GIRIS).data;
   const alan = GIRIS * GIRIS;
   const v = new Float32Array(3 * alan);
-  for (let i = 0; i < alan; i++) for (let k = 0; k < 3; k++) v[k * alan + i] = (p[i * 4 + k] / 255 - ORTALAMA[k]) / SAPMA[k];
+  for (let i = 0; i < alan; i++) for (let z = 0; z < 3; z++) v[z * alan + i] = (p[i * 4 + z] / 255 - ORTALAMA[z]) / SAPMA[z];
   return v;
 }
 
@@ -129,8 +138,8 @@ const birimle = (v: Float32Array) => {
   return v.map((x) => x / n);
 };
 
-async function gomme(ses: any, ort: any, uri: string): Promise<Float32Array> {
-  const tensor = new ort.Tensor('float32', await girdi(uri), [1, 3, GIRIS, GIRIS]);
+async function gomme(ses: any, ort: any, uri: string | HTMLImageElement, kutu?: Kutu): Promise<Float32Array> {
+  const tensor = new ort.Tensor('float32', await girdi(uri, kutu), [1, 3, GIRIS, GIRIS]);
   const sonuc = await ses.run({ [ses.inputNames[0]]: tensor });
   return birimle(sonuc[ses.outputNames[0]].data as Float32Array);
 }
@@ -181,4 +190,23 @@ export async function etiketTahmin(
     if (aday && aday[1] >= 0.25 && (model[aday[0]] ?? 0) >= 0.05) ikinciRenk = aday[0];
   }
   return { turler, desen, renk, ikinciRenk };
+}
+
+/** Aynı görüntünün verilen bölümlerinde ne var: her bölüm için en olası 3 tür (ekran görüntüsünden tahmin). */
+export async function kutulardanTur(img: HTMLImageElement, kutular: Kutu[], uygunMu: (kategori: string, altKategori: string) => boolean): Promise<TurAdayi[][]> {
+  const { ses, etiketler } = await etiketlemeHazirla();
+  const ort = await ortYukle();
+  const sonuc: TurAdayi[][] = [];
+  for (const kutu of kutular) {
+    const v = await gomme(ses, ort, img, kutu);
+    sonuc.push(
+      olasiliklar(v, etiketler.tur, (id) => {
+        const [k, a] = id.split('/');
+        return !!kategoriBul(k) && uygunMu(k, a);
+      })
+        .slice(0, 3)
+        .map(([id, olasilik]) => ({ kategori: id.split('/')[0], altKategori: id.split('/')[1], olasilik })),
+    );
+  }
+  return sonuc;
 }

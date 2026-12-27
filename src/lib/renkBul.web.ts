@@ -7,7 +7,8 @@ const PALET = RENKLER.filter((r) => r.id !== 'altin' && r.id !== 'gumus').map((r
   rgb: [1, 3, 5].map((i) => parseInt(r.hex.slice(i, i + 2), 16)),
 }));
 
-function enYakin(r: number, g: number, b: number): string {
+/** Piksele en yakın palet rengi. */
+export function enYakinRenk(r: number, g: number, b: number): string {
   let enIyi = PALET[0].id;
   let enAz = Infinity;
   for (const p of PALET) {
@@ -48,7 +49,7 @@ export async function renkPaylari(uri: string): Promise<Record<string, number> |
   let toplam = 0;
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] < 200) continue; // saydam (silinmiş arka plan)
-    const id = enYakin(d[i], d[i + 1], d[i + 2]);
+    const id = enYakinRenk(d[i], d[i + 1], d[i + 2]);
     sayac.set(id, (sayac.get(id) ?? 0) + 1);
     toplam++;
   }

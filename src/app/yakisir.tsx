@@ -1,7 +1,9 @@
 // "Dolabıma yakışır mı?": beğendiğin ürünün bağlantısını yapıştır; tür, renk ve kumaş bağlantının yazısından okunur,
-// eksik kalanı sen seçersin, parça dolaptakilerle denenir. ?metin= ile dolu açılır (alışveriş listesinden).
+// ya da ekran görüntüsünde kıyafete dokun; eksik kalanı sen seçersin, parça dolaptakilerle denenir. ?metin= ile dolu açılır (alışveriş listesinden).
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
@@ -15,14 +17,15 @@ import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { KUMASLAR, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
+import { goruntudenTahmin, goruntuDestekleniyor, goruntuHazirla, type GoruntuTahmini } from '@/lib/goruntu';
 import { ihtiyacAdi, ihtiyacKombinleri } from '@/lib/ihtiyac';
-import { altKategoriBul, kategorileriSirala } from '@/lib/kategoriler';
+import { altKategoriBul, kategorileriSirala, profileUygun } from '@/lib/kategoriler';
 import { panoOku } from '@/lib/pano';
 import { useProfil } from '@/lib/profil';
 import { kisaBaglantiyiAc } from '@/lib/stilist';
 import { VARSAYILANLAR } from '@/lib/varsayilanlar';
 import { yakisirMi, type DenenenParca, type YakisirSonucu } from '@/lib/yakisir';
-import { renk, yazi } from '@/theme';
+import { kose, renk, yazi } from '@/theme';
 
 type Alan = 'tur' | 'renk' | 'kumas';
 
@@ -63,11 +66,61 @@ export default function Yakisir() {
       iptal = true;
     };
   }, [kisa]);
-  const basladi = !!metin.trim() || !!b.altKategori;
+  // Ekran görüntüsü: kıyafete dokununca tür ve renk tahmin edilir (cihazda)
+  const [goruntu, setGoruntu] = useState<{ uri: string; oran: number } | null>(null);
+  const [nokta, setNokta] = useState<{ x: number; y: number } | null>(null);
+  const [tahmin, setTahmin] = useState<GoruntuTahmini | 'calisiyor' | 'olmadi' | null>(null);
+  const [inen, setInen] = useState(0); // modelin inen kısmı, 0–1
+  const tahminYeri = useRef<React.ComponentRef<typeof View>>(null);
+  const tahminNo = useRef(0); // eski dokunuşun geç gelen sonucu yenisini ezmesin
+  const goruntuSec = async () => {
+    goruntuHazirla(setInen);
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 }).catch(() => null);
+    const g = r?.assets?.[0];
+    if (!g) return;
+    tahminNo.current++;
+    setGoruntu({ uri: g.uri, oran: g.width && g.height ? g.width / g.height : 0.46 });
+    setNokta(null);
+    setTahmin(null);
+    setAcik(null);
+    setPanoNotu(false);
+    setListeId(null);
+    setB((e) => ({ adres: e.adres, magaza: e.magaza, ad: e.ad }));
+  };
+  const goruntuyeDokun = (yer: { x: number; y: number }) => {
+    if (!goruntu) return;
+    const no = ++tahminNo.current;
+    setNokta(yer);
+    setTahmin('calisiyor');
+    goruntudenTahmin(goruntu.uri, yer, (k, a) => k !== 'ev' && k !== 'parfum' && profileUygun(k, a, cinsiyet, tesettur))
+      .then((s) => {
+        if (no !== tahminNo.current) return;
+        setTahmin(s);
+        // Sonuç görüntünün altında kalıyor: tahmin gelince oraya kay (yalnız web)
+        setTimeout(() => (tahminYeri.current as unknown as HTMLElement | null)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 60);
+        const ilkTur = s.turler[0];
+        if (ilkTur) setKatSecili(ilkTur.kategori);
+        setListeId(null);
+        setB((e) => {
+          const y = { adres: e.adres, magaza: e.magaza, ad: e.ad, kategori: ilkTur?.kategori, altKategori: ilkTur?.altKategori, renk: s.renk };
+          setAcik(eksik(y));
+          return y;
+        });
+      })
+      .catch(() => {
+        if (no !== tahminNo.current) return;
+        setTahmin('olmadi');
+        setAcik('tur');
+      });
+  };
+  const basladi = !!metin.trim() || !!b.altKategori || !!goruntu;
 
   const oku = (m: string) => {
     const y = baglantiOku(m);
     setMetin(m);
+    tahminNo.current++;
+    setGoruntu(null);
+    setTahmin(null);
     setB(y);
     setAcik(eksik(y));
     if (y.kategori) setKatSecili(y.kategori);
@@ -124,13 +177,55 @@ export default function Yakisir() {
         <View style={{ gap: 14 }}>
           <TextInput value={metin} onChangeText={oku} placeholder={t.yakisir.yer} placeholderTextColor={renk.soluk} style={st.girdi} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t.yakisir.yer} />
           <Buton yazi={t.yakisir.yapistir} tur={basladi ? 'ikincil' : 'ana'} onPress={yapistir} />
+          {goruntuDestekleniyor ? <Buton yazi={goruntu ? t.yakisir.baskaGoruntu : t.yakisir.goruntu} tur="ikincil" onPress={goruntuSec} /> : null}
           {panoNotu ? <Text style={st.not}>{t.yakisir.panoBos}</Text> : null}
           {!basladi ? (
             <Pressable accessibilityRole="button" onPress={() => setAcik('tur')} style={st.bag}><Etiket>{t.yakisir.elle}</Etiket></Pressable>
           ) : null}
         </View>
 
-        {basladi || acik ? (
+        {goruntu ? (
+          <View style={{ gap: 12 }}>
+            <Text style={st.neden}>{t.yakisir.dokun}</Text>
+            <Pressable
+              accessibilityRole="imagebutton"
+              accessibilityLabel={t.yakisir.dokun}
+              onPress={(e) => {
+                const r = (e.currentTarget as unknown as HTMLElement).getBoundingClientRect();
+                const n = e.nativeEvent as unknown as MouseEvent;
+                goruntuyeDokun({ x: (n.clientX - r.left) / r.width, y: (n.clientY - r.top) / r.height });
+              }}
+              style={[st.goruntu, { aspectRatio: goruntu.oran }]}
+            >
+              <Image source={{ uri: goruntu.uri }} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} contentFit="fill" />
+              {nokta ? <View style={[st.nokta, { left: `${nokta.x * 100}%`, top: `${nokta.y * 100}%` }]} /> : null}
+            </Pressable>
+            {tahmin === 'calisiyor' ? (
+              <View style={st.bekle}><ActivityIndicator color={renk.vurgu} /><Text style={st.not}>{inen > 0 && inen < 1 ? t.yakisir.iniyor(Math.round(inen * 100)) : t.yakisir.bakiliyor}</Text></View>
+            ) : null}
+            {tahmin === 'olmadi' ? <Text style={st.not}>{t.yakisir.tahminOlmadi}</Text> : null}
+            {tahmin && typeof tahmin === 'object' && tahmin.turler.length ? (
+              <View ref={tahminYeri} style={{ gap: 10 }}>
+                <Etiket boyut={10}>{t.yakisir.tahmin}</Etiket>
+                <View style={st.cipler}>
+                  {tahmin.turler.map((x) => (
+                    <Cip
+                      key={`${x.kategori}/${x.altKategori}`}
+                      yazi={altKategoriBul(x.kategori, x.altKategori)?.ad[dil] ?? ''}
+                      secili={b.altKategori === x.altKategori && b.kategori === x.kategori}
+                      onPress={() => {
+                        setKatSecili(x.kategori);
+                        sec({ kategori: x.kategori, altKategori: x.altKategori });
+                      }}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {(goruntu ? !!tahmin && tahmin !== 'calisiyor' : basladi) || acik ? (
           <View>
             {aciliyor ? (
               <View style={st.bekle}><ActivityIndicator color={renk.vurgu} /><Text style={st.not}>{t.yakisir.aciliyor}</Text></View>
@@ -242,6 +337,8 @@ const st = StyleSheet.create({
   baslik: { fontFamily: yazi.serif, fontSize: 40, lineHeight: 44, color: renk.metin, letterSpacing: -0.4 },
   not: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
   girdi: { minHeight: 44, borderBottomWidth: 1, borderBottomColor: renk.cizgiAcik, color: renk.metin, fontFamily: yazi.govde, fontSize: 16 },
+  goruntu: { height: 460, maxWidth: '100%', alignSelf: 'center', borderRadius: kose.kart, overflow: 'hidden', backgroundColor: renk.yuzey },
+  nokta: { position: 'absolute', width: 26, height: 26, marginLeft: -13, marginTop: -13, borderRadius: 13, borderWidth: 2, borderColor: renk.vurgu, backgroundColor: 'rgba(201,169,110,0.3)', pointerEvents: 'none' },
   bekle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 10 },
   bag: { alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' },
   satir: { borderBottomWidth: 1, borderBottomColor: renk.cizgi },
