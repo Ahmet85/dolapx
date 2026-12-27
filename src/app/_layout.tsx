@@ -15,7 +15,10 @@ import { GardiropSaglayici } from '@/lib/gardirop';
 import { KombinSaglayici } from '@/lib/kombinler';
 import { OrnekSaglayici } from '@/lib/ornekler';
 import { ProfilSaglayici } from '@/lib/profil';
+import { surumYenileKur } from '@/lib/surumYenile';
 import { renk } from '@/theme';
+
+surumYenileKur();
 
 export default function KokDuzen() {
   const [yuklendi] = useFonts({

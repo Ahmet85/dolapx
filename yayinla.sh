@@ -9,7 +9,16 @@ EXPO_PUBLIC_YAYIN="$(date '+%d.%m.%Y %H:%M')" npm run web:paket
 
 GECICI=$(mktemp -d)
 trap 'rm -rf "$GECICI"' EXIT
+
+# Telefon eski sürümü bir süre hafızada tutar; eski sürümün sayfa dosyaları silinirse o sayfaya girince ekran kararır.
+# Bu yüzden yayınlanan her sayfa dosyası, son kullanıldığı yayından sonra 14 gün daha yüklenir (yerel depo: .yayin-eski).
+JS=_expo/static/js/web
+mkdir -p .yayin-eski
+cp dist/$JS/*.js .yayin-eski/
+find .yayin-eski -name '*.js' -mtime +14 -delete
 cp -R dist/. "$GECICI/"
+cp .yayin-eski/*.js "$GECICI/$JS/"
+
 cd "$GECICI"
 git init -q -b gh-pages
 git config user.name "Ahmet85"
