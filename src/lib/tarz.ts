@@ -351,6 +351,8 @@ function uyum(ogeler: KombinOgesi[], enCokVurgu = 3): number | null {
   const ust = ogeler.find((o) => o.rol === 'ust')?.parca;
   const alt = ogeler.find((o) => o.rol === 'alt')?.parca;
   if (ust?.renk && ust.renk === alt?.renk && !NOTR.has(ust.renk)) puan -= 0.5; // aynı canlı renk baştan aşağı
+  // Blazerın altına en çok lacivert kumaş pantolon yakışır (takım görünümü)
+  if (alt?.altKategori === 'pantolon' && alt.renk === 'lacivert' && ogeler.some((o) => o.parca.altKategori === 'blazer')) puan += 0.35;
   if (resmiyetFarkiAsildi(ogeler)) return null;
   // Takımın kendi ceketi var: üstüne blazer ya da ceket giyilmez
   if (ogeler.some((o) => o.rol === 'takim') && ogeler.some((o) => o.rol === 'dis' && ['blazer', 'ceket'].includes(o.parca.altKategori))) return null;
