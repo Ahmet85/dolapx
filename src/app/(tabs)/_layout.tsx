@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Simge, type SimgeAdi } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { AKIS_ACIK, akisYeniVar, davetSakla } from '@/lib/akis';
+import { basaDon } from '@/lib/basaDon';
 import { useProfil } from '@/lib/profil';
 import { renk, yazi } from '@/theme';
 
@@ -19,6 +20,7 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
   // Görülmemiş paylaşım noktası: açılışta ve sekme değişince bakılır, Akış açılınca söner
   const acik = state.routes[state.index]?.name;
   const [yeni, setYeni] = useState(false);
+  useEffect(() => basaDon(acik), [acik]);
   useEffect(() => {
     let iptal = false;
     if (AKIS_ACIK && acik !== 'akis') akisYeniVar().then((v) => !iptal && setYeni(v));

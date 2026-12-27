@@ -10,6 +10,7 @@ import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { useBasaDonen } from '@/lib/basaDon';
 import { siraKaydet } from '@/lib/gezinti';
 import { DESENLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { bedenDestekleniyor } from '@/lib/beden';
@@ -63,7 +64,7 @@ export default function Stil() {
     setSonuc(null);
   }
 
-  const kaydirma = useRef<ScrollViewInstance>(null);
+  const kaydirma = useBasaDonen<ScrollViewInstance>('stil');
   const sonucaKaydir = useRef(false);
   const sabit = parcalar.find((p) => p.id === sabitId);
 

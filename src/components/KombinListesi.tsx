@@ -7,6 +7,7 @@ import { KombinKolaj } from '@/components/KombinKolaj';
 import { Buton, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { useBasaDonen } from '@/lib/basaDon';
 import { siraKaydet } from '@/lib/gezinti';
 import { useGardirop } from '@/lib/gardirop';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
@@ -16,6 +17,7 @@ export function KombinListesi({ secici }: { secici: ReactNode }) {
   const { t } = useDil();
   const { parcalar } = useGardirop();
   const { kombinler } = useKombinler();
+  const liste = useBasaDonen<FlatList>('kombinler');
   const ust = useSafeAreaInsets().top;
 
   const kur = (
@@ -25,6 +27,7 @@ export function KombinListesi({ secici }: { secici: ReactNode }) {
   return (
     <View style={st.ekran}>
       <FlatList
+        ref={liste}
         data={kombinler}
         keyExtractor={(k) => k.id}
         numColumns={2}

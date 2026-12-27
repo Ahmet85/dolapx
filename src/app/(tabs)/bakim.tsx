@@ -1,6 +1,6 @@
 // Bakım: evdeki kişisel bakım ürünleri. Azalan ve biten kendiliğinden alışveriş listesine geçer.
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ListeButonu } from '@/components/ListeButonu';
 import { Buton, Cip, Etiket } from '@/components/Ortak';
@@ -8,6 +8,7 @@ import { Simge } from '@/components/Simge';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
 import { BAKIM_DURUMLARI, BAKIM_GRUPLARI, bakimGrubu, DIGER_GRUP, durumDegistir, kalanGun, profilinGruplari, profilinListesi, profilinUrunu, urunAdi, urunSil, UYARI_GUNU, type BakimUrunu } from '@/lib/bakim';
+import { useBasaDonen } from '@/lib/basaDon';
 import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { gunAnahtari } from '@/lib/gardirop';
 import { useProfil } from '@/lib/profil';
@@ -18,6 +19,7 @@ const SURELER = [30, 60, 90, 180];
 export default function Bakim() {
   const { t, dil } = useDil();
   const veri = useBakim();
+  const kaydirma = useBasaDonen<ScrollViewInstance>('bakim');
   const { hazir } = veri;
   const { cinsiyet } = useProfil();
   const urunler = veri.urunler.filter((u) => profilinUrunu(u, cinsiyet));
@@ -33,7 +35,7 @@ export default function Bakim() {
     .filter((g) => g.urunler.length);
 
   return (
-    <ScrollView style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={kaydirma} style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]} keyboardShouldPersistTaps="handled">
       <View style={st.ustSatir}>
         <Text style={st.logo}>{APP_NAME.toUpperCase()}</Text>
         <ListeButonu />

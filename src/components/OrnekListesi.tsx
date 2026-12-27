@@ -1,12 +1,13 @@
 // Kombinler > Örnekler: hazır kombinler, seçkiler (Kış, İlkbahar/Yaz…) ve bölümler (İş, Günlük…) halinde, giyilmiş görselleriyle.
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrnekGorsel } from '@/components/OrnekGorsel';
 import { Buton, Cip, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { useBasaDonen } from '@/lib/basaDon';
 import { siraKaydet } from '@/lib/gezinti';
 import { ALINACAKLAR, useOrnekler, type OrnekKombin } from '@/lib/ornekler';
 import { renk, yazi } from '@/theme';
@@ -14,6 +15,7 @@ import { renk, yazi } from '@/theme';
 export function OrnekListesi({ secici }: { secici: ReactNode }) {
   const { t } = useDil();
   const { ornekler } = useOrnekler();
+  const kaydirma = useBasaDonen<ScrollViewInstance>('kombinler');
   const ust = useSafeAreaInsets().top;
 
   const seckinler = useMemo(() => [...new Set(ornekler.map((o) => o.seckin))], [ornekler]);
@@ -36,7 +38,7 @@ export function OrnekListesi({ secici }: { secici: ReactNode }) {
   }, [ornekler, seckin]);
 
   return (
-    <ScrollView style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]}>
+    <ScrollView ref={kaydirma} style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]}>
       <View style={{ gap: 6 }}>
         {secici}
         <Text style={st.baslik}>{t.ornek.baslik}</Text>

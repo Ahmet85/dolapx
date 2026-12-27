@@ -12,6 +12,7 @@ import { Simge } from '@/components/Simge';
 import { VitrinKart } from '@/components/VitrinKart';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
+import { useBasaDonen } from '@/lib/basaDon';
 import { siraKaydet } from '@/lib/gezinti';
 import { DESENLER, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from '@/lib/etiketler';
 import { useGardirop } from '@/lib/gardirop';
@@ -40,6 +41,7 @@ export default function Gardirop() {
   const { parcalar, hazir } = useGardirop();
   const { cinsiyet, tesettur } = useProfil();
   const ust = useSafeAreaInsets().top;
+  const izgara = useBasaDonen<FlatList>('index');
   const [secili, setSecili] = useState<string>('tumu');
   const [aramaAcik, setAramaAcik] = useState(false);
   const [arama, setArama] = useState('');
@@ -214,6 +216,7 @@ export default function Gardirop() {
             </ScrollView>
           </View>
           <FlatList
+            ref={izgara}
             key={listeAnahtari}
             data={gorunen}
             keyExtractor={(p) => p.id}

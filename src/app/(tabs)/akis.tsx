@@ -7,6 +7,7 @@ import { AkisKarti } from '@/components/AkisKarti';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
+import { useBasaDonen } from '@/lib/basaDon';
 import { akisIste, davetOku, gorulduYaz, katil, kayitDegis, kayitlilar, sahipKodu, uyelikOku, type AkisUyesi, type Gonderi } from '@/lib/akis';
 import { renk, yazi } from '@/theme';
 
@@ -38,6 +39,7 @@ export default function Akis() {
     if (r.gonderiler[0]) gorulduYaz(r.gonderiler[0].zaman);
   }, [t]);
 
+  const kaydirma = useBasaDonen<FlatList>('akis');
   useFocusEffect(useCallback(() => { yukle(); }, [yukle]));
 
   async function dahaGetir() {
@@ -63,6 +65,7 @@ export default function Akis() {
 
   return (
     <FlatList
+      ref={kaydirma}
       style={st.ekran}
       data={gorunen}
       keyExtractor={(g) => g.id}

@@ -1,11 +1,12 @@
-// Kombinler sekmesi: üstte "Kaydettiklerim / Örnekler" seçimi. Açılan bölüm sekme değişince de yerinde kalır (kaydırma kaybolmasın).
+// Kombinler sekmesi: üstte "Kaydettiklerim / Örnekler" seçimi. Bölüm değişince de liste baştan başlar.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { KombinListesi } from '@/components/KombinListesi';
 import { OrnekListesi } from '@/components/OrnekListesi';
 import { Cip } from '@/components/Ortak';
 import { useDil } from '@/i18n';
+import { basaDon } from '@/lib/basaDon';
 import { useKombinler } from '@/lib/kombinler';
 import { useOrnekler } from '@/lib/ornekler';
 import { renk } from '@/theme';
@@ -21,6 +22,8 @@ export default function Kombinler() {
   const [acilan, setAcilan] = useState<Bolum[]>([]);
   // Hiç kaydı olmayan ama örneği olan doğrudan örnekleri görür
   const bolum = istenen ?? secim ?? (!kombinler.length && ornekler.length ? 'ornek' : 'kayitli');
+
+  useEffect(() => basaDon('kombinler'), [bolum]);
 
   if (!kombinHazir || !ornekHazir) return <View style={st.ekran} />;
   const sec = (b: Bolum) => {

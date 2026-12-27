@@ -2,7 +2,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Buton, Cip, Etiket } from '@/components/Ortak';
 import { SehirSecici, TarzSecici } from '@/components/ProfilSecicileri';
@@ -12,6 +12,7 @@ import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
 import { dosyaAdi, paketHazirla, paketOku } from '@/lib/aktarim';
 import { bakimIceAktar, bakimVerisi } from '@/lib/bakimDurum';
+import { useBasaDonen } from '@/lib/basaDon';
 import { dosyaKaydet, dosyaSec, dosyaSecilebilir } from '@/lib/dosya';
 import { useGardirop } from '@/lib/gardirop';
 import { useKombinler } from '@/lib/kombinler';
@@ -23,6 +24,7 @@ export default function Profil() {
   const { t, dil, dilDegistir } = useDil();
   const { cinsiyet, cinsiyetSec, tarzlar, magazalar, sehir, tesettur, guncelle } = useProfil();
   const ust = useSafeAreaInsets().top;
+  const kaydirma = useBasaDonen<ScrollViewInstance>('profil');
   const gardirop = useGardirop();
   const kombin = useKombinler();
   const ornek = useOrnekler();
@@ -83,7 +85,7 @@ export default function Profil() {
   }
 
   return (
-    <ScrollView style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]}>
+    <ScrollView ref={kaydirma} style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]}>
       <Text style={st.logo}>{APP_NAME.toUpperCase()}</Text>
       <Text style={st.baslik}>{t.profil.baslik}</Text>
 
