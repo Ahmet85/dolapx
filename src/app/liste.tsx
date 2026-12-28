@@ -132,8 +132,8 @@ export default function Liste() {
                   </View>
                   {acik ? (
                     <View style={{ gap: 8 }}>
-                      {giydirDestekleniyor && o.parca?.renk ? <Buton yazi={t.giydir.ac} onPress={() => router.push({ pathname: '/giydir/[id]', params: { id: o.id } })} /> : null}
-                      {giydirDestekleniyor && o.parca?.renk ? <Buton yazi={t.uzerimde.birlikte} tur="ikincil" onPress={() => router.push({ pathname: '/uzerimde', params: { parcalar: listeKimligi(o.id) } })} /> : null}
+                      {giydirDestekleniyor && o.parca ? <Buton yazi={t.giydir.ac} onPress={() => router.push({ pathname: '/giydir/[id]', params: { id: o.id } })} /> : null}
+                      {giydirDestekleniyor && o.parca ? <Buton yazi={t.uzerimde.birlikte} tur="ikincil" onPress={() => router.push({ pathname: '/uzerimde', params: { parcalar: listeKimligi(o.id) } })} /> : null}
                       {o.adres ? <Buton yazi={t.liste.urunuAc} tur="ikincil" onPress={() => Linking.openURL(o.adres!)} /> : null}
                       {o.parca ? <MagazaDugmeleri soz={magazaSozu(o.parca, cinsiyet)} ad={ad} /> : (
                       <View style={st.magazalar}>

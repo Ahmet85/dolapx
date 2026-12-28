@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { BenzerAra } from '@/components/BenzerAra';
@@ -141,7 +141,9 @@ export default function Yakisir() {
     const y = { ...b, ...d };
     setB(y);
     setAcik(eksik(y));
-    setListeId(null);
+    // Listeye renksiz eklenmişse renk ve kumaş aynı kayda işlenir, ikinci kez eklenmez
+    if (listeId && !d.altKategori) bakimDegistir((v) => ({ ...v, liste: v.liste.map((o) => (o.id === listeId && o.parca ? { ...o, parca: { ...o.parca, renk: y.renk, kumas: y.kumas } } : o)) }));
+    else setListeId(null);
   };
 
   const denenen = useMemo<DenenenParca | null>(
@@ -149,16 +151,17 @@ export default function Yakisir() {
     [b.kategori, b.altKategori, b.renk, b.kumas, b.desen],
   );
   const parca = denenen && { kategori: denenen.kategori, altKategori: denenen.altKategori, renk: denenen.renk, kumas: denenen.kumas };
+  const listeParcasi = b.kategori && b.altKategori ? { kategori: b.kategori, altKategori: b.altKategori, renk: b.renk, kumas: b.kumas } : null;
   const benzer = b.kategori && b.altKategori ? benzerSozu({ ...b, kategori: b.kategori, altKategori: b.altKategori }, cinsiyet) : '';
   const listede = !!listeId && liste.some((o) => o.id === listeId);
   const listeDegis = async () => {
     if (listeId && listede) return bakimDegistir((v) => ({ ...v, liste: v.liste.filter((o) => o.id !== listeId) }));
     const id = yeniKimlik();
     setListeId(id);
-    if (!parca) return;
+    if (!listeParcasi) return;
     // Ekran görüntüsündeki kıyafet listede kalır: "Bana giydir" onu kullanır
-    const foto = goruntu && nokta ? await urunuKirp(goruntu.uri, nokta, parca.kategori).then((u) => fotoyuSakla(u, listeFotoAnahtari(id), 'kesik')).catch(() => undefined) : undefined;
-    bakimDegistir((v) => ({ ...v, liste: [...v.liste, { id, parca, ad: b.ad, adres: b.adres, magaza: b.magaza, foto }] }));
+    const foto = goruntu && nokta ? await urunuKirp(goruntu.uri, nokta, listeParcasi.kategori).then((u) => fotoyuSakla(u, listeFotoAnahtari(id), 'kesik')).catch(() => undefined) : undefined;
+    bakimDegistir((v) => ({ ...v, liste: [...v.liste, { id, parca: listeParcasi, ad: b.ad, adres: b.adres, magaza: b.magaza, foto }] }));
   };
   // Ev giyimi ve parfüm kombine girmediği için burada denenmez
   const kategoriler = kategorileriSirala(cinsiyet, tesettur).filter((k) => k.id !== 'ev' && k.id !== 'parfum' && (!k.tesettur || tesettur));
@@ -167,6 +170,8 @@ export default function Yakisir() {
     { id: 'renk', ad: t.yakisir.renk, deger: secenekAdi(RENKLER, b.renk, dil) },
     { id: 'kumas', ad: t.yakisir.kumas, deger: secenekAdi(KUMASLAR, b.kumas ?? (b.altKategori ? VARSAYILANLAR[b.altKategori]?.kumas : undefined), dil) },
   ];
+
+  const urunuAc = b.adres ? <Buton yazi={t.liste.urunuAc} tur="ikincil" onPress={() => Linking.openURL(b.adres!)} /> : null;
 
   return (
     <KaydirmaliGecis onKapat={geriDon}>
@@ -267,11 +272,21 @@ export default function Yakisir() {
           </View>
         ) : null}
 
+        {!parca && listeParcasi && !aciliyor && !(goruntu && tahmin === 'calisiyor') ? (
+          <View style={{ gap: 10 }}>
+            <Text style={st.not}>{t.yakisir.renkNot}</Text>
+            <Buton yazi={listede ? t.ihtiyac.listede : t.ihtiyac.listeye} onPress={listeDegis} tur={listede ? 'ikincil' : 'ana'} />
+            {listede && giydirDestekleniyor ? <Buton yazi={t.giydir.ac} onPress={() => router.push({ pathname: '/giydir/[id]', params: { id: listeId! } })} /> : null}
+            {urunuAc}
+          </View>
+        ) : null}
+
         {denenen && parca ? (
           <>
             <Sonuc denenen={denenen} />
             <View style={{ gap: 10 }}>
               <Buton yazi={listede ? t.ihtiyac.listede : t.ihtiyac.listeye} onPress={listeDegis} tur={listede ? 'ikincil' : 'ana'} />
+              {urunuAc}
               {listede && giydirDestekleniyor ? <Buton yazi={t.giydir.ac} onPress={() => router.push({ pathname: '/giydir/[id]', params: { id: listeId! } })} /> : null}
               <Buton
                 yazi={t.yakisir.aldim}
@@ -291,7 +306,8 @@ export default function Yakisir() {
   );
 }
 
-const eksik = (b: BaglantiBilgisi): Alan | null => (!b.altKategori ? 'tur' : !b.renk ? 'renk' : null);
+// Renk bağlantıda yazmıyorsa sorulmaz: isteyen seçer, listeye renksiz de eklenir
+const eksik = (b: BaglantiBilgisi): Alan | null => (!b.altKategori ? 'tur' : null);
 
 function Sonuc({ denenen }: { denenen: DenenenParca }) {
   const { t, dil } = useDil();

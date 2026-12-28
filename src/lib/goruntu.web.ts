@@ -83,6 +83,14 @@ function renkAdi([r, g, b]: number[]): string {
   return enYakinRenk(r, g, b);
 }
 
+/** Dokunulan kıyafetin yalnız rengi; tanıma dosyası gerekmez. */
+export async function goruntudenRenk(uri: string, nokta: { x: number; y: number }): Promise<string> {
+  const img = new window.Image();
+  img.src = uri;
+  await img.decode();
+  return renkAdi(bolgeBul(img, nokta.x, nokta.y).rgb);
+}
+
 export async function goruntudenTahmin(uri: string, nokta: { x: number; y: number }, uygunMu: (kategori: string, altKategori: string) => boolean): Promise<GoruntuTahmini> {
   const img = new window.Image();
   img.src = uri;

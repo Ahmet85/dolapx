@@ -174,12 +174,13 @@ export function bakimOku(ham: unknown): BakimVerisi {
 export function bakimBirlestir(eski: BakimVerisi, gelen: BakimVerisi): BakimVerisi {
   const u = new Set(eski.urunler.map((x) => x.id));
   const l = new Set(eski.liste.map((x) => x.id));
+  const adresler = new Set(eski.liste.flatMap((x) => x.adres ?? [])); // aynı ürün bağlantıdan yeniden eklenmişse ikinci kez gelmesin
   const yeniUrunler = gelen.urunler.filter((x) => !u.has(x.id));
   const yeni = new Set(yeniUrunler.map((x) => x.id));
   return {
     urunler: [...eski.urunler, ...yeniUrunler],
     // Cihazdaki ürünün listesi cihazdaki duruma göredir: yedekteki eski kaydı onu geri getirmez
-    liste: [...eski.liste, ...gelen.liste.filter((x) => !l.has(x.id) && (!x.bakimId || yeni.has(x.bakimId)))],
+    liste: [...eski.liste, ...gelen.liste.filter((x) => !l.has(x.id) && !(x.adres && adresler.has(x.adres)) && (!x.bakimId || yeni.has(x.bakimId)))],
   };
 }
 

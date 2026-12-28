@@ -44,7 +44,7 @@ export async function bakimDegistir(f: (v: BakimVerisi) => BakimVerisi) {
 }
 export const bakimVerisi = (): Promise<BakimVerisi> => (veri ? Promise.resolve(veri) : yukle());
 /** Eklenen yeni ürün sayısını döner. */
-export async function bakimIceAktar(gelen: BakimVerisi): Promise<number> {
+export async function bakimIceAktar(gelen: BakimVerisi): Promise<{ urun: number; kiyafet: number }> {
   const eski = await bakimVerisi();
   if (!yazilabilir(ANAHTAR)) throw new Error('kayit-okunmadi');
   const varolan = new Set(eski.liste.map((o) => o.id));
@@ -55,7 +55,8 @@ export async function bakimIceAktar(gelen: BakimVerisi): Promise<number> {
     liste.push({ ...o, foto });
   }
   await bakimDegistir((v) => bakimBirlestir(v, { ...gelen, liste }));
-  return gelen.urunler.filter((u) => !urunler.has(u.id)).length;
+  const son = await bakimVerisi();
+  return { urun: gelen.urunler.filter((u) => !urunler.has(u.id)).length, kiyafet: son.liste.filter((o) => !o.bakimId && !varolan.has(o.id)).length };
 }
 export const listeFotoAnahtari = (id: string) => `liste-${id}`;
 

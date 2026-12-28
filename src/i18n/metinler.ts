@@ -393,6 +393,7 @@ export const tr = {
     renk: 'Renk',
     kumas: 'Kumaş',
     sec: 'Seç',
+    renkNot: 'Bağlantıda renk yazmıyor. Seçmeden de listeye ekleyebilirsin; ekran görüntüsünü eklediğinde rengi oradan okunur. Rengi şimdi seçersen dolabına yakışıp yakışmadığını da söylerim.',
     karar: { yakisir: 'Dolabına yakışır.', kismen: 'Bazı parçalarınla olur.', uymuyor: 'Dolabınla zor eşleşir.' },
     uyan: (toplam: number, n: number) => `Yanına gelebilecek ${toplam} parçanın ${n} tanesiyle giyilir.`,
     uyanYok: 'Şu an dolabındaki parçalarla kurallara uyan bir kombin kurulamadı.',
@@ -679,6 +680,7 @@ export const tr = {
     hic: 'Son yedek: henüz alınmadı',
   },
   aktarim: {
+    liste: (n: number) => (n ? `Alışveriş listene ${n} ürün eklendi.` : 'Bu ürünler zaten alışveriş listende.'),
     etiket: 'Yedek ve aktarma',
     disa: 'Dolabı dışa aktar',
     disaHazirlaniyor: 'Hazırlanıyor…',
@@ -1192,6 +1194,7 @@ export const en: Metinler = {
     renk: 'Colour',
     kumas: 'Fabric',
     sec: 'Choose',
+    renkNot: 'The link does not mention a colour. You can add it to the list anyway; the colour is read from the screenshot when you add one. Choose a colour now to see whether it suits your wardrobe.',
     karar: { yakisir: 'It suits your wardrobe.', kismen: 'It works with some pieces.', uymuyor: 'It is hard to match.' },
     uyan: (toplam: number, n: number) => `It goes with ${n} of the ${toplam} pieces it could be worn with.`,
     uyanYok: 'No outfit that follows the rules could be made with your pieces right now.',
@@ -1478,6 +1481,7 @@ export const en: Metinler = {
     hic: 'Last backup: none yet',
   },
   aktarim: {
+    liste: (n: number) => (n ? `${n} items added to your shopping list.` : 'These items are already on your shopping list.'),
     etiket: 'Backup & transfer',
     disa: 'Export wardrobe',
     disaHazirlaniyor: 'Preparing…',

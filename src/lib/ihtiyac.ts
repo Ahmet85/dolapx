@@ -139,7 +139,7 @@ export function ihtiyacAdi(p: Pick<Parca, 'kategori' | 'altKategori' | 'renk' | 
   const parcalar = [secenekAdi(RENKLER, p.renk, dil)];
   if (p.kumas && AYIRAN_KUMAS.includes(p.kumas) && p.altKategori !== 'jean') parcalar.push(secenekAdi(KUMASLAR, p.kumas, dil));
   parcalar.push(altKategoriBul(p.kategori, p.altKategori)?.ad[dil] ?? p.altKategori);
-  const m = parcalar.join(' ').toLocaleLowerCase(dil);
+  const m = parcalar.filter(Boolean).join(' ').toLocaleLowerCase(dil);
   return m.charAt(0).toLocaleUpperCase(dil) + m.slice(1);
 }
 

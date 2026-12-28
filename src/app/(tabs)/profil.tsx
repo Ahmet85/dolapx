@@ -73,10 +73,10 @@ export default function Profil() {
       const idler = new Set([...gardirop.parcalar, ...eklenen].map((p) => p.id));
       kombin.iceAktar(paket.kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))));
       const bakimVar = paket.bakim.urunler.length || paket.bakim.liste.length;
-      const bakimSayisi = bakimVar ? await bakimIceAktar(paket.bakim) : 0;
+      const { urun: bakimSayisi, kiyafet: listeSayisi } = bakimVar ? await bakimIceAktar(paket.bakim) : { urun: 0, kiyafet: 0 };
       const ornekSayisi = paket.ornekler.length ? await ornek.iceAktar(paket.ornekler) : 0;
-      const yalnizBakim = !paket.parcalar.length && !paket.hatali && paket.bakim.urunler.length > 0;
-      uyar([yalnizBakim ? '' : t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali, guncellenen), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : '', bakimSayisi || yalnizBakim ? t.aktarim.bakim(bakimSayisi) : ''].filter(Boolean).join(' '));
+      const yalnizBakim = !paket.parcalar.length && !paket.hatali && bakimVar > 0;
+      uyar([yalnizBakim ? '' : t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali, guncellenen), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : '', listeSayisi || (yalnizBakim && !paket.bakim.urunler.length) ? t.aktarim.liste(listeSayisi) : '', bakimSayisi || (yalnizBakim && paket.bakim.urunler.length && !listeSayisi) ? t.aktarim.bakim(bakimSayisi) : ''].filter(Boolean).join(' '));
     } catch {
       uyar(t.aktarim.hata);
     } finally {

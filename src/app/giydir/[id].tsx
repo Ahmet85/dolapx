@@ -15,6 +15,7 @@ import { bakimDegistir, listeFotoAnahtari, useBakim, yeniKimlik } from '@/lib/ba
 import { banaGiydir, giydirDestekleniyor, urunuKirp, type GiydirHatasi } from '@/lib/banaGiydir';
 import { bedenOku, type BedenKaydi } from '@/lib/bedenKaydi';
 import { fotoAdresi, fotoVerisi, fotoyuSakla } from '@/lib/fotoDepo';
+import { goruntudenRenk } from '@/lib/goruntu';
 import { useGardirop } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { ihtiyacAdi, ihtiyacKombinleri, type Ihtiyac } from '@/lib/ihtiyac';
@@ -62,7 +63,9 @@ export default function BanaGiydir() {
     if (!goruntu) return;
     try {
       const foto = await fotoyuSakla(await urunuKirp(goruntu.uri, nokta, p?.kategori ?? ''), listeFotoAnahtari(id), 'kesik');
-      await bakimDegistir((v) => ({ ...v, liste: v.liste.map((x) => (x.id === id ? { ...x, foto } : x)) }));
+      // Bağlantıdan renksiz eklenen ürünün rengi görselinden okunur
+      const renkGoruntuden = p?.renk ? undefined : await goruntudenRenk(goruntu.uri, nokta).catch(() => undefined);
+      await bakimDegistir((v) => ({ ...v, liste: v.liste.map((x) => (x.id === id ? { ...x, foto, parca: x.parca && { ...x.parca, renk: x.parca.renk ?? renkGoruntuden } } : x)) }));
       setGoruntu(null);
     } catch {
       setGorselHatasi(true);
@@ -174,10 +177,10 @@ export default function BanaGiydir() {
               {!calisiyor ? <Buton yazi={o.foto || goruntu ? g.baskaGorsel : g.gorselSec} tur={o.foto || goruntu ? 'ikincil' : 'ana'} onPress={goruntuSec} /> : null}
             </View>
 
-            <View style={st.bolum}>
+            {p.renk ? <View style={st.bolum}>
               <Etiket renk={renk.vurgu}>{g.kombin}</Etiket>
-              {ihtiyac === undefined && p.renk ? <ActivityIndicator color={renk.vurgu} /> : null}
-              {(ihtiyac === null || !p.renk || (ihtiyac && !kombinler.length)) ? <Text style={st.metin}>{g.kombinYok}</Text> : null}
+              {ihtiyac === undefined ? <ActivityIndicator color={renk.vurgu} /> : null}
+              {ihtiyac === null || (ihtiyac && !kombinler.length) ? <Text style={st.metin}>{g.kombinYok}</Text> : null}
               {ihtiyac ? kombinler.map((k, i) => (
                 <View key={i} style={[st.secenek, k === kombin && { borderColor: renk.vurgu }]}>
                   <OrnekSirasi yeni={{ ...ihtiyac.parca, foto: o.foto ?? '' }} ad={ad} ogeler={k} />
@@ -188,7 +191,7 @@ export default function BanaGiydir() {
                   ) : null}
                 </View>
               )) : null}
-            </View>
+            </View> : null}
 
             {beden === null ? (
               <View style={st.bolum}>
