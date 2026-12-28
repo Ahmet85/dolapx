@@ -2,7 +2,6 @@
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ListeButonu } from '@/components/ListeButonu';
 import { Buton, Cip, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { APP_NAME } from '@/config';
@@ -38,7 +37,6 @@ export default function Bakim() {
     <ScrollView ref={kaydirma} style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: ust + 16 }]} keyboardShouldPersistTaps="handled">
       <View style={st.ustSatir}>
         <Text style={st.logo}>{APP_NAME.toUpperCase()}</Text>
-        <ListeButonu />
       </View>
       <View style={{ gap: 6 }}>
         <Text style={st.baslik}>{t.bakim.baslik}</Text>

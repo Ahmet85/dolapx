@@ -45,9 +45,14 @@ export interface OrnekKombin {
   /** 2. görsel düz serim kolajı mı? (giyilmiş görseli gelen kombinlerde kolaj ikinci sıraya geçer) */
   ikinciKolaj?: boolean;
   alinacak?: Alinacak;
+  /** Mağaza ürünleri birlikte denendiyse ilkinden sonrakiler (alinacak boşsa bu da boştur). */
+  digerAlinacak?: Alinacak[];
   /** Görselin en/boy oranı (genişlik / yükseklik). */
   oran?: number;
 }
+
+export const alinacaklari = (o: Pick<OrnekKombin, 'alinacak' | 'digerAlinacak'>): Alinacak[] => (o.alinacak ? [o.alinacak, ...(o.digerAlinacak ?? [])] : []);
+const alinacakYaz = (l: Alinacak[]) => ({ alinacak: l[0], digerAlinacak: l.length > 1 ? l.slice(1) : undefined });
 
 /** Dokundukça sırayla gelen görünümler: fotoğraf, (varsa) ikinci fotoğraf, parçaların yazdığı açıklama kartı. */
 export type OrnekGorunumu = 'ana' | 'ikinci' | 'kart';
@@ -59,10 +64,11 @@ export function ornekGorunumleri(o: OrnekKombin): OrnekGorunumu[] {
 /** Kombinin parçaları; alınacak ürün de sanal parça olarak içindedir. */
 export function ornekOgeleri(o: OrnekKombin, parcalar: Parca[]): KombinOgesi[] {
   const ogeler = kombinOgeleri(o, parcalar);
-  if (!o.alinacak) return ogeler;
-  const a = o.alinacak;
-  const p: Parca = { ...sanalParca([a.kategori, a.altKategori, a.renk ?? '', a.kumas]), id: `alinacak-${o.id}`, ad: a.ad, foto: a.foto };
-  return roleGoreSirala([...ogeler, { parca: p, rol: rolu(p) }]);
+  const yeniler = alinacaklari(o).map((a, i): KombinOgesi => {
+    const p: Parca = { ...sanalParca([a.kategori, a.altKategori, a.renk ?? '', a.kumas]), id: `alinacak-${o.id}${i ? `-${i}` : ''}`, ad: a.ad, foto: a.foto };
+    return { parca: p, rol: rolu(p) };
+  });
+  return yeniler.length ? roleGoreSirala([...ogeler, ...yeniler]) : ogeler;
 }
 
 interface OrnekBaglami {
@@ -70,7 +76,7 @@ interface OrnekBaglami {
   hazir: boolean;
   /** Paketten gelen örnekleri ekler; aynı id'li olan yenisiyle değişir. Görseller cihaza yazılır. */
   iceAktar: (gelen: OrnekKombin[]) => Promise<number>;
-  /** Hazırlanan görseli "Alınacaklar"a ekler; görseller data: adresi olarak gelir. */
+  /** Hazırlanan görseli "Alınacaklar"a ekler (aynı id varsa yeniler); görseller data: adresi olarak gelir. */
   alinacakEkle: (o: OrnekKombin & { alinacak: Alinacak }) => Promise<void>;
   /** Ürün alınıp dolaba eklendi: örnekler artık gerçek parçayı gösterir. */
   alinacakAlindi: (listeId: string, parcaId: string) => void;
@@ -78,12 +84,13 @@ interface OrnekBaglami {
 }
 
 const ANAHTAR = 'dolapx.ornekler';
+const urunAnahtari = (id: string, i: number) => `ornek-${id}-urun${i ? i + 1 : ''}`;
 const Baglam = createContext<OrnekBaglami | null>(null);
 
 /** "Çizgili Cuma" blazer altına eşofmanımsı çizgili altı giydiriyordu; başka pantolonla yenilenene kadar gösterilmez (silinmez). */
 const gosterilir = (o: OrnekKombin) => !(o.id === 'yaz27-05' && o.parcaIdler.includes('mx3s1c2f7omyvf'));
 
-const gorselleri = (o: OrnekKombin) => [o.gorsel, o.gorsel2, o.alinacak?.foto].filter((g): g is string => !!g);
+const gorselleri = (o: OrnekKombin) => [o.gorsel, o.gorsel2, ...alinacaklari(o).map((a) => a.foto)].filter((g): g is string => !!g);
 
 export function OrnekSaglayici({ children }: { children: ReactNode }) {
   const [ornekler, setOrnekler] = useState<OrnekKombin[]>([]);
@@ -114,18 +121,22 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
       hazir,
       alinacakEkle: async (o) => {
         const gorsel = o.gorsel && (await fotoyuSakla(o.gorsel, `ornek-${o.id}-1`, 'kesik'));
-        const foto = await fotoyuSakla(o.alinacak.foto, `ornek-${o.id}-urun`, 'kesik');
+        const al: Alinacak[] = [];
+        for (const [i, a] of alinacaklari(o).entries()) al.push({ ...a, foto: await fotoyuSakla(a.foto, urunAnahtari(o.id, i), 'kesik') });
         degistir((eski) => {
           const no = Math.max(0, ...eski.filter((x) => x.seckin === o.seckin).map((x) => x.no)) + 1;
-          return [...eski, { ...o, no, gorsel, alinacak: { ...o.alinacak, foto } }];
+          const yeni = { ...o, no, gorsel, ...alinacakYaz(al) };
+          return eski.some((x) => x.id === o.id) ? eski.map((x) => (x.id === o.id ? { ...yeni, no: x.no } : x)) : [...eski, yeni];
         });
       },
       alinacakAlindi: (listeId, parcaId) =>
         degistir((eski) =>
           eski.map((o) => {
-            if (o.alinacak?.listeId !== listeId) return o;
-            fotoyuSil(o.alinacak.foto);
-            return { ...o, alinacak: undefined, seckin: ALDIKLARIM, parcaIdler: [parcaId, ...o.parcaIdler] };
+            const alinan = alinacaklari(o).find((a) => a.listeId === listeId);
+            if (!alinan) return o;
+            fotoyuSil(alinan.foto);
+            const kalan = alinacaklari(o).filter((a) => a !== alinan);
+            return { ...o, ...alinacakYaz(kalan), seckin: kalan.length ? o.seckin : ALDIKLARIM, parcaIdler: [parcaId, ...o.parcaIdler] };
           }),
         ),
       sil: (id) => {
@@ -136,7 +147,9 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
         const yeni: OrnekKombin[] = [];
         for (const o of gelen) {
           const sakla = (g: string | undefined, ek: string) => (g ? fotoyuSakla(g, `ornek-${o.id}-${ek}`, 'kesik') : Promise.resolve(undefined));
-          yeni.push({ ...o, gorsel: await sakla(o.gorsel, '1'), gorsel2: await sakla(o.gorsel2, '2'), alinacak: o.alinacak && { ...o.alinacak, foto: (await sakla(o.alinacak.foto, 'urun')) ?? '' } });
+          const al: Alinacak[] = [];
+          for (const [i, a] of alinacaklari(o).entries()) al.push({ ...a, foto: await fotoyuSakla(a.foto, urunAnahtari(o.id, i), 'kesik') });
+          yeni.push({ ...o, gorsel: await sakla(o.gorsel, '1'), gorsel2: await sakla(o.gorsel2, '2'), ...alinacakYaz(al) });
         }
         const idler = new Set(yeni.map((o) => o.id));
         // Değişen örneklerin eski görselleri silinir (aynı anahtarla yazılanlar zaten üzerine yazıldı).

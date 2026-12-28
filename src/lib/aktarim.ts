@@ -6,7 +6,7 @@ import { fotoVerisi } from './fotoDepo';
 import type { Parca, Puan } from './gardirop';
 import { altKategoriBul } from './kategoriler';
 import type { KayitliKombin } from './kombinler';
-import type { OrnekKombin } from './ornekler';
+import type { Alinacak, OrnekKombin } from './ornekler';
 import { ETKINLIKLER, type EtkinlikId } from './tarz';
 
 export const PAKET_TURU = 'dolapx';
@@ -48,7 +48,7 @@ export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[]
     bakim: bakim && { ...bakim, liste: await Promise.all(bakim.liste.map(async (o) => ({ ...o, foto: await oku(o.foto) }))) },
     kombinler: kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))),
     ornekler: await Promise.all(
-      ornekler.map(async (o) => ({ ...o, alinacak: o.alinacak && { ...o.alinacak, foto: (await oku(o.alinacak.foto)) ?? '' }, gorsel: await oku(o.gorsel), gorsel2: await oku(o.gorsel2) })),
+      ornekler.map(async (o) => ({ ...o, alinacak: o.alinacak && { ...o.alinacak, foto: (await oku(o.alinacak.foto)) ?? '' }, digerAlinacak: o.digerAlinacak && (await Promise.all(o.digerAlinacak.map(async (a) => ({ ...a, foto: (await oku(a.foto)) ?? '' })))), gorsel: await oku(o.gorsel), gorsel2: await oku(o.gorsel2) })),
     ),
   };
   return { paket, eksik };
@@ -122,14 +122,19 @@ export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler:
 
 const ETKINLIK_IDLERI = new Set<string>(ETKINLIKLER.map((e) => e.id));
 
+function alinacakOku(a?: Partial<Alinacak> | null): Alinacak | undefined {
+  if (!a || !metin(a.listeId) || !metin(a.ad) || !veriMi(a.foto) || !a.kategori || !a.altKategori || !altKategoriBul(a.kategori, a.altKategori)) return undefined;
+  return { listeId: a.listeId!, ad: a.ad!, foto: a.foto, kategori: a.kategori, altKategori: a.altKategori, renk: metin(a.renk), kumas: metin(a.kumas), adres: metin(a.adres) && /^https?:\/\//.test(a.adres!) ? a.adres : undefined };
+}
+
 function ornekleriOku(ham: unknown): OrnekKombin[] {
   if (!Array.isArray(ham)) return [];
   const liste: OrnekKombin[] = [];
   for (const x of ham as Partial<OrnekKombin>[]) {
-    const a = x?.alinacak;
+    const al = [x?.alinacak, ...(Array.isArray(x?.digerAlinacak) ? x.digerAlinacak : [])].flatMap((a) => alinacakOku(a) ?? []);
     const id = metin(x?.id);
     const ad = metin(x?.ad);
-    if (!x || !id || !ad || !Array.isArray(x.parcaIdler) || !x.parcaIdler.length) continue;
+    if (!x || !id || !ad || !Array.isArray(x.parcaIdler) || !(x.parcaIdler.length || al.length)) continue;
     liste.push({
       id,
       ad,
@@ -142,10 +147,8 @@ function ornekleriOku(ham: unknown): OrnekKombin[] {
       trend: metin(x.trend),
       gorsel: veriMi(x.gorsel) ? x.gorsel : undefined,
       gorsel2: veriMi(x.gorsel2) ? x.gorsel2 : undefined,
-      alinacak:
-        a && metin(a.listeId) && metin(a.ad) && veriMi(a.foto) && altKategoriBul(a.kategori, a.altKategori)
-          ? { listeId: a.listeId, ad: a.ad, foto: a.foto, kategori: a.kategori, altKategori: a.altKategori, renk: metin(a.renk), kumas: metin(a.kumas), adres: metin(a.adres) && /^https?:\/\//.test(a.adres!) ? a.adres : undefined }
-          : undefined,
+      alinacak: al[0],
+      digerAlinacak: al.length > 1 ? al.slice(1) : undefined,
       kolaj: x.kolaj === true,
       ikinciKolaj: x.ikinciKolaj === true,
       oran: typeof x.oran === 'number' && x.oran > 0.2 && x.oran < 5 ? x.oran : undefined,

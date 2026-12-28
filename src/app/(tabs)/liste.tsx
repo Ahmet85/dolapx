@@ -1,20 +1,20 @@
 // Alışveriş listesi: azalan bakım ürünleri, seçilen kıyafet önerileri ve elle yazılanlar. "Aldım" deyince düşer.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { MagazaDugmeleri } from '@/components/MagazaDugmeleri';
-import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { Buton, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
+import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
 import { baglantiVarMi } from '@/lib/baglanti';
 import { alindi, bakimAramaSozu, bakimMagazalari, profilinListesi, urunAdi, type BakimVerisi, type ListeOgesi } from '@/lib/bakim';
+import { useBasaDonen } from '@/lib/basaDon';
 import { bakimDegistir, useBakim, yeniKimlik } from '@/lib/bakimDurum';
 import { giydirDestekleniyor } from '@/lib/banaGiydir';
 import { fotoyuSil } from '@/lib/fotoDepo';
 import { gunAnahtari } from '@/lib/gardirop';
-import { geriDon } from '@/lib/gezinti';
 import { listeKimligi } from '@/lib/giydirilen';
 import { ihtiyacAdi, magazaSozu } from '@/lib/ihtiyac';
 import { useProfil } from '@/lib/profil';
@@ -24,7 +24,8 @@ export default function Liste() {
   const { t, dil } = useDil();
   const { urunler, liste, hazir } = useBakim();
   const { cinsiyet } = useProfil();
-  const { top, bottom } = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
+  const kaydirma = useBasaDonen<ScrollViewInstance>('liste');
   const [yeni, setYeni] = useState('');
   const [acikId, setAcikId] = useState<string | null>(null);
   const [son, setSon] = useState<{ ad: string; onceki: BakimVerisi; oge: ListeOgesi } | null>(null);
@@ -71,11 +72,8 @@ export default function Liste() {
   };
 
   return (
-    <KaydirmaliGecis onKapat={geriDon}>
-      <GecisScroll style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: top + 12, paddingBottom: bottom + 40 }]} keyboardShouldPersistTaps="handled">
-        <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()}>
-          <Simge ad="geri" boyut={18} kalinlik={1.5} />
-        </YuvarlakButon>
+      <ScrollView ref={kaydirma} style={st.ekran} contentContainerStyle={[st.icerik, { paddingTop: top + 16 }]} keyboardShouldPersistTaps="handled">
+        <View style={st.logoSatir}><Text style={st.logo}>{APP_NAME.toUpperCase()}</Text></View>
         <View style={{ gap: 8 }}>
           <Text style={st.baslik}>{t.liste.baslik}</Text>
           <Text style={st.not}>{satirlar.length ? t.liste.giris : t.liste.bos}</Text>
@@ -100,7 +98,10 @@ export default function Liste() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  bakimDegistir(() => son.onceki);
+                  const { oge, onceki } = son;
+                  const urun = onceki.urunler.find((x) => x.id === oge.bakimId);
+                  // Yalnız düşen kayıt geri konur: arada eklenenler silinmesin
+                  bakimDegistir((v) => ({ urunler: urun ? v.urunler.map((x) => (x.id === urun.id ? urun : x)) : v.urunler, liste: v.liste.some((x) => x.id === oge.id) ? v.liste : [...v.liste, oge] }));
                   setSon(null);
                 }}
                 style={st.bag}
@@ -154,14 +155,15 @@ export default function Liste() {
         ))}
         {hazir ? <Buton yazi={t.liste.bakimaGit} tur="ikincil" onPress={() => { setSon(null); router.navigate('/bakim'); }} /> : null}
         {satirlar.length ? <Text style={st.not}>{t.liste.not}</Text> : null}
-      </GecisScroll>
-    </KaydirmaliGecis>
+      </ScrollView>
   );
 }
 
 const st = StyleSheet.create({
   ekran: { flex: 1, backgroundColor: renk.zemin },
-  icerik: { paddingHorizontal: 24, gap: 24 },
+  icerik: { paddingHorizontal: 24, paddingBottom: 60, gap: 24 },
+  logoSatir: { minHeight: 44, justifyContent: 'center' },
+  logo: { fontFamily: yazi.serifKalin, fontSize: 20, letterSpacing: 6.4, color: renk.vurgu },
   baslik: { fontFamily: yazi.serif, fontSize: 44, lineHeight: 48, color: renk.metin, letterSpacing: -0.4 },
   not: { fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.ikincil },
   yazSatir: { flexDirection: 'row', alignItems: 'center', gap: 10 },

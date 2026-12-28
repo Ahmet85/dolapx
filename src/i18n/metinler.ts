@@ -602,7 +602,7 @@ export const tr = {
     kaydet: 'Böyle kaydet',
     geriAl: 'Ütüyü kaldır, eski fotoğrafa dön',
   },
-  sekme: { gardirop: 'Gardırop', stil: 'Stil', akis: 'Akış', kombinler: 'Kombinler', bakim: 'Bakım', profil: 'Profil' },
+  sekme: { gardirop: 'Gardırop', stil: 'Stil', akis: 'Akış', kombinler: 'Kombinler', liste: 'Alışveriş', bakim: 'Bakım', profil: 'Profil' },
   profil: {
     baslik: 'Profil',
     dil: 'Dil',
@@ -702,6 +702,8 @@ export const tr = {
         .join(' '),
   },
   ornek: {
+    serit: 'Örnekler',
+    hepsi: (n: number) => `Hepsi · ${n}`,
     baslik: 'Örnek hazır kombinler',
     not: 'Stilist seçkisinden kombinler, giyilmiş halde. Görsele dokundukça ikinci görünüm ve parçaların yazdığı kart gelir; büyüteçle tam ekran.',
     bosBaslik: 'Henüz örnek kombin yok',
@@ -777,6 +779,8 @@ export const tr = {
     magazadanEkle: 'Mağazadan ürün ekle',
     listeNot: 'Henüz almadığın ürünleri birbiriyle ve dolabınla dene. Mağaza sayfasının ekran görüntüsü yeterli.',
     birlikte: 'Başka ürünlerle birlikte gör',
+    birlikteBolum: 'Birlikte denediklerim',
+    alinacaktaNot: 'Kombinler > Örnekler’de “Alınacaklar”a da kaydedildi.',
     sec: 'Fotoğraf seç',
     cek: 'Fotoğraf çek',
     isleniyor: 'Vücut noktaları bulunuyor…',
@@ -1403,7 +1407,7 @@ export const en: Metinler = {
     kaydet: 'Save it like this',
     geriAl: 'Remove smoothing, back to old photo',
   },
-  sekme: { gardirop: 'Wardrobe', stil: 'Style', akis: 'Feed', kombinler: 'Outfits', bakim: 'Care', profil: 'Profile' },
+  sekme: { gardirop: 'Wardrobe', stil: 'Style', akis: 'Feed', kombinler: 'Outfits', liste: 'Shopping', bakim: 'Care', profil: 'Profile' },
   profil: {
     baslik: 'Profile',
     dil: 'Language',
@@ -1503,6 +1507,8 @@ export const en: Metinler = {
         .join(' '),
   },
   ornek: {
+    serit: 'Examples',
+    hepsi: (n: number) => `All · ${n}`,
     baslik: 'Ready-made sample outfits',
     not: 'Outfits from the stylist edit, as worn. Tap the image for a second look and the outfit card; magnifier for full screen.',
     bosBaslik: 'No sample outfits yet',
@@ -1578,6 +1584,8 @@ export const en: Metinler = {
     magazadanEkle: 'Add from a store',
     listeNot: 'Try pieces you have not bought yet with each other and with your wardrobe. A screenshot of the store page is enough.',
     birlikte: 'See with other pieces',
+    birlikteBolum: 'Tried together',
+    alinacaktaNot: 'Also saved to “To buy” in Outfits > Examples.',
     sec: 'Choose photo',
     cek: 'Take photo',
     isleniyor: 'Finding body points…',

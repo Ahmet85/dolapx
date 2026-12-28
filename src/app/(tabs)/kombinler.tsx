@@ -1,4 +1,4 @@
-// Kombinler sekmesi: üstte "Kaydettiklerim / Örnekler" seçimi. Bölüm değişince de liste baştan başlar.
+// Kombinler sekmesi: üstte "Örnekler / Kaydettiklerim" seçimi. Bölüm değişince de liste baştan başlar.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,8 +20,8 @@ export default function Kombinler() {
   const { ornekler, hazir: ornekHazir } = useOrnekler();
   const [secim, setSecim] = useState<Bolum | null>(null);
   const [acilan, setAcilan] = useState<Bolum[]>([]);
-  // Hiç kaydı olmayan ama örneği olan doğrudan örnekleri görür
-  const bolum = istenen ?? secim ?? (!kombinler.length && ornekler.length ? 'ornek' : 'kayitli');
+  // Uygulamanın vitrini Örnekler: varsa sekme onunla açılır
+  const bolum = istenen ?? secim ?? (ornekler.length ? 'ornek' : 'kayitli');
 
   useEffect(() => basaDon('kombinler'), [bolum]);
 
@@ -33,8 +33,8 @@ export default function Kombinler() {
   };
   const secici = (
     <View style={st.secici}>
-      <Cip yazi={t.kombin.kayitlilar(kombinler.length)} secili={bolum === 'kayitli'} onPress={() => sec('kayitli')} />
       <Cip yazi={t.kombin.ornekler(ornekler.length)} secili={bolum === 'ornek'} onPress={() => sec('ornek')} />
+      <Cip yazi={t.kombin.kayitlilar(kombinler.length)} secili={bolum === 'kayitli'} onPress={() => sec('kayitli')} />
     </View>
   );
   const goster = (b: Bolum) => bolum === b || acilan.includes(b);

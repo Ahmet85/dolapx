@@ -18,8 +18,10 @@ import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { geriDon, komsular, siraAl, siraKaydet, sonGoruleniAl } from '@/lib/gezinti';
 import { onYukle } from '@/lib/onYukle';
 import { altKategoriBul } from '@/lib/kategoriler';
-import { ornekOgeleri, useOrnekler } from '@/lib/ornekler';
+import { alinacaklari, ornekOgeleri, useOrnekler, type Alinacak } from '@/lib/ornekler';
 import { bakimDegistir } from '@/lib/bakimDurum';
+import { giydirDestekleniyor } from '@/lib/banaGiydir';
+import { listeKimligi } from '@/lib/giydirilen';
 import { useKombinler } from '@/lib/kombinler';
 import { renk, urunGolgesi, ustuZemin, yazi } from '@/theme';
 
@@ -54,9 +56,10 @@ export default function OrnekDetay() {
   }
 
   const ornek = o;
-  const al = ornek.alinacak;
+  const al = alinacaklari(ornek);
+  const alinacakMi = (foto: string) => al.some((a) => a.foto === foto);
   const hepsi = ornekOgeleri(ornek, parcalar);
-  const ogeler = hepsi.filter((x) => x.parca.foto !== al?.foto); // dolaptakiler
+  const ogeler = hepsi.filter((x) => !alinacakMi(x.parca.foto)); // dolaptakiler
   const eksik = ogeler.length < ornek.parcaIdler.length;
   const anahtar = [...ornek.parcaIdler].sort().join(',');
   const kayitli = kombinler.find((k) => [...k.parcaIdler].sort().join(',') === anahtar);
@@ -70,8 +73,7 @@ export default function OrnekDetay() {
     giydim(kayitliKombin().id);
   }
 
-  function aldim() {
-    if (!al) return;
+  function aldim(al: Alinacak) {
     bakimDegistir((v) => ({ ...v, liste: v.liste.filter((x) => x.id !== al.listeId) }));
     router.push({ pathname: '/parca-ekle', params: { alinan: al.listeId, kategori: al.kategori, tur: al.altKategori, ...(al.renk ? { renk: al.renk } : {}), ...(al.kumas ? { kumas: al.kumas } : {}) } });
   }
@@ -115,7 +117,7 @@ export default function OrnekDetay() {
               <Pressable
                 key={x.parca.id}
                 accessibilityRole="link"
-                disabled={x.parca.foto === al?.foto}
+                disabled={alinacakMi(x.parca.foto)}
                 onPress={() => {
                   siraKaydet('parca', ogeler.map((y) => y.parca.id));
                   router.push({ pathname: '/parca/[id]', params: { id: x.parca.id } });
@@ -126,16 +128,29 @@ export default function OrnekDetay() {
                   <Image source={{ uri: fotoAdresi(x.parca.foto) }} style={st.parcaFoto} contentFit="contain" />
                   <Text style={st.parcaAd} numberOfLines={1}>{x.parca.ad}</Text>
                 </View>
-                <Text style={[st.deger, x.parca.foto === al?.foto && { color: renk.vurgu }]}>{x.parca.foto === al?.foto ? t.giydir.alinacak : (altKategoriBul(x.parca.kategori, x.parca.altKategori)?.ad[dil] ?? '')}</Text>
+                <Text style={[st.deger, alinacakMi(x.parca.foto) && { color: renk.vurgu }]}>{alinacakMi(x.parca.foto) ? t.giydir.alinacak : (altKategoriBul(x.parca.kategori, x.parca.altKategori)?.ad[dil] ?? '')}</Text>
               </Pressable>
             ))}
           </View>
 
-          {al ? (
+          {al.length ? (
             <View style={{ gap: 12 }}>
               <Text style={st.bilgi}>{t.giydir.yapayNot}</Text>
-              <Buton yazi={t.giydir.aldim} onPress={aldim} simge={<Simge ad="tik" boyut={16} renk={renk.zemin} kalinlik={2} />} />
-              {al.adres ? <Buton yazi={t.liste.urunuAc} tur="ikincil" onPress={() => Linking.openURL(al.adres!)} /> : null}
+              {al.map((a) => (
+                <View key={a.listeId} style={{ gap: 8, paddingBottom: al.length > 1 ? 10 : 0 }}>
+                  {al.length > 1 ? <Text style={st.parcaAd}>{a.ad}</Text> : null}
+                  {a.adres ? <Buton yazi={t.liste.urunuAc} onPress={() => Linking.openURL(a.adres!)} /> : null}
+                  <Buton yazi={t.giydir.aldim} tur="ikincil" onPress={() => aldim(a)} simge={<Simge ad="tik" boyut={16} kalinlik={2} />} />
+                </View>
+              ))}
+              {giydirDestekleniyor ? (
+                <Buton
+                  yazi={t.uzerimde.birlikte}
+                  tur="ikincil"
+                  onPress={() => router.push({ pathname: '/uzerimde', params: { parcalar: [...ogeler.map((x) => x.parca.id), ...al.map((a) => listeKimligi(a.listeId))].join(',') } })}
+                  simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
+                />
+              ) : null}
             </View>
           ) : (
           <View style={{ gap: 12 }}>

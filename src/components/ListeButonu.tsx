@@ -13,7 +13,7 @@ export function ListeButonu() {
   const { t } = useDil();
   const liste = profilinListesi(useBakim(), useProfil().cinsiyet);
   return (
-    <YuvarlakButon etiket={`${t.liste.baslik}: ${liste.length}`} onPress={() => router.push('/liste')}>
+    <YuvarlakButon etiket={`${t.liste.baslik}: ${liste.length}`} onPress={() => router.navigate('/liste')}>
       <Simge ad="sepet" boyut={18} renk={liste.length ? renk.vurgu : undefined} />
       {liste.length ? (
         <View style={st.rozet}><Text style={st.sayi}>{liste.length}</Text></View>

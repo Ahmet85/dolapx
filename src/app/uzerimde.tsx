@@ -14,11 +14,12 @@ import { giydirDestekleniyor, kombiniGiydir, type GiydirHatasi } from '@/lib/ban
 import { useBakim } from '@/lib/bakimDurum';
 import { bedenDestekleniyor, bedenHazirla, kirp, noktalariBul } from '@/lib/beden';
 import { BEDEN_ANAHTARI, bedenOku, type BedenKaydi } from '@/lib/bedenKaydi';
-import { fotoAdresi, fotoyuSakla, fotoyuSil } from '@/lib/fotoDepo';
+import { fotoAdresi, fotoVerisi, fotoyuSakla, fotoyuSil } from '@/lib/fotoDepo';
 import { useGardirop, type Parca } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
-import { giydirAnahtari, listeParcasi, listeUrunu, giydirilenleriOku, giydirileniSil, giydirileniYaz, giydirileniYukle, type Giydirilenler } from '@/lib/giydirilen';
+import { giydirAnahtari, listeKimligi, listeParcasi, listeUrunu, giydirilenleriOku, giydirileniSil, giydirileniYaz, giydirileniYukle, type Giydirilenler } from '@/lib/giydirilen';
 import { ayaklarGorunuyor, cakisanlar, govdeGorunuyor, yerlestir, yuvasi, type Yuva } from '@/lib/giydir';
+import { ALINACAKLAR, useOrnekler, type Alinacak } from '@/lib/ornekler';
 import { stilistAyariOku } from '@/lib/stilist';
 import { renk, yazi } from '@/theme';
 
@@ -46,6 +47,7 @@ export default function UzerimdeEkrani() {
   const u = t.uzerimde;
   const { parcalar: dolap } = useGardirop();
   const { liste } = useBakim();
+  const { alinacakEkle } = useOrnekler();
   // Alışveriş listesindeki kıyafetler de seçilebilir (yalnız gerçekçi görselde)
   const urunler = useMemo(() => liste.flatMap((o) => listeParcasi(o, dil) ?? []).filter((p) => yuvasi(p)), [liste, dil]);
   const parcalar = useMemo(() => [...dolap, ...urunler.filter((p) => p.foto)], [dolap, urunler]);
@@ -131,6 +133,33 @@ export default function UzerimdeEkrani() {
   const anahtar = giydirAnahtari(giyilen.map((p) => p.id));
   const hazir = giyilen.length ? hazirlar[anahtar] : undefined;
 
+  const magazadan = giyilen.filter(listeUrunu);
+
+  /** İçinde mağaza ürünü olan görsel Örnekler > Alınacaklar'a da düşer; aynı seçim yeniden hazırlanırsa oradaki yenilenir. */
+  async function alinacaklaraYaz(gorsel: string, oran: number) {
+    const al: Alinacak[] = [];
+    for (const p of magazadan) {
+      const o = liste.find((x) => listeKimligi(x.id) === p.id);
+      const foto = await fotoVerisi(p.foto);
+      if (o && foto) al.push({ listeId: o.id, ad: p.ad, foto, kategori: p.kategori, altKategori: p.altKategori, renk: p.renk, kumas: p.kumas, adres: o.adres });
+    }
+    if (!al.length) return;
+    const no = [...anahtar].reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, 5381).toString(36);
+    await alinacakEkle({
+      id: `al-b${no}`,
+      no: 0,
+      ad: al.map((a) => a.ad).join(' + '),
+      seckin: ALINACAKLAR,
+      bolum: u.birlikteBolum,
+      etkinlik: 'gunluk',
+      parcaIdler: giyilen.filter((p) => !listeUrunu(p)).map((p) => p.id),
+      gorsel,
+      oran,
+      alinacak: al[0],
+      digerAlinacak: al.length > 1 ? al.slice(1) : undefined,
+    });
+  }
+
   async function giydir() {
     if (!beden || !giyilen.length || hazirlanan) return;
     setHazirlanan(true);
@@ -140,6 +169,7 @@ export default function UzerimdeEkrani() {
     else
       await giydirileniYaz(anahtar, s.gorsel, s.oran)
         .then(setHazirlar)
+        .then(() => alinacaklaraYaz(s.gorsel, s.oran))
         .catch(() => setGiydirHatasi('servis'));
     setHazirlanan(false);
   }
@@ -265,7 +295,7 @@ export default function UzerimdeEkrani() {
               simge={<Simge ad="kisi" boyut={16} renk={hazir ? renk.metin : renk.zemin} kalinlik={1.6} />}
             />
             {hazir ? <Buton yazi={u.gorseliSil} tur="ikincil" onPress={() => giydirileniSil(anahtar).then(setHazirlar)} devreDisi={hazirlanan} /> : null}
-            <Text style={st.not}>{hazir ? u.sonucNot : u.gercekNot}</Text>
+            <Text style={st.not}>{hazir ? (magazadan.length ? `${u.sonucNot} ${u.alinacaktaNot}` : u.sonucNot) : u.gercekNot}</Text>
             {!hazir && giyilen.length ? (
               <View style={{ flexDirection: 'row' }}>
                 <Cip yazi={u.kaba} secili={kabaGoster} onPress={() => setKabaGoster((x) => !x)} />

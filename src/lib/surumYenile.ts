@@ -31,7 +31,7 @@ const HEDEF = 'dolapx.surumHedef';
 const ACILIS_MS = 8_000;
 const ARA_VERDI_MS = 60_000;
 const SEKME_ARASI_MS = 3 * 60_000;
-const SEKMELER = ['', 'stil', 'kombinler', 'bakim', 'profil', 'akis'];
+const SEKMELER = ['', 'stil', 'kombinler', 'liste', 'bakim', 'profil', 'akis'];
 const ANA_DOSYA = /_expo\/static\/js\/web\/entry-[a-z0-9]+\.js/;
 
 let bakici: (() => void) | undefined;

@@ -9,7 +9,7 @@ import { ArtiCark } from '@/components/ArtiCark';
 import { GununKombini } from '@/components/GununKombini';
 import { IhtiyacSatiri } from '@/components/IhtiyacSatiri';
 import { TrendSatiri } from '@/components/TrendSatiri';
-import { ListeButonu } from '@/components/ListeButonu';
+import { OrnekSeridi } from '@/components/OrnekSeridi';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { YedekHatirlat } from '@/components/YedekHatirlat';
@@ -133,7 +133,6 @@ export default function Gardirop() {
           <Text style={st.logo}>{APP_NAME.toUpperCase()}</Text>
           {!bos ? (
             <View style={st.ustButonlar}>
-            <ListeButonu />
             <YuvarlakButon etiket={t.filtre.baslik} onPress={() => setFiltreAcik(!filtreAcik)} style={filtreAcik ? { borderColor: renk.vurgu } : undefined}>
               <Simge ad="filtre" boyut={18} renk={filtreAcik || aktifFiltre ? renk.vurgu : undefined} />
               {aktifFiltre ? <View style={st.rozetNokta} /> : null}
@@ -241,7 +240,7 @@ export default function Gardirop() {
             ust={
               <View>
                 {arama.trim() || aktifFiltre ? null
-                  : aktif === 'tumu' ? <><GununKombini /><TrendSatiri /><IhtiyacSatiri /></>
+                  : aktif === 'tumu' ? <><GununKombini /><OrnekSeridi /><TrendSatiri /><IhtiyacSatiri /></>
                   : aktif === 'parfum' ? <TrendSatiri yalnizParfum />
                   : null}
                 {ipucu}
