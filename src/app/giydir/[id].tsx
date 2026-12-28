@@ -34,7 +34,7 @@ export default function BanaGiydir() {
   const { liste, hazir } = useBakim();
   const { parcalar, hazir: dolapHazir } = useGardirop();
   const { tarzlar, tesettur } = useProfil();
-  const { alinacakEkle } = useOrnekler();
+  const { gorselEkle } = useOrnekler();
   const o = liste.find((x) => x.id === id);
   const p = o?.parca;
   const ad = p ? ihtiyacAdi(p, dil) : '';
@@ -109,7 +109,7 @@ export default function BanaGiydir() {
     if ('hata' in s || !urunFotosu) return setDurum('hata' in s ? s.hata : 'servis');
     const ornekId = `al-${yeniKimlik()}`;
     try {
-      await alinacakEkle({
+      await gorselEkle({
         id: ornekId,
         no: 0,
         ad,

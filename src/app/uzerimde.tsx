@@ -19,7 +19,8 @@ import { useGardirop, type Parca } from '@/lib/gardirop';
 import { geriDon } from '@/lib/gezinti';
 import { giydirAnahtari, listeKimligi, listeParcasi, listeUrunu, giydirilenleriOku, giydirileniSil, giydirileniYaz, giydirileniYukle, type Giydirilenler } from '@/lib/giydirilen';
 import { ayaklarGorunuyor, cakisanlar, govdeGorunuyor, yerlestir, yuvasi, type Yuva } from '@/lib/giydir';
-import { ALINACAKLAR, useOrnekler, type Alinacak } from '@/lib/ornekler';
+import { useKombinler } from '@/lib/kombinler';
+import { ALINACAKLAR, UZERIMDE, useOrnekler, uzerimdeKimligi, type Alinacak } from '@/lib/ornekler';
 import { stilistAyariOku } from '@/lib/stilist';
 import { renk, yazi } from '@/theme';
 
@@ -47,7 +48,9 @@ export default function UzerimdeEkrani() {
   const u = t.uzerimde;
   const { parcalar: dolap } = useGardirop();
   const { liste } = useBakim();
-  const { alinacakEkle } = useOrnekler();
+  const { ornekler, gorselEkle } = useOrnekler();
+  const { kombinler, kaydet } = useKombinler();
+  const [kaydediliyor, setKaydediliyor] = useState(false);
   // Alışveriş listesindeki kıyafetler de seçilebilir (yalnız gerçekçi görselde)
   const urunler = useMemo(() => liste.flatMap((o) => listeParcasi(o, dil) ?? []).filter((p) => yuvasi(p)), [liste, dil]);
   const parcalar = useMemo(() => [...dolap, ...urunler.filter((p) => p.foto)], [dolap, urunler]);
@@ -134,6 +137,29 @@ export default function UzerimdeEkrani() {
   const hazir = giyilen.length ? hazirlar[anahtar] : undefined;
 
   const magazadan = giyilen.filter(listeUrunu);
+  const ozet = [...anahtar].reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, 5381).toString(36);
+
+  // Yalnız dolaptan giyilen görsel düğmeyle kaydedilir: Kombinler'e kombin olarak, Örnekler'e görseliyle
+  const kayitliKombin = kombinler.find((k) => giydirAnahtari(k.parcaIdler) === anahtar);
+  const kayitliGorsel = ornekler.find((o) => o.id === uzerimdeKimligi(ozet));
+  const kayitDurumu = !kayitliKombin || !kayitliGorsel ? 'yok' : kayitliGorsel.kaynak && kayitliGorsel.kaynak !== hazir?.foto ? 'eski' : 'kayitli';
+
+  async function kombiniKaydet() {
+    if (!hazir || kaydediliyor) return;
+    if (kayitDurumu === 'kayitli' && kayitliKombin) return router.push({ pathname: '/kombin/[id]', params: { id: kayitliKombin.id } });
+    setKaydediliyor(true);
+    try {
+      const gorsel = await fotoVerisi(hazir.foto);
+      if (!gorsel) throw new Error('görsel okunamadı');
+      const idler = giyilen.map((p) => p.id);
+      const ad = kayitliKombin?.ad || YUVA_SIRASI.flatMap((y) => giyilen.filter((p) => yuvasi(p) === y)).slice(0, 2).map((p) => p.ad).join(' + ');
+      await gorselEkle({ id: uzerimdeKimligi(ozet), no: 0, ad, seckin: UZERIMDE, bolum: u.kaydedilenBolum, etkinlik: kayitliKombin?.etkinlik ?? 'gunluk', parcaIdler: idler, gorsel, oran: hazir.oran, kaynak: hazir.foto });
+      if (!kayitliKombin) kaydet({ parcaIdler: idler, ad, kaynak: 'elle' });
+    } catch {
+      uyar(u.kaydedilemedi);
+    }
+    setKaydediliyor(false);
+  }
 
   /** İçinde mağaza ürünü olan görsel Örnekler > Alınacaklar'a da düşer; aynı seçim yeniden hazırlanırsa oradaki yenilenir. */
   async function alinacaklaraYaz(gorsel: string, oran: number) {
@@ -144,9 +170,8 @@ export default function UzerimdeEkrani() {
       if (o && foto) al.push({ listeId: o.id, ad: p.ad, foto, kategori: p.kategori, altKategori: p.altKategori, renk: p.renk, kumas: p.kumas, adres: o.adres });
     }
     if (!al.length) return;
-    const no = [...anahtar].reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, 5381).toString(36);
-    await alinacakEkle({
-      id: `al-b${no}`,
+    await gorselEkle({
+      id: `al-b${ozet}`,
       no: 0,
       ad: al.map((a) => a.ad).join(' + '),
       seckin: ALINACAKLAR,
@@ -287,6 +312,14 @@ export default function UzerimdeEkrani() {
         {bagli ? (
           <View style={{ gap: 12 }}>
             {giydirHatasi ? <Text style={[st.not, { color: renk.tehlike }]}>{giydirHatasi === 'ret' ? u.olmadi : t.giydir.hatalar[giydirHatasi]}</Text> : null}
+            {hazir && !magazadan.length ? (
+              <Buton
+                yazi={{ yok: u.kombiniKaydet, eski: u.gorseliYenile, kayitli: u.kaydedildi }[kayitDurumu]}
+                onPress={kombiniKaydet}
+                devreDisi={hazirlanan || kaydediliyor}
+                simge={<Simge ad={kayitDurumu === 'kayitli' ? 'kalpDolu' : 'kalp'} boyut={16} renk={renk.zemin} kalinlik={1.6} />}
+              />
+            ) : null}
             <Buton
               yazi={hazir ? u.yenidenHazirla : u.gercekHazirla}
               tur={hazir ? 'ikincil' : 'ana'}

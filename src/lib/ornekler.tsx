@@ -12,6 +12,12 @@ import { roleGoreSirala, rolu, type EtkinlikId, type KombinOgesi } from './tarz'
 /** "Bana giydir" ile hazırlananların seçkisi; ürün alınınca ikincisine geçer. */
 export const ALINACAKLAR = 'Alınacaklar';
 export const ALDIKLARIM = 'Aldıklarım';
+/** "Üzerimde gör"de hazırlanıp kaydedilen kombinlerin seçkisi. */
+export const UZERIMDE = 'Üzerimde';
+const UZERIMDE_ON_EK = 'uz-';
+export const uzerimdeKimligi = (ozet: string) => UZERIMDE_ON_EK + ozet;
+/** Kullanıcının hazırlattığı görsel mi? (paketten gelen değil; silinebilir) */
+export const kendiGorseli = (o: Pick<OrnekKombin, 'id'>) => o.id.startsWith('al-') || o.id.startsWith(UZERIMDE_ON_EK);
 
 /** Kombindeki, henüz alınmamış ürün. Dolapta olmadığı için kendi bilgisi ve fotoğrafı burada durur. */
 export interface Alinacak {
@@ -47,12 +53,21 @@ export interface OrnekKombin {
   alinacak?: Alinacak;
   /** Mağaza ürünleri birlikte denendiyse ilkinden sonrakiler (alinacak boşsa bu da boştur). */
   digerAlinacak?: Alinacak[];
+  /** Kaydedildiği andaki "Üzerimde gör" görseli: sonra yeniden hazırlandıysa kaydın eski kaldığı anlaşılır. */
+  kaynak?: string;
   /** Görselin en/boy oranı (genişlik / yükseklik). */
   oran?: number;
 }
 
 export const alinacaklari = (o: Pick<OrnekKombin, 'alinacak' | 'digerAlinacak'>): Alinacak[] => (o.alinacak ? [o.alinacak, ...(o.digerAlinacak ?? [])] : []);
 const alinacakYaz = (l: Alinacak[]) => ({ alinacak: l[0], digerAlinacak: l.length > 1 ? l.slice(1) : undefined });
+
+/** Kayıtlı kombinin giyilmiş görseli: aynı parçalardan hazırlanıp kaydedilen, yoksa aynı parçalı örnek. */
+export function kombinGorseli(parcaIdler: string[], ornekler: OrnekKombin[]): OrnekKombin | undefined {
+  const anahtar = [...parcaIdler].sort().join();
+  const uyan = ornekler.filter((o) => o.gorsel && !o.kolaj && !o.alinacak && [...o.parcaIdler].sort().join() === anahtar);
+  return uyan.find((o) => o.id.startsWith(UZERIMDE_ON_EK)) ?? uyan[0];
+}
 
 /** Dokundukça sırayla gelen görünümler: fotoğraf, (varsa) ikinci fotoğraf, parçaların yazdığı açıklama kartı. */
 export type OrnekGorunumu = 'ana' | 'ikinci' | 'kart';
@@ -76,8 +91,8 @@ interface OrnekBaglami {
   hazir: boolean;
   /** Paketten gelen örnekleri ekler; aynı id'li olan yenisiyle değişir. Görseller cihaza yazılır. */
   iceAktar: (gelen: OrnekKombin[]) => Promise<number>;
-  /** Hazırlanan görseli "Alınacaklar"a ekler (aynı id varsa yeniler); görseller data: adresi olarak gelir. */
-  alinacakEkle: (o: OrnekKombin & { alinacak: Alinacak }) => Promise<void>;
+  /** Hazırlanan görseli kendi seçkisine ekler (aynı id varsa yeniler); görseller data: adresi olarak gelir. */
+  gorselEkle: (o: OrnekKombin) => Promise<void>;
   /** Ürün alınıp dolaba eklendi: örnekler artık gerçek parçayı gösterir. */
   alinacakAlindi: (listeId: string, parcaId: string) => void;
   sil: (id: string) => void;
@@ -119,7 +134,7 @@ export function OrnekSaglayici({ children }: { children: ReactNode }) {
     () => ({
       ornekler: ornekler.filter(gosterilir),
       hazir,
-      alinacakEkle: async (o) => {
+      gorselEkle: async (o) => {
         const gorsel = o.gorsel && (await fotoyuSakla(o.gorsel, `ornek-${o.id}-1`, 'kesik'));
         const al: Alinacak[] = [];
         for (const [i, a] of alinacaklari(o).entries()) al.push({ ...a, foto: await fotoyuSakla(a.foto, urunAnahtari(o.id, i), 'kesik') });

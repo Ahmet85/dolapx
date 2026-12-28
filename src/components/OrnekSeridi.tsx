@@ -1,4 +1,4 @@
-// Gardırop'un başında yana kayan Örnekler şeridi: önce "Alınacaklar"daki en yeniler, sonra her gün başka yerden başlayan seçki.
+// Gardırop'un başında yana kayan Örnekler şeridi: önce kullanıcının kendi hazırlattığı en yeniler, sonra her gün başka yerden başlayan seçki.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useDil } from '@/i18n';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { siraKaydet } from '@/lib/gezinti';
-import { ALINACAKLAR, useOrnekler } from '@/lib/ornekler';
+import { ALINACAKLAR, kendiGorseli, useOrnekler } from '@/lib/ornekler';
 import { kose, renk, yazi } from '@/theme';
 import { Etiket } from './Ortak';
 
@@ -18,10 +18,10 @@ export function OrnekSeridi() {
   const [gun] = useState(() => Math.floor(Date.now() / 86_400_000));
   const liste = useMemo(() => {
     const gorselli = ornekler.filter((o) => o.gorsel && !o.kolaj);
-    const alinacak = gorselli.filter((o) => o.seckin === ALINACAKLAR).reverse().slice(0, 4);
-    const kalan = gorselli.filter((o) => o.seckin !== ALINACAKLAR);
+    const kendi = gorselli.filter(kendiGorseli).reverse().slice(0, 4);
+    const kalan = gorselli.filter((o) => !kendi.includes(o));
     const bas = kalan.length ? (gun * 5) % kalan.length : 0;
-    return [...alinacak, ...kalan.slice(bas), ...kalan.slice(0, bas)].slice(0, EN_COK);
+    return [...kendi, ...kalan.slice(bas), ...kalan.slice(0, bas)].slice(0, EN_COK);
   }, [ornekler, gun]);
   if (!liste.length) return null;
   return (

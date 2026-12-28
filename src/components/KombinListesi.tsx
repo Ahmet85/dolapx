@@ -1,4 +1,5 @@
 // Kombinler > Kaydettiklerim: kaydedilen kombinler vitrin gibi dizilir; "Kendi kombinini kur" ile elle kombin.
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,15 +9,18 @@ import { Buton, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { useBasaDonen } from '@/lib/basaDon';
+import { fotoAdresi } from '@/lib/fotoDepo';
 import { siraKaydet } from '@/lib/gezinti';
 import { useGardirop } from '@/lib/gardirop';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
-import { renk, yazi } from '@/theme';
+import { kombinGorseli, useOrnekler } from '@/lib/ornekler';
+import { kose, renk, yazi } from '@/theme';
 
 export function KombinListesi({ secici }: { secici: ReactNode }) {
   const { t } = useDil();
   const { parcalar } = useGardirop();
   const { kombinler } = useKombinler();
+  const { ornekler } = useOrnekler();
   const liste = useBasaDonen<FlatList>('kombinler');
   const ust = useSafeAreaInsets().top;
 
@@ -53,7 +57,9 @@ export function KombinListesi({ secici }: { secici: ReactNode }) {
             </View>
           </View>
         }
-        renderItem={({ item, index }) => (
+        renderItem={({ item, index }) => {
+          const giyilmis = kombinGorseli(item.parcaIdler, ornekler);
+          return (
           <>
             <Pressable
               accessibilityRole="button"
@@ -64,7 +70,7 @@ export function KombinListesi({ secici }: { secici: ReactNode }) {
               }}
               style={({ pressed }) => [st.kart, { opacity: pressed ? 0.85 : 1 }]}
             >
-              <KombinKolaj ogeler={kombinOgeleri(item, parcalar)} parfum={item.parfumId ? parcalar.find((p) => p.id === item.parfumId) : undefined} yukseklik={220} />
+              {giyilmis ? <Image source={{ uri: fotoAdresi(giyilmis.gorsel) }} style={[st.gorsel, { aspectRatio: giyilmis.oran ?? 2 / 3 }]} contentFit="cover" /> : <KombinKolaj ogeler={kombinOgeleri(item, parcalar)} parfum={item.parfumId ? parcalar.find((p) => p.id === item.parfumId) : undefined} yukseklik={220} />}
               <View style={{ gap: 3 }}>
                 <Text numberOfLines={2} style={st.ad}>{item.ad || t.kombin.varsayilanAd}</Text>
                 <Etiket>{t.detay.giyilme(item.giyilmeSayisi)}</Etiket>
@@ -72,7 +78,8 @@ export function KombinListesi({ secici }: { secici: ReactNode }) {
             </Pressable>
             {index === kombinler.length - 1 && kombinler.length % 2 === 1 ? <View style={{ flex: 1 }} /> : null}
           </>
-        )}
+          );
+        }}
       />
     </View>
   );
@@ -84,6 +91,7 @@ const st = StyleSheet.create({
   ust: { gap: 22, marginBottom: 4 },
   baslik: { fontFamily: yazi.serif, fontSize: 44, lineHeight: 48, color: renk.metin, letterSpacing: -0.4 },
   kart: { flex: 1, gap: 10 },
+  gorsel: { width: '100%', borderRadius: kose.kart },
   ad: { fontFamily: yazi.serif, fontSize: 19, lineHeight: 22, color: renk.metin },
   bos: { alignItems: 'center', gap: 12, paddingTop: 40 },
   bosBaslik: { fontFamily: yazi.serifItalik, fontSize: 30, color: renk.metin, textAlign: 'center', marginTop: 8 },

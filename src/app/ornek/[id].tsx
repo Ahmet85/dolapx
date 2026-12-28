@@ -18,7 +18,7 @@ import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { geriDon, komsular, siraAl, siraKaydet, sonGoruleniAl } from '@/lib/gezinti';
 import { onYukle } from '@/lib/onYukle';
 import { altKategoriBul } from '@/lib/kategoriler';
-import { alinacaklari, ornekOgeleri, useOrnekler, type Alinacak } from '@/lib/ornekler';
+import { alinacaklari, kendiGorseli, ornekOgeleri, useOrnekler, type Alinacak } from '@/lib/ornekler';
 import { bakimDegistir } from '@/lib/bakimDurum';
 import { giydirDestekleniyor } from '@/lib/banaGiydir';
 import { listeKimligi } from '@/lib/giydirilen';
@@ -180,7 +180,7 @@ export default function OrnekDetay() {
             ) : null}
           </View>
           )}
-          {ornek.id.startsWith('al-') ? (
+          {kendiGorseli(ornek) ? (
             <Pressable accessibilityRole="button" onPress={gorseliSil} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}><Etiket>{t.giydir.sil}</Etiket></Pressable>
           ) : null}
         </View>

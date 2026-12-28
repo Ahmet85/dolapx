@@ -1,10 +1,11 @@
-// Kombin detayı: büyük kolaj, parçalar, bugün giydim, düzenle, sil.
+// Kombin detayı: büyük kolaj (giyilmiş görseli varsa o), parçalar, bugün giydim, düzenle, sil.
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
+import { OrnekGorsel } from '@/components/OrnekGorsel';
 import { KombinParfumu } from '@/components/KombinParfumu';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
@@ -15,6 +16,7 @@ import { ayniGun, useGardirop } from '@/lib/gardirop';
 import { geriDon, komsular, siraAl, siraKaydet } from '@/lib/gezinti';
 import { onYukle } from '@/lib/onYukle';
 import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
+import { kombinGorseli, useOrnekler } from '@/lib/ornekler';
 import { AKIS_ACIK } from '@/lib/akis';
 import { akistaPaylas } from '@/lib/akisGit';
 import { bedenDestekleniyor } from '@/lib/beden';
@@ -26,6 +28,7 @@ export default function KombinDetay() {
   const { t, dil } = useDil();
   const { parcalar, bugunGiydim } = useGardirop();
   const { kombinler, giydim, sil, guncelle } = useKombinler();
+  const { ornekler } = useOrnekler();
   const { top, bottom } = useSafeAreaInsets();
   const k = kombinler.find((x) => x.id === id);
 
@@ -46,6 +49,7 @@ export default function KombinDetay() {
 
   const kombin = k;
   const ogeler = kombinOgeleri(kombin, parcalar);
+  const giyilmis = kombinGorseli(kombin.parcaIdler, ornekler);
   const eksik = ogeler.length < kombin.parcaIdler.length;
   const parfum = kombin.parfumId ? parcalar.find((p) => p.id === kombin.parfumId) : undefined;
   const giyildi = ayniGun(kombin.sonGiyilme);
@@ -78,7 +82,7 @@ export default function KombinDetay() {
       <KaydirmaliGecis liste={sira} id={kombin.id} onGit={(yeni) => router.setParams({ id: yeni })} onKapat={geriDon} sayacUst={top + 12}>
       <GecisScroll key={kombin.id} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ paddingTop: top + 60, paddingHorizontal: 16 }}>
-          <KombinKolaj ogeler={ogeler} parfum={parfum} yukseklik={440} />
+          {giyilmis ? <OrnekGorsel ornek={giyilmis} /> : <KombinKolaj ogeler={ogeler} parfum={parfum} yukseklik={440} />}
           <YuvarlakButon etiket={dil === 'tr' ? 'Geri' : 'Back'} onPress={() => geriDon()} style={[st.yuvarlak, st.sol, { top: top + 4 }]}>
             <Simge ad="geri" boyut={18} kalinlik={1.5} />
           </YuvarlakButon>
