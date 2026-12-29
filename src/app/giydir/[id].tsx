@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GecisScroll, KaydirmaliGecis } from '@/components/KaydirmaliGecis';
 import { OrnekSirasi } from '@/components/OrnekSirasi';
 import { Buton, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { KalanHak } from '@/components/KalanHak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { bakimDegistir, listeFotoAnahtari, useBakim, yeniKimlik } from '@/lib/bakimDurum';
@@ -213,6 +214,7 @@ export default function BanaGiydir() {
               ) : (
                 <Buton yazi={g.hazirla} onPress={hazirla} devreDisi={!tamam} simge={<Simge ad="kisi" boyut={16} renk={renk.zemin} kalinlik={1.6} />} />
               )}
+              <KalanHak turler={['giydir']} />
               {durum !== 'bos' && durum !== 'hazirlaniyor' ? <Text style={st.hata}>{g.hatalar[durum]}</Text> : null}
             </View>
           </>

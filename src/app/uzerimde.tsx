@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
+import { KalanHak } from '@/components/KalanHak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
 import { giydirDestekleniyor, kombiniGiydir, type GiydirHatasi } from '@/lib/banaGiydir';
@@ -327,6 +328,7 @@ export default function UzerimdeEkrani() {
               devreDisi={!giyilen.length || hazirlanan}
               simge={<Simge ad="kisi" boyut={16} renk={hazir ? renk.metin : renk.zemin} kalinlik={1.6} />}
             />
+            <KalanHak turler={['giydir']} />
             {hazir ? <Buton yazi={u.gorseliSil} tur="ikincil" onPress={() => giydirileniSil(anahtar).then(setHazirlar)} devreDisi={hazirlanan} /> : null}
             <Text style={st.not}>{hazir ? (magazadan.length ? `${u.sonucNot} ${u.alinacaktaNot}` : u.sonucNot) : u.gercekNot}</Text>
             {!hazir && giyilen.length ? (

@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DESENLER, KUMASLAR, MEVSIMLER, RENKLER, secenekAdi } from './etiketler';
 import type { Parca } from './gardirop';
 import type { HavaDurumu } from './hava';
+import { hakYaz } from './hak';
 import { altKategoriBul, type Cinsiyet } from './kategoriler';
 import type { KayitliKombin } from './kombinler';
 import { parfumOner, parfumSatiri, uygunParfumler } from './parfum';
@@ -233,6 +234,7 @@ async function onerileriAl(parcalar: Parca[], istek: TarzIstegi, b: StilistBagla
       giyilen,
       gosterilen,
     });
+    hakYaz({ stilist: r.durum === 429 ? 0 : (r.veri as { kalan?: unknown } | null)?.kalan });
     if (r.durum === 401) durum = 'kod';
     else if (r.durum === 429) durum = 'sinir';
     else if (r.durum === 200) {

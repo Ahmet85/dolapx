@@ -367,6 +367,11 @@ export const tr = {
     sil: 'Ürünü sil',
   },
   sayfaYok: { baslik: 'Bu sayfa bulunamadı', metin: 'Bağlantı eski ya da yanlış olabilir.', don: 'Gardıroba dön' },
+  hak: {
+    kalan: 'Bugün kalan',
+    ad: { stilist: (n: number) => `${n} kombin isteği`, giydir: (n: number) => `${n} Üzerimde gör` },
+    yenilenir: (s: string) => `Yenilenme saati: ${s}`,
+  },
   olcu: {
     etiket: 'Beden ölçüleri',
     baslik: 'Bedenim',
@@ -1216,6 +1221,11 @@ export const en: Metinler = {
     sil: 'Delete product',
   },
   sayfaYok: { baslik: 'Page not found', metin: 'The link may be old or wrong.', don: 'Back to wardrobe' },
+  hak: {
+    kalan: 'Left today',
+    ad: { stilist: (n) => `${n} outfit ${n === 1 ? 'request' : 'requests'}`, giydir: (n) => `${n} try-on ${n === 1 ? 'image' : 'images'}` },
+    yenilenir: (s) => `Renews daily at ${s}`,
+  },
   olcu: {
     etiket: 'Body measurements',
     baslik: 'My size',

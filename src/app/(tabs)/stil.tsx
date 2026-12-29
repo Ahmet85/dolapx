@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
+import { KalanHak } from '@/components/KalanHak';
 import { NedenBegenmedin } from '@/components/NedenBegenmedin';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
@@ -282,6 +283,7 @@ export default function Stil() {
             devreDisi={yukleniyor}
             simge={yukleniyor ? <ActivityIndicator size="small" color={renk.zemin} /> : <Simge ad="stil" boyut={16} renk={renk.zemin} kalinlik={1.6} />}
           />
+          <KalanHak turler={['stilist', 'giydir']} />
 
           {sonuc ? (
             <View

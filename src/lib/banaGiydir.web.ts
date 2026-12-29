@@ -3,6 +3,7 @@
 import type { GiydirIstegi, GiydirSonucu } from './banaGiydir';
 import type { BedenKaydi } from './bedenKaydi';
 import { kirp } from './beden.web';
+import { hakYaz } from './hak';
 import { DESENLER, RENKLER, secenekAdi } from './etiketler';
 import { fotoAdresi } from './fotoDepo';
 import type { Parca } from './gardirop';
@@ -131,7 +132,8 @@ async function gonder(beden: BedenKaydi, doldur: (f: FormData) => Promise<void>)
     f.append('boy', String(boy));
 
     const r = await fetch(`${ayar.adres}/giydir`, { method: 'POST', headers: { 'x-erisim-kodu': ayar.kod }, body: f, signal: kontrol.signal });
-    const v = (await r.json()) as { gorsel?: unknown; hata?: string };
+    const v = (await r.json()) as { gorsel?: unknown; hata?: string; kalan?: unknown };
+    hakYaz({ giydir: v.hata === 'sinir' ? 0 : v.kalan });
     if (r.ok && typeof v.gorsel === 'string') return { gorsel: `data:image/jpeg;base64,${v.gorsel}`, oran: en / boy };
     return { hata: v.hata === 'kod' || v.hata === 'sinir' || v.hata === 'ret' ? v.hata : 'servis' };
   } catch {

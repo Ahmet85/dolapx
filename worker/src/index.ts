@@ -174,14 +174,25 @@ function kullaniciMesaji(i: Istek): string {
   );
 }
 
-async function gunlukSinir(env: Env): Promise<boolean> {
-  if (!env.SAYAC) return true;
-  const sinir = Number(env.GUNLUK_SINIR ?? 40) || 40;
-  const anahtar = `gun:${new Date().toISOString().slice(0, 10)}`;
-  const sayi = Number((await env.SAYAC.get(anahtar)) ?? 0);
-  if (sayi >= sinir) return false;
-  await env.SAYAC.put(anahtar, String(sayi + 1), { expirationTtl: 60 * 60 * 48 });
-  return true;
+const stilistSiniri = (env: Env) => Number(env.GUNLUK_SINIR ?? 40) || 40;
+const giydirSiniri = (env: Env) => Number(env.GIYDIR_SINIRI ?? 6) || 6;
+const sayacAnahtari = (ad: 'gun' | 'giydir') => `${ad}:${new Date().toISOString().slice(0, 10)}`;
+const sayacOku = async (env: Env, ad: 'gun' | 'giydir') => Number((await env.SAYAC?.get(sayacAnahtari(ad))) ?? 0);
+
+/** İsteği sayar; bu istekten sonra kalan hakkı, sınır dolduysa null döner. */
+async function gunlukSinir(env: Env): Promise<number | null> {
+  const sinir = stilistSiniri(env);
+  const sayi = await sayacOku(env, 'gun');
+  if (sayi >= sinir) return null;
+  await env.SAYAC?.put(sayacAnahtari('gun'), String(sayi + 1), { expirationTtl: 60 * 60 * 48 });
+  return sinir - sayi - 1;
+}
+
+/** Bugün kalan haklar; ekranda gösterilir. Sayaç yoksa sınır da yoktur. */
+async function kalanHaklar(env: Env) {
+  if (!env.SAYAC) return undefined;
+  const [stilist, giydirilen] = await Promise.all([sayacOku(env, 'gun'), sayacOku(env, 'giydir')]);
+  return { stilist: Math.max(0, stilistSiniri(env) - stilist), giydir: Math.max(0, giydirSiniri(env) - giydirilen) };
 }
 
 // Trendyol'un kısa paylaşım bağlantısı: yalnız ty.gl'ye "nereye gidiyor" diye sorulur, ürün sayfası açılmaz.
@@ -269,9 +280,9 @@ async function giydir(req: Request, env: Env, origin: string): Promise<Response>
   giden.append('width', String(en));
   giden.append('height', String(boy));
 
-  const sinir = Number(env.GIYDIR_SINIRI ?? 6) || 6;
-  const anahtar = `giydir:${new Date().toISOString().slice(0, 10)}`;
-  const sayi = Number((await env.SAYAC?.get(anahtar)) ?? 0);
+  const sinir = giydirSiniri(env);
+  const anahtar = sayacAnahtari('giydir');
+  const sayi = await sayacOku(env, 'giydir');
   if (sayi >= sinir) return cevap({ hata: 'sinir' }, 429, origin);
   try {
     const paket = new Response(giden);
@@ -310,7 +321,7 @@ export default {
     // Bağlantı denemesi (Profil'deki "Kaydet ve dene"): Claude'a gitmez, ücret yazmaz
     if (url.pathname === '/saglik' && req.method === 'GET') {
       const kod = !!env.ERISIM_KODU && esit(req.headers.get('x-erisim-kodu') ?? '', env.ERISIM_KODU);
-      return cevap({ tamam: true, kod, anahtar: !!env.ANTHROPIC_API_KEY, model: MODEL }, 200, origin);
+      return cevap({ tamam: true, kod, anahtar: !!env.ANTHROPIC_API_KEY, model: MODEL, hak: kod ? await kalanHaklar(env) : undefined }, 200, origin);
     }
     if (url.pathname.startsWith('/akis/')) {
       if (!env.AKIS) return cevap({ hata: 'kapali' }, 503, origin);
@@ -353,7 +364,8 @@ export default {
       istek = null;
     }
     if (!istek) return cevap({ hata: 'istek' }, 400, origin);
-    if (!(await gunlukSinir(env))) return cevap({ hata: 'sinir' }, 429, origin);
+    const kalan = await gunlukSinir(env);
+    if (kalan === null) return cevap({ hata: 'sinir' }, 429, origin);
 
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 22_000 });
     try {
@@ -366,8 +378,8 @@ export default {
         system: TALIMAT,
         messages: [{ role: 'user', content: kullaniciMesaji(istek) }],
       });
-      if (yanit.stop_reason === 'refusal') return cevap({ hata: 'ret' }, 502, origin);
-      if (yanit.stop_reason === 'max_tokens') return cevap({ hata: 'kesik' }, 502, origin);
+      if (yanit.stop_reason === 'refusal') return cevap({ hata: 'ret', kalan }, 502, origin);
+      if (yanit.stop_reason === 'max_tokens') return cevap({ hata: 'kesik', kalan }, 502, origin);
       const yazi = yanit.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
       const veri = JSON.parse(yazi) as { kombinler?: { parca_idleri?: unknown; aciklama?: unknown; ilham?: unknown; parfum_id?: unknown; parfum_notu?: unknown }[] };
       const kombinler = (veri.kombinler ?? []).slice(0, 5).map((k) => ({
@@ -377,11 +389,11 @@ export default {
         parfumId: metin(k.parfum_id, 80),
         parfumNotu: metin(k.parfum_notu, 300),
       }));
-      return cevap({ kombinler, model: yanit.model }, 200, origin);
+      return cevap({ kombinler, model: yanit.model, kalan }, 200, origin);
     } catch (e) {
       const durum = e instanceof Anthropic.APIError ? e.status ?? 0 : 0;
       console.error('anthropic', durum, e instanceof Error ? e.message : String(e));
-      return cevap({ hata: durum === 429 ? 'yogun' : 'servis' }, 502, origin);
+      return cevap({ hata: durum === 429 ? 'yogun' : 'servis', kalan }, 502, origin);
     }
   },
 };
