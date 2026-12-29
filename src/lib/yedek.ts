@@ -2,9 +2,9 @@
 // dolabı ancak dışa aktarılan dosya geri getirir.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { dosyaAdi, paketHazirla } from './aktarim';
+import { dosyaAdi, paketYaz } from './aktarim';
 import { bakimVerisi } from './bakimDurum';
-import { dosyaKaydet } from './dosya';
+import { dosyaYazici } from './dosya';
 import { useGardirop } from './gardirop';
 import { useKombinler } from './kombinler';
 import { useOrnekler } from './ornekler';
@@ -56,6 +56,9 @@ function yaz(yeni: YedekKaydi) {
 
 export const yedegiErtele = () => yaz({ ...kayit, ertelenen: new Date(Date.now() + 7 * GUN).toISOString() });
 
+/** Boş dolap yedekten kuruldu: o dosya hâlâ geçerli yedek, hatırlatma hemen çıkmasın. */
+export const yedektenGeldi = (tarih: string, parca: number) => yaz({ tarih, parca });
+
 /** null: henüz okunmadı */
 export const useYedekKaydi = () => useSyncExternalStore(abone, () => kayit, () => null);
 
@@ -70,10 +73,11 @@ export function useYedekAl() {
     if (!parcalar.length) return { durum: 'bos', eksik: 0 };
     setHazirlaniyor(true);
     try {
-      const { paket, eksik } = await paketHazirla(parcalar, kombinler, ornekler, await bakimVerisi());
-      await dosyaKaydet(dosyaAdi(), JSON.stringify(paket));
+      const dosya = dosyaYazici();
+      const { tarih, parca, eksik } = await paketYaz(parcalar, kombinler, ornekler, await bakimVerisi(), dosya.yaz);
+      await dosya.kaydet(dosyaAdi());
       // Eksik yedek "alındı" sayılmaz: hatırlatma sürer
-      if (!eksik) yaz({ tarih: paket.tarih, parca: paket.parcalar.length });
+      if (!eksik) yaz({ tarih, parca });
       return { durum: 'tamam', eksik };
     } catch {
       return { durum: 'hata', eksik: 0 };

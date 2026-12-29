@@ -2,6 +2,7 @@
 // Yedek almak, başka cihaza taşımak ve hazır paketle (ör. etiketlenmiş ürün fotoğrafları) parça eklemek için.
 import { bakimOku, type BakimVerisi } from './bakim';
 import { anaIdler, ciftleriBirlestir } from './ciftGorunum';
+import { ekleriOku, ekleriTopla, type Ekler } from './ekler';
 import { fotoVerisi } from './fotoDepo';
 import type { Parca, Puan } from './gardirop';
 import { altKategoriBul } from './kategoriler';
@@ -24,34 +25,47 @@ export interface DolapxPaketi {
   ornekler?: OrnekKombin[];
   /** Bakım ürünleri ve alışveriş listesi */
   bakim?: BakimVerisi;
+  /** Profil, boydan fotoğraf, beğeniler ve ayarlar */
+  ekler?: Ekler;
 }
 
-export async function paketHazirla(parcalar: Parca[], kombinler: KayitliKombin[], ornekler: OrnekKombin[] = [], bakim?: BakimVerisi): Promise<{ paket: DolapxPaketi; eksik: number }> {
+/** Yedeği sırayla `yaz`a verir; bütün dolap aynı anda bellekte durmaz (yüzlerce MB olabiliyor). */
+export async function paketYaz(parcalar: Parca[], kombinler: KayitliKombin[], ornekler: OrnekKombin[], bakim: BakimVerisi, yaz: (metin: string) => void): Promise<{ tarih: string; parca: number; eksik: number }> {
   // Okunamayan tek fotoğraf bütün yedeği durdurmasın; ana fotoğrafı okunamayan parça sayılıp bildirilir
   const oku = (ref?: string) => fotoVerisi(ref).catch(() => undefined);
+  const diziYaz = async <T,>(liste: T[], cevir: (x: T) => Promise<object | null>) => {
+    let n = 0;
+    for (const x of liste) {
+      const v = await cevir(x);
+      if (v) yaz((n++ ? ',' : '') + JSON.stringify(v));
+    }
+  };
   let eksik = 0;
-  const liste: PaketParcasi[] = [];
-  for (const p of parcalar) {
+  const tarih = new Date().toISOString();
+  const idler = new Set<string>();
+  yaz(`{"tur":"${PAKET_TURU}","surum":1,"tarih":"${tarih}","parcalar":[`);
+  await diziYaz(parcalar, async (p) => {
     const foto = await oku(p.foto);
     if (!foto) {
       eksik++;
-      continue;
+      return null;
     }
-    liste.push({ ...p, foto, fotoOrijinal: await oku(p.fotoOrijinal), fotoUtusuz: await oku(p.fotoUtusuz), fotoYan: await oku(p.fotoYan) });
-  }
-  const idler = new Set(liste.map((p) => p.id));
-  const paket: DolapxPaketi = {
-    tur: PAKET_TURU,
-    surum: 1,
-    tarih: new Date().toISOString(),
-    parcalar: liste,
-    bakim: bakim && { ...bakim, liste: await Promise.all(bakim.liste.map(async (o) => ({ ...o, foto: await oku(o.foto) }))) },
+    idler.add(p.id);
+    return { ...p, foto, fotoOrijinal: await oku(p.fotoOrijinal), fotoUtusuz: await oku(p.fotoUtusuz), fotoYan: await oku(p.fotoYan) };
+  });
+  yaz('],"ornekler":[');
+  await diziYaz(ornekler, async (o) => {
+    const urun = async (x: Alinacak) => ({ ...x, foto: (await oku(x.foto)) ?? '' });
+    return { ...o, alinacak: o.alinacak && (await urun(o.alinacak)), digerAlinacak: o.digerAlinacak && (await Promise.all(o.digerAlinacak.map(urun))), gorsel: await oku(o.gorsel), gorsel2: await oku(o.gorsel2) };
+  });
+  const { ekler, eksik: ekEksik } = await ekleriTopla();
+  const kalan: Pick<DolapxPaketi, 'kombinler' | 'bakim' | 'ekler'> = {
     kombinler: kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))),
-    ornekler: await Promise.all(
-      ornekler.map(async (o) => ({ ...o, alinacak: o.alinacak && { ...o.alinacak, foto: (await oku(o.alinacak.foto)) ?? '' }, digerAlinacak: o.digerAlinacak && (await Promise.all(o.digerAlinacak.map(async (a) => ({ ...a, foto: (await oku(a.foto)) ?? '' })))), gorsel: await oku(o.gorsel), gorsel2: await oku(o.gorsel2) })),
-    ),
+    bakim: { ...bakim, liste: await Promise.all(bakim.liste.map(async (o) => ({ ...o, foto: await oku(o.foto) }))) },
+    ekler,
   };
-  return { paket, eksik };
+  yaz(`],${JSON.stringify(kalan).slice(1)}`);
+  return { tarih, parca: idler.size, eksik: eksik + ekEksik };
 }
 
 export function dosyaAdi(): string {
@@ -62,13 +76,13 @@ export function dosyaAdi(): string {
 
 const puan = (x: unknown, varsayilan: Puan): Puan => (typeof x === 'number' && x >= 1 && x <= 5 ? (Math.round(x) as Puan) : varsayilan);
 const metin = (x: unknown): string | undefined => (typeof x === 'string' && x.trim() ? x.trim() : undefined);
-const veriMi = (x: unknown): x is string => typeof x === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(x);
+const veriMi = (x: unknown): x is string => typeof x === 'string' && /^(data:image\/(png|jpeg|webp);base64,|blob:)/.test(x); // blob: dosyaSec fotoğrafları önceden ayırdıysa
 
 /**
  * Dosya içeriğini okuyup geçerli parçaları döner. Paket değilse null.
  * Eksik alanlar varsayılanla doldurulur; fotoğrafı ya da kategorisi geçersiz olan parça atlanır.
  */
-export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler: KayitliKombin[]; ornekler: OrnekKombin[]; bakim: BakimVerisi; hatali: number } | null {
+export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler: KayitliKombin[]; ornekler: OrnekKombin[]; bakim: BakimVerisi; ekler: Ekler; tarih?: string; hatali: number } | null {
   let ham: unknown;
   try {
     ham = JSON.parse(icerik);
@@ -117,7 +131,7 @@ export function paketOku(icerik: string): { parcalar: PaketParcasi[]; kombinler:
     (k): k is KayitliKombin => !!k && typeof k.id === 'string' && Array.isArray(k.parcaIdler) && k.parcaIdler.length > 0,
   );
   // Kimlikler hemen ana parçaya döner: dolapta "eksik parça" sayılmasın
-  return { parcalar: ciftleriBirlestir(parcalar), kombinler: kombinler.map((k) => ({ ...k, parcaIdler: anaIdler(k.parcaIdler) })), ornekler: ornekleriOku(paket.ornekler), bakim: bakimOku(paket.bakim), hatali };
+  return { parcalar: ciftleriBirlestir(parcalar), kombinler: kombinler.map((k) => ({ ...k, parcaIdler: anaIdler(k.parcaIdler) })), ornekler: ornekleriOku(paket.ornekler), bakim: bakimOku(paket.bakim), ekler: ekleriOku(paket.ekler), tarih: metin(paket.tarih), hatali };
 }
 
 const ETKINLIK_IDLERI = new Set<string>(ETKINLIKLER.map((e) => e.id));

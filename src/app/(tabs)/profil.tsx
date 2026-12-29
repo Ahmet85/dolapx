@@ -11,14 +11,15 @@ import { Simge } from '@/components/Simge';
 import { APP_NAME } from '@/config';
 import { useDil } from '@/i18n';
 import { paketOku } from '@/lib/aktarim';
+import { ekleriYukle } from '@/lib/ekler';
 import { bakimIceAktar } from '@/lib/bakimDurum';
 import { useBasaDonen } from '@/lib/basaDon';
-import { dosyaSec, dosyaSecilebilir } from '@/lib/dosya';
+import { dosyaSec, dosyaSecilebilir, secileniBirak } from '@/lib/dosya';
 import { useGardirop } from '@/lib/gardirop';
 import { useKombinler } from '@/lib/kombinler';
 import { useOrnekler } from '@/lib/ornekler';
 import { useProfil } from '@/lib/profil';
-import { useYedekAl, useYedekKaydi } from '@/lib/yedek';
+import { useYedekAl, useYedekKaydi, yedektenGeldi } from '@/lib/yedek';
 import { renk, yazi } from '@/theme';
 
 export default function Profil() {
@@ -32,6 +33,7 @@ export default function Profil() {
   const [islem, setIslem] = useState<'ice' | null>(null);
   const { al: yedekAl, hazirlaniyor } = useYedekAl();
   const sonYedek = useYedekKaydi();
+  const [yukleme, setYukleme] = useState(0); // yedek yüklenince stilist bağlantısı yeniden okunsun
   const [aktarimNotu, setAktarimNotu] = useState('');
 
   function uyar(m: string) {
@@ -66,20 +68,31 @@ export default function Profil() {
     if (!paket) return uyar(t.aktarim.gecersiz);
     const varolan = new Set(gardirop.parcalar.map((p) => p.id));
     const ortak = paket.parcalar.filter((p) => varolan.has(p.id)).length;
-    const guncelle = ortak > 0 && (await sor(t.aktarim.guncelleSor(ortak)));
+    const yenile = ortak > 0 && (await sor(t.aktarim.guncelleSor(ortak)));
     setIslem('ice');
     try {
-      const { eklenen, guncellenen, atlanan } = await gardirop.iceAktar(paket.parcalar, guncelle);
+      // Önce ekler: yarıda kalırsa dolap hâlâ boştur, dosya baştan yüklenebilir
+      const { ekler } = paket;
+      const bosDolap = !gardirop.parcalar.length;
+      const ekVar = !!ekler.profil;
+      await ekleriYukle(ekler, bosDolap);
+      if (bosDolap && ekler.profil) guncelle(ekler.profil);
+      if (bosDolap && ekler.dil) dilDegistir(ekler.dil);
+      kombin.begenileriEkle(ekler.begenilen ?? [], ekler.begenilmeyen ?? []);
+      setYukleme((n) => n + 1);
+      const { eklenen, guncellenen, atlanan } = await gardirop.iceAktar(paket.parcalar, yenile);
+      if (bosDolap && ekVar && paket.tarih && !paket.hatali) yedektenGeldi(paket.tarih, eklenen.length);
       const idler = new Set([...gardirop.parcalar, ...eklenen].map((p) => p.id));
       kombin.iceAktar(paket.kombinler.filter((k) => k.parcaIdler.every((id) => idler.has(id))));
       const bakimVar = paket.bakim.urunler.length || paket.bakim.liste.length;
       const { urun: bakimSayisi, kiyafet: listeSayisi } = bakimVar ? await bakimIceAktar(paket.bakim) : { urun: 0, kiyafet: 0 };
       const ornekSayisi = paket.ornekler.length ? await ornek.iceAktar(paket.ornekler) : 0;
       const yalnizBakim = !paket.parcalar.length && !paket.hatali && bakimVar > 0;
-      uyar([yalnizBakim ? '' : t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali, guncellenen), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : '', listeSayisi || (yalnizBakim && !paket.bakim.urunler.length) ? t.aktarim.liste(listeSayisi) : '', bakimSayisi || (yalnizBakim && paket.bakim.urunler.length && !listeSayisi) ? t.aktarim.bakim(bakimSayisi) : ''].filter(Boolean).join(' '));
+      uyar([yalnizBakim ? '' : t.aktarim.sonuc(eklenen.length, atlanan, paket.hatali, guncellenen), ornekSayisi ? t.aktarim.ornek(ornekSayisi) : '', listeSayisi || (yalnizBakim && !paket.bakim.urunler.length) ? t.aktarim.liste(listeSayisi) : '', bakimSayisi || (yalnizBakim && paket.bakim.urunler.length && !listeSayisi) ? t.aktarim.bakim(bakimSayisi) : '', bosDolap && ekVar ? t.aktarim.ekler : ''].filter(Boolean).join(' '));
     } catch {
       uyar(t.aktarim.hata);
     } finally {
+      secileniBirak();
       setIslem(null);
     }
   }
@@ -170,7 +183,7 @@ export default function Profil() {
         <Text style={st.not}>{t.aktarim.not}</Text>
       </View>
 
-      <StilistAyari />
+      <StilistAyari key={yukleme} />
 
       <Text style={st.surum}>{t.profil.surum} {Constants.expoConfig?.version ?? '1.0.0'}
         {process.env.EXPO_PUBLIC_YAYIN ? ` · ${process.env.EXPO_PUBLIC_YAYIN}` : ''}

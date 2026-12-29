@@ -5,13 +5,21 @@ import { Share } from 'react-native';
 
 export const dosyaSecilebilir = false;
 
-export async function dosyaKaydet(ad: string, icerik: string): Promise<void> {
-  const f = new File(Paths.cache, ad);
-  if (f.exists) f.delete();
-  f.create();
-  await f.write(icerik);
-  await Share.share({ url: f.uri, title: ad });
+export function dosyaYazici() {
+  const bolumler: string[] = [];
+  return {
+    yaz: (metin: string) => void bolumler.push(metin),
+    kaydet: async (ad: string) => {
+      const f = new File(Paths.cache, ad);
+      if (f.exists) f.delete();
+      f.create();
+      await f.write(bolumler.join(''));
+      await Share.share({ url: f.uri, title: ad });
+    },
+  };
 }
+
+export const secileniBirak = () => {};
 
 export async function dosyaSec(): Promise<string | null> {
   return null;

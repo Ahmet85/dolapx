@@ -8,17 +8,18 @@ import { useProfil } from './profil';
 const ANAHTAR = 'dolapx.ihtiyac';
 let gecilen: string[] | null = null;
 const dinleyenler = new Set<() => void>();
+const oku = (): Promise<string[]> =>
+  AsyncStorage.getItem(ANAHTAR)
+    .then((v) => (v ? (JSON.parse(v) as string[]) : []))
+    .catch(() => []);
 const duyur = () => dinleyenler.forEach((f) => f());
 const abone = (f: () => void) => {
   dinleyenler.add(f);
   if (gecilen === null && dinleyenler.size === 1)
-    AsyncStorage.getItem(ANAHTAR)
-      .then((v) => (v ? (JSON.parse(v) as string[]) : []))
-      .catch(() => [])
-      .then((v) => {
-        gecilen ??= v;
-        duyur();
-      });
+    oku().then((v) => {
+      gecilen ??= v;
+      duyur();
+    });
   return () => {
     dinleyenler.delete(f);
   };
@@ -28,6 +29,8 @@ function yaz(yeni: string[]) {
   duyur();
   AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
 }
+
+export const ihtiyacGecilenEkle = async (idler: string[]) => yaz([...new Set([...(gecilen ?? (await oku())), ...idler])]);
 
 let sonHesap: { anahtar: string; liste: Ihtiyac[] } | null = null;
 

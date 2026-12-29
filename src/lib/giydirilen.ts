@@ -43,6 +43,15 @@ export async function giydirileniYaz(anahtar: string, gorsel: string, oran: numb
   return yeni;
 }
 
+/** Yedekten gelenler (fotoğraf data: ya da blob: adresi); aynı kombinin görseli varsa atlanır. */
+export async function giydirilenleriEkle(gelen: Giydirilenler): Promise<void> {
+  const v = await giydirilenleriOku();
+  const damga = Date.now().toString(36);
+  let i = 0;
+  for (const [k, g] of Object.entries(gelen)) if (!v[k]) v[k] = { foto: await fotoyuSakla(g.foto, `giydir-${damga}-${i++}`, 'kesik'), oran: g.oran };
+  if (i) await AsyncStorage.setItem(ANAHTAR, JSON.stringify(v));
+}
+
 export async function giydirileniSil(anahtar: string): Promise<Giydirilenler> {
   const { [anahtar]: giden, ...kalan } = await giydirilenleriOku();
   await AsyncStorage.setItem(ANAHTAR, JSON.stringify(kalan));

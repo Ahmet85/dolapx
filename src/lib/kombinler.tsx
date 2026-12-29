@@ -34,6 +34,8 @@ interface KombinBaglami extends Depo {
   begen: (anahtar: string) => void;
   /** Paketten gelen kombinleri ekler; aynı id'li olan atlanır. */
   iceAktar: (gelen: KayitliKombin[]) => void;
+  /** Yedekteki 👍 ve 👎 kayıtlarını ekler; buradaki oy geçerli kalır. */
+  begenileriEkle: (begenilen: string[], begenilmeyen: string[]) => void;
 }
 
 const ANAHTAR = 'dolapx.kombinler';
@@ -95,6 +97,12 @@ export function KombinSaglayici({ children }: { children: ReactNode }) {
           const idler = new Set(d.kombinler.map((k) => k.id));
           const yeni = gelen.filter((k) => !idler.has(k.id));
           return yeni.length ? { ...d, kombinler: [...yeni, ...d.kombinler] } : d;
+        }),
+      begenileriEkle: (iyi, kotu) =>
+        yaz((d) => {
+          const varolan = new Set([...d.begenilen, ...d.begenilmeyen]);
+          const yeni = (l: string[]) => [...new Set(l.map(anaAnahtar))].filter((x) => !varolan.has(x));
+          return { ...d, begenilen: [...yeni(iyi), ...d.begenilen].slice(-100), begenilmeyen: [...yeni(kotu), ...d.begenilmeyen] };
         }),
       begenme: (anahtar) =>
         yaz((d) =>

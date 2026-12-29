@@ -1,7 +1,7 @@
 // Gardırop: selam, başlık, kategori sekmeleri, vitrin kartları ızgarası, arama, filtre ve + butonu.
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { type FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AkanSekmeler } from '@/components/AkanSekmeler';
@@ -63,11 +63,14 @@ export default function Gardirop() {
   const [siralama, setSiralama] = useState<Siralama>('benim');
   const [sezon] = useState(() => suankiSezon());
   const [elle, setElle] = useState<ElleSira | null>(null);
-  useEffect(() => {
-    AsyncStorage.getItem(SIRA_ANAHTARI)
-      .then((v) => setElle(v ? (JSON.parse(v) as ElleSira) : {}))
-      .catch(() => setElle({}));
-  }, []);
+  // Her gelişte okunur: Profil'de yedek yüklenmiş olabilir
+  useFocusEffect(
+    useCallback(() => {
+      AsyncStorage.getItem(SIRA_ANAHTARI)
+        .then((v) => setElle(v ? (JSON.parse(v) as ElleSira) : {}))
+        .catch(() => setElle({}));
+    }, []),
+  );
   const aktifFiltre = renkF.length + mevsimF.length + resmiyetF.length + (durumF !== 'hepsi' ? 1 : 0) + (siralama !== 'benim' ? 1 : 0);
   const filtreTemizle = () => {
     setRenkF([]);

@@ -51,7 +51,7 @@ export async function bakimIceAktar(gelen: BakimVerisi): Promise<{ urun: number;
   const urunler = new Set(eski.urunler.map((u) => u.id));
   const liste: ListeOgesi[] = [];
   for (const o of gelen.liste) {
-    const foto = o.foto?.startsWith('data:image/') && !varolan.has(o.id) ? await fotoyuSakla(o.foto, listeFotoAnahtari(o.id), 'kesik').catch(() => undefined) : undefined;
+    const foto = o.foto && /^(data:image\/|blob:)/.test(o.foto) && !varolan.has(o.id) ? await fotoyuSakla(o.foto, listeFotoAnahtari(o.id), 'kesik').catch(() => undefined) : undefined;
     liste.push({ ...o, foto });
   }
   await bakimDegistir((v) => bakimBirlestir(v, { ...gelen, liste }));
