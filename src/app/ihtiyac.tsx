@@ -96,7 +96,7 @@ function IhtiyacKarti({ x, onGec }: { x: Ihtiyac; onGec: () => void }) {
 
       <View style={{ gap: 10 }}>
         <Etiket boyut={10}>{t.ihtiyac.magaza}</Etiket>
-        <MagazaDugmeleri soz={magazaSozu(x.parca, cinsiyet)} ad={ad} />
+        <MagazaDugmeleri parca={x.parca} soz={magazaSozu(x.parca, cinsiyet)} ad={ad} />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16 }}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: listede }} accessibilityLabel={`${ad}: ${listede ? t.ihtiyac.listede : t.ihtiyac.listeye}`} onPress={listeDegis} style={[st.bag, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>

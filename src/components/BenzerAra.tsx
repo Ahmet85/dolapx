@@ -7,7 +7,7 @@ import { renk, yazi } from '@/theme';
 import { MagazaDugmeleri } from './MagazaDugmeleri';
 import { Etiket } from './Ortak';
 
-export function BenzerAra({ soz: ilk }: { soz: string }) {
+export function BenzerAra({ soz: ilk, parca }: { soz: string; parca?: { kategori: string; altKategori: string } }) {
   const { t } = useDil();
   const [soz, setSoz] = useState(ilk);
   const [fiyat, setFiyat] = useState('');
@@ -17,7 +17,7 @@ export function BenzerAra({ soz: ilk }: { soz: string }) {
       <Text style={st.not}>{t.benzer.giris}</Text>
       <TextInput value={soz} onChangeText={setSoz} placeholder={t.benzer.soz} placeholderTextColor={renk.soluk} style={st.girdi} accessibilityLabel={t.benzer.soz} />
       <TextInput value={fiyat} onChangeText={(m) => setFiyat(m.replace(/\D/g, '').replace(/^0+/, '').slice(0, 6))} placeholder={t.benzer.fiyat} placeholderTextColor={renk.soluk} style={st.girdi} inputMode="numeric" accessibilityLabel={t.benzer.fiyat} />
-      <MagazaDugmeleri soz={soz.trim() || ilk} ad={soz.trim() || ilk} enCok={Number(fiyat) || undefined} diger={BENZER_MAGAZALARI} />
+      <MagazaDugmeleri parca={parca} soz={soz.trim() || ilk} ad={soz.trim() || ilk} enCok={Number(fiyat) || undefined} diger={BENZER_MAGAZALARI} />
       <Text style={st.not}>{t.benzer.not}</Text>
     </View>
   );

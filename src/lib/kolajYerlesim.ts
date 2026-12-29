@@ -11,7 +11,7 @@ const YERLESIM: Record<'duz' | 'disli', Partial<Record<Rol, Kutu>> & { ekler: Ku
     tek: [12, 2, 54, 96],
     takim: [12, 2, 54, 96],
     ayakkabi: [64, 72, 32, 24],
-    parfum: [3, 74, 15, 22],
+    parfum: [4, 79, 12, 17],
     ekler: [
       [68, 4, 28, 20],
       [68, 26, 28, 20],
@@ -25,7 +25,7 @@ const YERLESIM: Record<'duz' | 'disli', Partial<Record<Rol, Kutu>> & { ekler: Ku
     tek: [30, 2, 46, 96],
     takim: [30, 2, 46, 96],
     ayakkabi: [70, 74, 28, 22],
-    parfum: [8, 72, 18, 24],
+    parfum: [9, 78, 14, 18],
     ekler: [
       [76, 4, 22, 20],
       [76, 26, 22, 20],

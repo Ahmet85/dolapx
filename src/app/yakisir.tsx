@@ -300,7 +300,7 @@ export default function Yakisir() {
             <Text style={st.not}>{t.yakisir.not}</Text>
           </>
         ) : null}
-        {benzer ? <BenzerAra key={benzer} soz={benzer} /> : null}
+        {benzer ? <BenzerAra key={benzer} soz={benzer} parca={b.kategori && b.altKategori ? { kategori: b.kategori, altKategori: b.altKategori } : undefined} /> : null}
       </GecisScroll>
     </KaydirmaliGecis>
   );

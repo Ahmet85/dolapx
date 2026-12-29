@@ -6,6 +6,7 @@ import { fotoVerisi, fotoyuSakla } from './fotoDepo';
 import { giydirilenleriOku, giydirilenleriEkle, type Giydirilenler } from './giydirilen';
 import { nesneMi } from './guvenliKayit';
 import { ihtiyacGecilenEkle } from './ihtiyacDurum';
+import { olculeriOku } from './olcu';
 import { TARZLAR, type Profil } from './profil';
 import { stilistAyariOku, stilistAyariYaz, type StilistAyari } from './stilist';
 import { nedenleriOku, type BegenmemeNedenleri } from './zevk';
@@ -86,6 +87,7 @@ export function ekleriOku(ham: unknown): Ekler {
       sehir: s && typeof s.ad === 'string' && typeof s.enlem === 'number' && typeof s.boylam === 'number' ? s : null,
       tesettur: p.tesettur === true,
       magazalar: metinler(p.magazalar) ? p.magazalar : [],
+      olculer: olculeriOku(p.olculer),
     };
   }
   for (const ad of ['begenilen', 'begenilmeyen', 'ihtiyac'] as const) {

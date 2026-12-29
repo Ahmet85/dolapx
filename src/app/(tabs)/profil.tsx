@@ -18,6 +18,7 @@ import { dosyaSec, dosyaSecilebilir, secileniBirak } from '@/lib/dosya';
 import { useGardirop } from '@/lib/gardirop';
 import { useKombinler } from '@/lib/kombinler';
 import { useOrnekler } from '@/lib/ornekler';
+import { bedenBul, bedenYazisi } from '@/lib/olcu';
 import { useProfil } from '@/lib/profil';
 import { sor as onayla } from '@/lib/sor';
 import { useYedekAl, useYedekKaydi, yedektenGeldi } from '@/lib/yedek';
@@ -25,7 +26,7 @@ import { renk, yazi } from '@/theme';
 
 export default function Profil() {
   const { t, dil, dilDegistir } = useDil();
-  const { cinsiyet, cinsiyetSec, tarzlar, magazalar, sehir, tesettur, guncelle } = useProfil();
+  const { cinsiyet, cinsiyetSec, tarzlar, magazalar, sehir, tesettur, olculer, guncelle } = useProfil();
   const ust = useSafeAreaInsets().top;
   const kaydirma = useBasaDonen<ScrollViewInstance>('profil');
   const gardirop = useGardirop();
@@ -36,6 +37,13 @@ export default function Profil() {
   const sonYedek = useYedekKaydi();
   const [yukleme, setYukleme] = useState(0); // yedek yüklenince stilist bağlantısı yeniden okunsun
   const [aktarimNotu, setAktarimNotu] = useState('');
+
+  const bedenler = ([['ust', 'gomlek'], ['alt', 'pantolon'], ['alt', 'jean'], ['ayakkabi', 'bot']] as const)
+    .flatMap(([kategori, altKategori]) => {
+      const b = bedenBul({ kategori, altKategori }, olculer, cinsiyet);
+      return b ? [`${t.olcu.sonucAd[altKategori]} ${bedenYazisi(b)}`] : [];
+    })
+    .join(' · ');
 
   function uyar(m: string) {
     setAktarimNotu(m);
@@ -144,6 +152,15 @@ export default function Profil() {
         <SehirSecici secili={sehir} onSec={(x) => guncelle({ sehir: x })} />
         <Text style={st.not}>{t.profil.sehirNot}</Text>
       </View>
+
+      <Pressable accessibilityRole="link" onPress={() => router.push('/olculer')} style={({ pressed }) => [st.bolum, st.satir, { opacity: pressed ? 0.7 : 1 }]}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Etiket>{t.olcu.etiket}</Etiket>
+          <Text style={st.satirAd}>{t.olcu.baslik}</Text>
+          <Text style={st.not}>{bedenler || t.olcu.profilNot}</Text>
+        </View>
+        <View style={{ transform: [{ scaleX: -1 }] }}><Simge ad="geri" boyut={16} renk={renk.vurgu} kalinlik={1.5} /></View>
+      </Pressable>
 
       <Pressable accessibilityRole="link" onPress={() => router.push('/magazalar')} style={({ pressed }) => [st.bolum, st.satir, { opacity: pressed ? 0.7 : 1 }]}>
         <View style={{ flex: 1, gap: 4 }}>

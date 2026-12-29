@@ -7,12 +7,23 @@ interface Arama {
   erkek: boolean;
   kadin: boolean;
   enCok?: number; // TL
+  beden?: string;
 }
+
+/** Bedeni bağlantıdan alabilen mağazalar (29 Aralık 2026'da denendi). Öbürlerinde beden, mağazanın sayfasında seçilir. */
+export const BEDENLI_MAGAZALAR = ['Trendyol', 'Koton'];
+function trendyolBeden(b?: string): string {
+  const s = b?.split('/')[0].toLowerCase().replace(/^x{2,}l$/, (m) => `${m.length - 1}xl`); // XXL → 2xl
+  if (!s || !/^(\d{2}|xxs|xs|s|m|l|xl|\dxl)$/.test(s)) return '';
+  return `&vr=size%7C${/^\d{2}$/.test(s) ? s : `group-${s}`}`;
+}
+// Koton'da jean bedeni bel/boy ikilisi: her ikili satılmadığı için yalnız harfler ve ceket/pantolon numarası gönderilir
+const kotonBeden = (b?: string) => (b && /^(XS|S|M|L|XL|XXL|3XL|[45]\d)$/.test(b.replace('2XL', 'XXL')) ? `&attributes_integration_beden=${b.replace('2XL', 'XXL')}` : '');
 
 // Zara, Mango, Levi's ve İpekyol'da cinsiyet sözü aramayı boşa çıkarıyor: sade söz gider
 const ADRESLER: Record<string, (a: Arama) => string> = {
   Akakçe: (a) => `https://www.akakce.com/arama/?q=${a.q}${a.enCok ? `&p2=${a.enCok}` : ''}`,
-  Trendyol: (a) => `https://www.trendyol.com/sr?q=${a.q}${a.enCok ? `&prc=0-${a.enCok}` : ''}`,
+  Trendyol: (a) => `https://www.trendyol.com/sr?q=${a.q}${a.enCok ? `&prc=0-${a.enCok}` : ''}${trendyolBeden(a.beden)}`,
   Hepsiburada: (a) => `https://www.hepsiburada.com/ara?q=${a.q}`,
   Zara: (a) => `https://www.zara.com/tr/tr/search?searchTerm=${a.sade}${a.erkek ? '&section=MAN' : a.kadin ? '&section=WOMAN' : ''}`,
   Mango: (a) => `https://shop.mango.com/tr/tr/search/${a.erkek ? 'erkek' : 'kadin'}?q=${a.sade}`,
@@ -23,7 +34,7 @@ const ADRESLER: Record<string, (a: Arama) => string> = {
   "Colin's": (a) => `https://www.colins.com.tr/search?q=${a.q}`,
   LCW: (a) => `https://www.lcw.com/arama?q=${a.q}`,
   DeFacto: (a) => `https://www.defacto.com.tr/arama?q=${a.q}`,
-  Koton: (a) => `https://www.koton.com/list/?search_text=${a.q}`,
+  Koton: (a) => `https://www.koton.com/list/?search_text=${a.q}${kotonBeden(a.beden)}`,
   GAP: (a) => `https://www.gap.com.tr/list/?search_text=${a.q}`,
   'Tommy Hilfiger': (a) => `https://tr.tommy.com/Ara?k=${a.q}`,
   'U.S. Polo Assn.': (a) => `https://tr.uspoloassn.com/list/?search_text=${a.q}`,
@@ -61,10 +72,10 @@ export interface MagazaBaglantisi {
 }
 
 /** soz: "erkek lacivert gömlek"; başındaki cinsiyet sözü mağazanın erkek/kadın bölümünü de seçer. */
-export function magazaBaglantilari(adlar: string[], soz: string, enCok?: number): MagazaBaglantisi[] {
+export function magazaBaglantilari(adlar: string[], soz: string, enCok?: number, beden?: string): MagazaBaglantisi[] {
   const s = soz.trim();
   const kim = s.match(/^(erkek|kadın)\s+/i)?.[1].toLocaleLowerCase('tr');
-  const a: Arama = { q: encodeURIComponent(s), sade: encodeURIComponent(s.replace(/^(erkek|kadın)\s+/i, '')), erkek: kim === 'erkek', kadin: kim === 'kadın', enCok };
+  const a: Arama = { q: encodeURIComponent(s), sade: encodeURIComponent(s.replace(/^(erkek|kadın)\s+/i, '')), erkek: kim === 'erkek', kadin: kim === 'kadın', enCok, beden };
   return adlar.map((ad) => ({
     ad,
     adres:

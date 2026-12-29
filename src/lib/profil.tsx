@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { guvenliOku, guvenliYaz, nesneMi, yazmayaAc } from './guvenliKayit';
 import type { Cinsiyet } from './kategoriler';
+import { olculeriOku, type Olculer } from './olcu';
 
 const ANAHTAR = 'dolapx.profil';
 
@@ -21,10 +22,11 @@ export interface Profil {
   sehir: Sehir | null;
   tesettur: boolean; // tesettür modu: uzun/bol parçalar, kombinlere başörtüsü
   magazalar: string[]; // favori mağaza ve markalar, seçiliş sırasıyla (lib/magazalar)
+  olculer: Olculer; // vücut ölçüleri ve bilinen bedenler (lib/olcu)
   kurulumBitti: boolean; // ilk açılış akışı tamamlandı mı
 }
 
-const BOS: Profil = { cinsiyet: null, tarzlar: [], sehir: null, tesettur: false, magazalar: [], kurulumBitti: false };
+const BOS: Profil = { cinsiyet: null, tarzlar: [], sehir: null, tesettur: false, magazalar: [], olculer: {}, kurulumBitti: false };
 
 interface ProfilBaglami extends Profil {
   hazir: boolean;
@@ -42,7 +44,7 @@ export function ProfilSaglayici({ children }: { children: ReactNode }) {
     guvenliOku<Partial<Profil>>(ANAHTAR, nesneMi)
       .then((v) => {
         yazmayaAc(ANAHTAR);
-        if (v) setProfil({ ...BOS, ...v });
+        if (v) setProfil({ ...BOS, ...v, olculer: olculeriOku(v.olculer) });
       })
       .catch(() => {})
       .finally(() => setHazir(true));

@@ -19,7 +19,7 @@ import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
 import { useHava } from '@/lib/hava';
 import { useKombinler, useZevk } from '@/lib/kombinler';
-import { koyuKombinMi, notaMetni } from '@/lib/parfum';
+import { koyuKombinMi } from '@/lib/parfum';
 import { useProfil } from '@/lib/profil';
 import { SEZON_ADI, trendBul, trendKaynaklari } from '@/lib/trendler';
 import { havaMetni, stilisteSor, type StilistDurumu } from '@/lib/stilist';
@@ -344,13 +344,12 @@ export default function Stil() {
                         style={({ pressed }) => [st.parfum, { opacity: pressed ? 0.7 : 1 }]}
                       >
                         <Image source={{ uri: fotoAdresi(k.parfum.parca.foto) }} style={st.parfumFoto} contentFit="contain" />
-                        <View style={{ flex: 1, gap: 4 }}>
+                        <View style={{ flex: 1, gap: 2 }}>
                           <Etiket renk={renk.vurgu} boyut={9}>{t.stil.parfum}</Etiket>
-                          <Text style={st.sabitAd}>{k.parfum.parca.ad}</Text>
-                          <Text style={st.havaYazi}>
+                          <Text style={st.parfumAd}>{k.parfum.parca.ad}</Text>
+                          <Text style={st.nota} numberOfLines={3}>
                             {k.parfum.not ?? `${t.stil.parfumNeden(t.stil.havaKisa[hava], t.stil.etkinlikAd[etkinlik], !!k.parfum.bilgi.koyu && koyuKombinMi(k.ogeler))} ${k.parfum.bilgi.karakter[dil]}`}
                           </Text>
-                          {notaMetni(k.parfum.bilgi, dil) ? <Text style={st.nota}>{notaMetni(k.parfum.bilgi, dil)}</Text> : null}
                         </View>
                       </Pressable>
                     ) : null}
@@ -490,9 +489,10 @@ const st = StyleSheet.create({
   },
   parcaFoto: { width: 26, height: 26 },
   parcaAd: { fontFamily: yazi.govdeOrta, fontSize: 12, color: renk.metin, flexShrink: 1 },
-  parfum: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: renk.cizgi },
-  parfumFoto: { width: 64, height: 92, ...urunGolgesi(4, 6, 0.5) },
-  nota: { fontFamily: yazi.govde, fontSize: 12, lineHeight: 17, color: renk.soluk },
+  parfum: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: renk.cizgi },
+  parfumAd: { fontFamily: yazi.serif, fontSize: 17, lineHeight: 21, color: renk.metin },
+  parfumFoto: { width: 34, height: 50, ...urunGolgesi(4, 6, 0.5) },
+  nota: { fontFamily: yazi.govde, fontSize: 12, lineHeight: 17, color: renk.ikincil },
   butonlar: { flexDirection: 'row', gap: 12 },
   begeniSatir: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
   begenme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 },
