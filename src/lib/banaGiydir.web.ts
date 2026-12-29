@@ -69,7 +69,16 @@ export async function urunuKirp(uri: string, nokta: { x: number; y: number }, ka
 
 /** Dolap parçasının yalnız türü gider: rengi ve deseni fotoğraf belirler (etiketteki renk yanlışsa model yazıya uyuyordu). */
 const altta = (p: Parca, dis: boolean) => dis && rolu(p) === 'ust' && !listeUrunu(p); // mağaza fotoğrafında orta şerit mankenin yüzünü de alır
-const turAdi = (p: Parca) => (altKategoriBul(p.kategori, p.altKategori)?.ad.en ?? 'garment').toLowerCase();
+const YAKALAR: [RegExp, string][] = [
+  [/yar[ıi]m (bal[ıi]k[çc][ıi]|bo[ğg]az)/i, 'mock-neck'],
+  [/bal[ıi]k[çc][ıi]|bo[ğg]azl[ıi]/i, 'high roll-neck'],
+];
+/** Orta şeritten yakası, küçük resimden derisi anlaşılmıyordu: ikisi sözle de gider. */
+function turAdi(p: Parca): string {
+  const yaka = rolu(p) === 'ust' ? YAKALAR.find(([d]) => d.test(p.ad))?.[1] : undefined;
+  const kumas = p.kategori === 'sapka' && (p.kumas === 'deri' || /\bderi\b/i.test(p.ad)) ? 'leather' : undefined;
+  return [yaka, kumas, altKategoriBul(p.kategori, p.altKategori)?.ad.en ?? 'garment'].filter(Boolean).join(' ').toLowerCase();
+}
 
 /** Alınacak ürünün adı, ekran görüntüsünde hangisi olduğu anlaşılsın diye rengiyle gider: "burgundy striped sweater" */
 function adi(p: Parca): string {
@@ -164,7 +173,7 @@ export function kombiniGiydir(beden: BedenKaydi, parcalar: Parca[]): Promise<Giy
     f.append('kombin', '1');
     f.append('urun', await pano(resimler.slice(0, 4), dis), 'urun.jpg');
     if (resimler.length > 4) f.append('pano', await pano(resimler.slice(4), dis), 'pano.jpg');
-    l.forEach(({ p, y }) => f.append('parcaAdi', (listeUrunu(p) ? adi(p) : turAdi(p)) + (altta(p, dis) ? ', close-up of its front centre' : NEREDE[y] ? ` ${NEREDE[y]}` : '')));
+    l.forEach(({ p, y }) => f.append('parcaAdi', (listeUrunu(p) ? adi(p) : turAdi(p)) + (altta(p, dis) ? ', close-up of its front centre' : NEREDE[y] ? ` ${NEREDE[y]}` : '') + (p.altKategori === 'bileklik' ? ', no watch' : '')));
     f.append('dis', dis ? '1' : '0');
     // Kombinde olmayan ana parçalar kişinin kendi fotoğrafındaki gibi kalır
     if (!var_('govde', 'tek')) f.append('kalan', 'top');
