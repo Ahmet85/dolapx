@@ -179,6 +179,12 @@ export interface Kombin {
   ilham?: string; // stilistin dayandığı trend (lib/trendler.ts kimliği); yoksa kişisel tarz
 }
 
+/** Beğenilmeyen kombinlerin nedenlerinden öğrenilen puanlar (lib/zevk.ts). */
+export interface Zevk {
+  parca: (id: string) => number;
+  kombin: (ogeler: KombinOgesi[], istek: Pick<TarzIstegi, 'etkinlik' | 'hava'>) => number;
+}
+
 export type Uyari = 'iskeletYok' | 'ayakkabiYok' | 'disYok' | 'gevsetildi' | 'ortuYok';
 
 export interface TarzIstegi {
@@ -188,6 +194,7 @@ export interface TarzIstegi {
   reddedilen: ReadonlySet<string>; // 👎 alan kombin anahtarları
   haric?: ReadonlySet<string>; // ekranda zaten gösterilenler (yeniden karıştırınca)
   dinlenen?: ReadonlySet<string>; // son önerilerde görünen parçalar: geri düşer, seçenek varsa başkası gelir
+  zevk?: Zevk;
   tohum?: number; // verilmezse her çağrıda farklı öneriler
   tarzlar?: TarzTercihi[]; // profildeki tarz tercihleri: uyan parçalar öne çıkar
   adet?: number;
@@ -496,6 +503,7 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number, rahat = 0)
     else if (sabitRol === rol && ANA_ROLLER.includes(rol)) continue; // aynı yere başka parça girmesin
     if (puan === null) continue;
     if (istek.dinlenen?.has(p.id) && p.id !== sabit?.id) puan -= 3;
+    if (p.id !== sabit?.id) puan += istek.zevk?.parca(p.id) ?? 0;
     const liste = adaylar.get(rol) ?? [];
     liste.push({ parca: p, puan });
     adaylar.set(rol, liste);
@@ -544,7 +552,7 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number, rahat = 0)
           if (u === null) continue;
           const anahtar = kombinAnahtari(ogeler);
           if (istek.reddedilen.has(anahtar) || istek.haric?.has(anahtar)) continue;
-          tumAdaylar.push({ ogeler, puan: puan / ogeler.length + u + rastgele() * 0.8, anahtar });
+          tumAdaylar.push({ ogeler, puan: puan / ogeler.length + u + rastgele() * 0.8 + (istek.zevk?.kombin(ogeler, istek) ?? 0), anahtar });
         }
       }
     }
@@ -561,12 +569,18 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number, rahat = 0)
   // Birbirinden belirgin farklı olanları seç; yetmezse benzerlik sınırını gevşet
   const adet = istek.adet ?? 3;
   const secilen: Aday[] = [];
-  for (const esik of [0, 0.34, 0.5, 0.67, 0.99]) {
-    for (const a of tumAdaylar) {
-      if (secilen.length >= adet) break;
-      if (!secilen.includes(a) && secilen.every((s) => benzerlik(s, a) <= esik)) secilen.push(a);
+  const sec = (liste: Aday[], esikler: number[]) => {
+    for (const esik of esikler) {
+      for (const a of liste) {
+        if (secilen.length >= adet) break;
+        if (!secilen.includes(a) && secilen.every((s) => benzerlik(s, a) <= esik)) secilen.push(a);
+      }
     }
-  }
+  };
+  // Çeşit olsun diye sevilmeyen parça araya girmesin: önce onsuz kombinler
+  const { zevk } = istek;
+  if (zevk) sec(tumAdaylar.filter((a) => a.ogeler.every((o) => o.parca.id === sabit?.id || !zevk.parca(o.parca.id))), [0, 0.34, 0.5, 0.67]);
+  sec(tumAdaylar, [0, 0.34, 0.5, 0.67, 0.99]);
 
   const kullanilan = new Set<string>();
   const kombinler = secilen.map((a) => {
@@ -603,7 +617,7 @@ function aksesuarEkle(
   const sec = (rol: Rol, uyar2: (p: Parca) => boolean = () => true) => {
     if (sayi() >= 3 || ogeler.some((o) => o.rol === rol && uyar2(o.parca))) return;
     const sira = (adaylar.get(rol) ?? [])
-      .filter((x) => uyar2(x.parca) && !ORTULER.includes(x.parca.altKategori) && uyar(x.parca, rol))
+      .filter((x) => uyar2(x.parca) && !istek.zevk?.parca(x.parca.id) && !ORTULER.includes(x.parca.altKategori) && uyar(x.parca, rol))
       .map((x) => ({ ...x, puan: x.puan + rastgele() - (kullanilan.has(x.parca.id) ? 2 : 0) }))
       .sort((a, b) => b.puan - a.puan);
     if (!sira[0]) return;
@@ -636,7 +650,7 @@ export function aksesuarTamamla(ogeler: KombinOgesi[], parcalar: Parca[], istek:
     const rol = rolu(parca);
     if (!AKSESUAR_ROLLERI.includes(rol)) continue;
     const puan = uygunluk(parca, rol, etk.resmiyet, istek, 1);
-    if (puan !== null) adaylar.set(rol, [...(adaylar.get(rol) ?? []), { parca, puan }]);
+    if (puan !== null) adaylar.set(rol, [...(adaylar.get(rol) ?? []), { parca, puan: puan + (istek.zevk?.parca(parca.id) ?? 0) }]);
   }
   return aksesuarEkle(ogeler, adaylar, istek, undefined, null, tohumlu(istek.tohum ?? Date.now()), kullanilan);
 }

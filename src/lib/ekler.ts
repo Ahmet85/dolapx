@@ -8,12 +8,14 @@ import { nesneMi } from './guvenliKayit';
 import { ihtiyacGecilenEkle } from './ihtiyacDurum';
 import { TARZLAR, type Profil } from './profil';
 import { stilistAyariOku, stilistAyariYaz, type StilistAyari } from './stilist';
+import { nedenleriOku, type BegenmemeNedenleri } from './zevk';
 
 export interface Ekler {
   dil?: 'tr' | 'en';
   profil?: Partial<Profil>;
   begenilen?: string[];
   begenilmeyen?: string[];
+  nedenler?: BegenmemeNedenleri;
   beden?: BedenKaydi; // foto: data: adresi
   giydirilen?: Giydirilenler; // foto: data: adresi
   stilist?: StilistAyari;
@@ -51,7 +53,7 @@ export async function ekleriTopla(): Promise<{ ekler: Ekler; eksik: number }> {
   const dil = await AsyncStorage.getItem('dolapx.dil');
   const kombin = await oku('kombinler');
   const ham: Record<string, unknown> = { dil, profil: await oku('profil'), ihtiyac: await oku('ihtiyac'), stilist: (await stilistAyariOku()) ?? undefined };
-  if (nesneMi(kombin)) Object.assign(ham, { begenilen: alan(kombin, 'begenilen'), begenilmeyen: alan(kombin, 'begenilmeyen') });
+  if (nesneMi(kombin)) Object.assign(ham, { begenilen: alan(kombin, 'begenilen'), begenilmeyen: alan(kombin, 'begenilmeyen'), nedenler: alan(kombin, 'nedenler') });
   for (const ad of DUZ_ADLAR) ham[ad] = await oku(ad);
 
   let eksik = 0;
@@ -90,6 +92,7 @@ export function ekleriOku(ham: unknown): Ekler {
     const v = h[ad];
     if (metinler(v)) e[ad] = v;
   }
+  if (nesneMi(h.nedenler)) e.nedenler = nedenleriOku(h.nedenler);
   const b = h.beden as BedenKaydi | undefined;
   if (nesneMi(b) && fotoMu(b!.foto) && oranMi(b!.oran) && Array.isArray(b!.noktalar) && b!.noktalar.every((n) => [n?.x, n?.y, n?.g].every((s) => typeof s === 'number'))) e.beden = b;
   if (nesneMi(h.giydirilen)) e.giydirilen = Object.fromEntries(Object.entries(h.giydirilen as Giydirilenler).filter(([, g]) => fotoMu(g?.foto) && oranMi(g?.oran)));

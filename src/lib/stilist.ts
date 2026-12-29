@@ -28,6 +28,7 @@ import {
   type TarzSonucu,
 } from './tarz';
 import { trendBul, trendeUyarMi } from './trendler';
+import { nedenMetniTr, type BegenmemeNedenleri } from './zevk';
 
 const AYAR_ANAHTARI = 'dolapx.stilist';
 const ZAMAN_ASIMI = 25_000;
@@ -72,6 +73,7 @@ export interface StilistBaglami {
   cinsiyet: Cinsiyet | null;
   kombinler: KayitliKombin[]; // kaydedilenler (beğeni sayılır) ve giyilenler
   begenilen: string[]; // 👍 anahtarları
+  nedenler: BegenmemeNedenleri; // 👎 alanların nedeni
 }
 
 const gunOnce = (iso?: string) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400000)) : null);
@@ -113,7 +115,12 @@ function gecmis(parcalar: Parca[], b: StilistBaglami, reddedilen: ReadonlySet<st
       .sort((x, y) => (y.sonGiyilme ?? '').localeCompare(x.sonGiyilme ?? ''))
       .map((k) => kombinTarifi(k.parcaIdler, harita, `${k.giyilmeSayisi} kez`)),
   );
-  const begenilmeyen = benzersiz([...reddedilen].reverse().map((a) => kombinTarifi(a.split('+'), harita)));
+  const begenilmeyen = benzersiz(
+    [...reddedilen].reverse().map((a) => {
+      const neden = nedenMetniTr(b.nedenler[a], (id) => harita.get(id)?.ad);
+      return kombinTarifi(a.split('+'), harita, neden ? `[nedeni: ${neden}; benzerinden kaçın]` : undefined);
+    }),
+  );
   return { begenilen, giyilen, begenilmeyen };
 }
 
@@ -218,7 +225,7 @@ async function onerileriAl(parcalar: Parca[], istek: TarzIstegi, b: StilistBagla
       tarzlar: istek.tarzlar ?? [],
       tesettur: !!istek.tesettur,
       cinsiyet: b.cinsiyet ?? undefined,
-      parcalar: uygunListe.map(parcaSatiri),
+      parcalar: uygunListe.map((p) => parcaSatiri(p) + (p.id !== istek.sabitId && istek.zevk?.parca(p.id) ? ' | kullanıcı bunu sevmiyor, başka seçenek varsa kullanma' : '')),
       parfumler: parfumler.map(parfumSatiri),
       sabitId: istek.sabitId,
       begenilen,

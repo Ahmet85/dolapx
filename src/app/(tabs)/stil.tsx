@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KombinKolaj } from '@/components/KombinKolaj';
+import { NedenBegenmedin } from '@/components/NedenBegenmedin';
 import { Buton, Cip, Etiket, YuvarlakButon } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
 import { useDil } from '@/i18n';
@@ -17,7 +18,7 @@ import { bedenDestekleniyor } from '@/lib/beden';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { useGardirop } from '@/lib/gardirop';
 import { useHava } from '@/lib/hava';
-import { useKombinler } from '@/lib/kombinler';
+import { useKombinler, useZevk } from '@/lib/kombinler';
 import { koyuKombinMi, notaMetni } from '@/lib/parfum';
 import { useProfil } from '@/lib/profil';
 import { SEZON_ADI, trendBul, trendKaynaklari } from '@/lib/trendler';
@@ -35,7 +36,9 @@ interface Sonuc {
 export default function Stil() {
   const { t, dil } = useDil();
   const { parcalar, bugunGiydim } = useGardirop();
-  const { kaydet, begenme, begenilmeyen, giydim, begen, begenilen, kombinler: kayitlilar } = useKombinler();
+  const { kaydet, begenme, begenilmeyen, giydim, begen, begenilen, nedenler, kombinler: kayitlilar } = useKombinler();
+  const zevk = useZevk();
+  const [sorulan, setSorulan] = useState<Set<string>>(new Set()); // 👎 aldı, nedeni soruluyor
   const { parca: sabitParam } = useLocalSearchParams<{ parca?: string }>();
   const ust = useSafeAreaInsets().top;
   const { sehir, tarzlar, tesettur, cinsiyet } = useProfil();
@@ -88,6 +91,7 @@ export default function Stil() {
         haric: yeniden ? gosterilen : undefined,
         tarzlar,
         tesettur,
+        zevk,
       },
       {
         not,
@@ -95,6 +99,7 @@ export default function Stil() {
         cinsiyet,
         kombinler: kayitlilar,
         begenilen,
+        nedenler,
       },
     );
     if (no !== istekNo.current) return;
@@ -154,7 +159,12 @@ export default function Stil() {
 
   function kombinBegenme(k: Kombin) {
     begenme(k.anahtar);
-    setSonuc((o) => (o ? { ...o, kombinler: o.kombinler.filter((x) => x.anahtar !== k.anahtar) } : o));
+    setSorulan((o) => new Set(o).add(k.anahtar));
+  }
+
+  function nedenBitti(k: Kombin, kaldir: boolean) {
+    setSorulan((o) => new Set([...o].filter((x) => x !== k.anahtar)));
+    if (kaldir) setSonuc((o) => (o ? { ...o, kombinler: o.kombinler.filter((x) => x.anahtar !== k.anahtar) } : o));
   }
 
   const bos = parcalar.length === 0;
@@ -369,22 +379,34 @@ export default function Stil() {
                         simge={<Simge ad="kisi" boyut={16} kalinlik={1.4} />}
                       />
                     ) : null}
-                    <View style={st.begeniSatir}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: begenilen.includes(k.anahtar) }}
-                        onPress={() => begen(k.anahtar)}
-                        hitSlop={8}
-                        style={st.begenme}
-                      >
-                        <Simge ad={begenilen.includes(k.anahtar) ? 'kalpDolu' : 'kalp'} boyut={14} renk={begenilen.includes(k.anahtar) ? renk.vurgu : renk.soluk} kalinlik={1.6} />
-                        <Text style={[st.begenmeYazi, begenilen.includes(k.anahtar) && { color: renk.vurgu }]}>{t.stil.begendim}</Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button" onPress={() => kombinBegenme(k)} hitSlop={8} style={st.begenme}>
-                        <Simge ad="kapat" boyut={14} renk={renk.soluk} />
-                        <Text style={st.begenmeYazi}>{t.stil.begenmedim}</Text>
-                      </Pressable>
-                    </View>
+                    {sorulan.has(k.anahtar) ? (
+                      <NedenBegenmedin
+                        anahtar={k.anahtar}
+                        ogeler={k.ogeler}
+                        etkinlik={etkinlik}
+                        hava={hava}
+                        tamamYazi={t.neden.tamam}
+                        onTamam={() => nedenBitti(k, true)}
+                        onGeriAl={() => nedenBitti(k, false)}
+                      />
+                    ) : (
+                      <View style={st.begeniSatir}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: begenilen.includes(k.anahtar) }}
+                          onPress={() => begen(k.anahtar)}
+                          hitSlop={8}
+                          style={st.begenme}
+                        >
+                          <Simge ad={begenilen.includes(k.anahtar) ? 'kalpDolu' : 'kalp'} boyut={14} renk={begenilen.includes(k.anahtar) ? renk.vurgu : renk.soluk} kalinlik={1.6} />
+                          <Text style={[st.begenmeYazi, begenilen.includes(k.anahtar) && { color: renk.vurgu }]}>{t.stil.begendim}</Text>
+                        </Pressable>
+                        <Pressable accessibilityRole="button" onPress={() => kombinBegenme(k)} hitSlop={8} style={st.begenme}>
+                          <Simge ad="kapat" boyut={14} renk={renk.soluk} />
+                          <Text style={st.begenmeYazi}>{t.stil.begenmedim}</Text>
+                        </Pressable>
+                      </View>
+                    )}
                   </View>
                 );
               })}

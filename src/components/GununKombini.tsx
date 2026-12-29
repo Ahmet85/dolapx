@@ -8,18 +8,20 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDil } from '@/i18n';
+import { basaDon } from '@/lib/basaDon';
 import { fotoAdresi } from '@/lib/fotoDepo';
 import { giyimGunleri, gunAnahtari, useGardirop, type Parca } from '@/lib/gardirop';
 import { siraKaydet } from '@/lib/gezinti';
 import { useHava } from '@/lib/hava';
-import { kombinOgeleri, useKombinler } from '@/lib/kombinler';
+import { kombinOgeleri, useKombinler, useZevk } from '@/lib/kombinler';
 import { ornekHavalari } from '@/lib/ornekHava';
 import { useOrnekler, type OrnekKombin } from '@/lib/ornekler';
 import { parfumOner, uygunParfumler } from '@/lib/parfum';
 import { useProfil, type TarzTercihi } from '@/lib/profil';
-import { mevsimHavasi, roleGoreSirala, rolu, tarzYap, type HavaId } from '@/lib/tarz';
+import { kombinAnahtari, mevsimHavasi, roleGoreSirala, rolu, tarzYap, type HavaId, type Zevk } from '@/lib/tarz';
 import { renk, ustuZemin, yazi } from '@/theme';
 import { KombinKolaj } from './KombinKolaj';
+import { NedenBegenmedin } from './NedenBegenmedin';
 import { Etiket } from './Ortak';
 import { Simge } from './Simge';
 
@@ -41,7 +43,7 @@ function gunTohumu(gun: string) {
   return [...gun].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 }
 
-function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], tesettur: boolean, begenilmeyen: string[], eski: Kayit | null, tasarimlar: OrnekKombin[]): Kayit {
+function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[], tesettur: boolean, begenilmeyen: string[], zevk: Zevk | undefined, eski: Kayit | null, tasarimlar: OrnekKombin[]): Kayit {
   const onceki = eski?.gun === gun ? eski.gosterilen : [];
   const son = eski?.son ?? eski?.ids ?? [];
   const dinlendir = (ids: string[]) => [...new Set([...ids, ...son])].slice(0, DINLENEN_SAYISI);
@@ -56,7 +58,7 @@ function kur(parcalar: Parca[], gun: string, hava: HavaId, tarzlar: TarzTercihi[
   };
   if (tasarimlar.length && !eski?.ornekId) return tasarimKaydi(); // bir tasarım, bir dolap kombini
   const istek = (haric: string[]) =>
-    tarzYap(parcalar, { etkinlik: 'gunluk', hava, tarzlar, tesettur, reddedilen: new Set(begenilmeyen), haric: new Set(haric), dinlenen: new Set(son), tohum: gunTohumu(gun) + haric.length, adet: 1 });
+    tarzYap(parcalar, { etkinlik: 'gunluk', hava, tarzlar, tesettur, reddedilen: new Set(begenilmeyen), haric: new Set(haric), dinlenen: new Set(son), zevk, tohum: gunTohumu(gun) + haric.length, adet: 1 });
   let r = istek(onceki);
   if (!r.kombinler.length && onceki.length) r = istek([]); // hepsi gösterildiyse baştan
   const k = r.kombinler[0];
@@ -69,7 +71,9 @@ export function GununKombini() {
   const { t } = useDil();
   const { parcalar, hazir, bugunGiydim } = useGardirop();
   const { sehir, tarzlar, tesettur, hazir: profilHazir } = useProfil();
-  const { begenilmeyen, hazir: kombinHazir } = useKombinler();
+  const { begenilmeyen, begenme, hazir: kombinHazir } = useKombinler();
+  const zevk = useZevk();
+  const [sorulan, setSorulan] = useState<string | null>(null); // 👎 alan kombinin anahtarı, nedeni soruluyor
   const { ornekler, hazir: ornekHazir } = useOrnekler();
   const hava = useHava(sehir);
   const [gun] = useState(() => gunAnahtari(new Date()));
@@ -81,9 +85,9 @@ export function GununKombini() {
       ornekler.filter((o) => {
         if (!o.gorsel || o.kolaj || o.alinacak) return false; // alınmamış ürünlü kombin bugün giyilemez
         const og = kombinOgeleri(o, parcalar);
-        return og.length > 1 && og.length === o.parcaIdler.length && ornekHavalari(og).includes(havaId);
+        return og.length > 1 && og.length === o.parcaIdler.length && ornekHavalari(og).includes(havaId) && !begenilmeyen.includes(kombinAnahtari(og));
       }),
-    [ornekler, parcalar, havaId],
+    [ornekler, parcalar, havaId, begenilmeyen],
   );
 
   useEffect(() => {
@@ -100,14 +104,14 @@ export function GununKombini() {
         const giyilen = durur && o.ids.every((id) => giyimGunleri(parcaBul(id)!).includes(gun));
         if (durur && (buAcilistaKuruldu || giyilen)) return setKayit(o);
         buAcilistaKuruldu = true;
-        const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, o, tasarimlar);
+        const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, zevk, o, tasarimlar);
         setKayit(yeni);
         AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
       });
     return () => {
       iptal = true;
     };
-  }, [kayit, gun, hazir, profilHazir, kombinHazir, ornekHazir, hava.yukleniyor, parcalar, havaId, tarzlar, tesettur, begenilmeyen, tasarimlar]);
+  }, [kayit, gun, hazir, profilHazir, kombinHazir, ornekHazir, hava.yukleniyor, parcalar, havaId, tarzlar, tesettur, begenilmeyen, zevk, tasarimlar]);
 
   const ogeler = roleGoreSirala(
     (kayit?.ids ?? []).flatMap((id) => {
@@ -126,7 +130,7 @@ export function GununKombini() {
   const parfum = ilkParfum && parfumSirasi % 2 === 0 ? parfumOner(ogeler, uygunlar, new Set([ilkParfum.parca.id])) : ilkParfum;
   const giyildi = ogeler.every((o) => giyimGunleri(o.parca).includes(gun));
   const baska = () => {
-    const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, kayit, tasarimlar);
+    const yeni = kur(parcalar, gun, havaId, tarzlar, tesettur, begenilmeyen, zevk, kayit, tasarimlar);
     setKayit(yeni);
     AsyncStorage.setItem(ANAHTAR, JSON.stringify(yeni)).catch(() => {});
   };
@@ -139,6 +143,26 @@ export function GununKombini() {
   };
   const d = hava.durum;
   const bilgi = sehir && d ? `${sehir.ad} · ${d.sicaklik}° · ${t.stil.havaKisa[havaId]}` : `${t.gunun.havaYok} · ${t.stil.havaKisa[havaId]}`;
+
+  const anahtar = kombinAnahtari(ogeler);
+  if (sorulan === anahtar)
+    return (
+      <View style={st.soru}>
+        <NedenBegenmedin
+          anahtar={anahtar}
+          ogeler={ogeler}
+          etkinlik={ornek?.etkinlik ?? 'gunluk'}
+          hava={havaId}
+          tamamYazi={t.neden.baskaGoster}
+          onTamam={() => {
+            setSorulan(null);
+            baska();
+            basaDon('index'); // yeni kombin yukarıda kalmasın
+          }}
+          onGeriAl={() => setSorulan(null)}
+        />
+      </View>
+    );
 
   return (
     <View style={st.kart}>
@@ -181,6 +205,19 @@ export function GununKombini() {
               <Etiket boyut={10}>{t.gunun.baska}</Etiket>
             </Pressable>
           ) : null}
+          {!giyildi ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                begenme(anahtar);
+                setSorulan(anahtar);
+              }}
+              style={({ pressed }) => [st.bag, { opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Simge ad="kapat" boyut={13} renk={renk.soluk} kalinlik={1.6} />
+              <Etiket boyut={10} renk={renk.soluk}>{t.stil.begenmedim}</Etiket>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     </View>
@@ -189,6 +226,7 @@ export function GununKombini() {
 
 const st = StyleSheet.create({
   kart: { flexDirection: 'row', gap: 16, paddingBottom: 20, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
+  soru: { paddingBottom: 20, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: renk.cizgi },
   kolaj: { width: 150 },
   buyut: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: ustuZemin },
   sag: { flex: 1, gap: 10, justifyContent: 'space-between', paddingVertical: 4 },

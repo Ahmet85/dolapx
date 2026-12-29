@@ -19,6 +19,7 @@ import { useGardirop } from '@/lib/gardirop';
 import { useKombinler } from '@/lib/kombinler';
 import { useOrnekler } from '@/lib/ornekler';
 import { useProfil } from '@/lib/profil';
+import { sor as onayla } from '@/lib/sor';
 import { useYedekAl, useYedekKaydi, yedektenGeldi } from '@/lib/yedek';
 import { renk, yazi } from '@/theme';
 
@@ -78,7 +79,7 @@ export default function Profil() {
       await ekleriYukle(ekler, bosDolap);
       if (bosDolap && ekler.profil) guncelle(ekler.profil);
       if (bosDolap && ekler.dil) dilDegistir(ekler.dil);
-      kombin.begenileriEkle(ekler.begenilen ?? [], ekler.begenilmeyen ?? []);
+      kombin.begenileriEkle(ekler.begenilen ?? [], ekler.begenilmeyen ?? [], ekler.nedenler ?? {});
       setYukleme((n) => n + 1);
       const { eklenen, guncellenen, atlanan } = await gardirop.iceAktar(paket.parcalar, yenile);
       if (bosDolap && ekVar && paket.tarih && !paket.hatali) yedektenGeldi(paket.tarih, eklenen.length);
@@ -182,6 +183,20 @@ export default function Profil() {
         {aktarimNotu ? <Text style={[st.not, { color: renk.metin }]}>{aktarimNotu}</Text> : null}
         <Text style={st.not}>{t.aktarim.not}</Text>
       </View>
+
+      {Object.keys(kombin.nedenler).length ? (
+        <View style={st.bolum}>
+          <Etiket>{t.neden.profilEtiket}</Etiket>
+          <Text style={st.not}>{t.neden.profilNot(Object.keys(kombin.nedenler).length)}</Text>
+          <Buton
+            yazi={t.neden.unut}
+            tur="ikincil"
+            onPress={async () => {
+              if (await onayla(t.neden.unutSor, t.neden.unut, t.aktarim.guncelleHayir)) kombin.nedenleriUnut();
+            }}
+          />
+        </View>
+      ) : null}
 
       <StilistAyari key={yukleme} />
 
