@@ -29,7 +29,10 @@ export function eksikleriBul(parcalar: Parca[], tarzlar: TarzTercihi[], tesettur
   const hava = mevsimHavasi();
   // Özel günler (kına, taziye…) her gardıropta olmayabilir; yalnız genel etkinliklere bakılır
   const etkinlikler = ETKINLIKLER.filter((e) => !e.ozel && !e.ev).map((e) => e.id).filter(
-    (id) => tarzYap(parcalar, { etkinlik: id, hava, tarzlar, tesettur, reddedilen: new Set(), tohum: 1, adet: 1 }).kombinler.length === 0,
+    (id) => {
+      const r = tarzYap(parcalar, { etkinlik: id, hava, tarzlar, tesettur, reddedilen: new Set(), tohum: 1, adet: 1 });
+      return r.kombinler.length === 0 || r.uyarilar.includes('gevsetildi');
+    },
   );
   return { idler: idler.slice(0, 4), etkinlikler };
 }

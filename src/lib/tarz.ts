@@ -4,6 +4,7 @@ import { NOTR_RENKLER } from './etiketler';
 import type { Parca } from './gardirop';
 import type { TarzTercihi } from './profil';
 import type { ParfumOnerisi } from './parfum';
+import { EN_COK_IDDIALI, iddiali, renklerKavgali, tekRengeBogulmus, turlerCatisir } from './uyumKurallari';
 
 // Bir parçanın kombindeki yeri
 export type Rol = 'ust' | 'alt' | 'tek' | 'takim' | 'dis' | 'ayakkabi' | 'canta' | 'bas' | 'atki' | 'taki' | 'aksesuar';
@@ -121,6 +122,7 @@ export function mevsimHavasi(t: Date = new Date()): HavaId {
 
 const ACIK_AYAKKABI = ['sandalet', 'terlik'];
 const SPORCU = ['spor', 'spor-ayakkabi', 'esofman', 'sweatshirt', 'tayt', 'spor-ustu', 'spor-sortu'];
+const SPORA_UYMAZ = ['jean', 'pantolon', 'etek', 'gomlek', 'bluz', 'kazak', 'elbise', 'tulum', 'bot', 'ceket', 'blazer', 'kaban', 'trenckot'];
 const NOTR = new Set([...NOTR_RENKLER, 'altin', 'gumus']);
 
 /**
@@ -268,7 +270,7 @@ function uygunluk(p: Parca, rol: Rol, hedefResmiyet: number, istek: TarzIstegi, 
 
   const rFark = Math.abs(etkinResmiyet(p) - hedefResmiyet);
   // Dış giyim katmandır: hedeften 2 uzaklaşabilir (kot ve kazak üstüne kaban); kombin içi fark ayrıca denetlenir.
-  if (rFark > (rol === 'dis' ? tolerans + 1 : anaMi ? tolerans : ortu ? tolerans + 2 : tolerans + 1)) return null;
+  if (rFark > (rol === 'dis' ? tolerans + (kisDisi(p, istek.hava) ? 2 : 1) : anaMi ? tolerans : ortu ? tolerans + 2 : tolerans + 1)) return null;
   puan -= rFark * 0.8;
 
   // Evde: dışarı ayakkabısı, dış giyim ve aksesuar yok; ev terliği ve sabahlık olabilir, hava kalınlığı bakılmaz
@@ -286,6 +288,14 @@ function uygunluk(p: Parca, rol: Rol, hedefResmiyet: number, istek: TarzIstegi, 
     puan -= Math.abs(p.sicaklik - aralik[2]) * 0.5;
   }
 
+  if (istek.etkinlik === 'spor' && ((anaMi && SPORA_UYMAZ.includes(p.altKategori)) || rol === 'canta' && p.altKategori !== 'sirt')) return null;
+  if (istek.hava === 'sicak' && ['kazak', 'sweatshirt', 'hirka'].includes(p.altKategori) && p.sicaklik >= 3) return null;
+  if ((istek.hava === 'soguk' || istek.hava === 'yagmur') && (p.altKategori === 'topuklu' || p.altKategori === 'babet')) {
+    if (istek.etkinlik === 'gunluk' || istek.etkinlik === 'seyahat') return null;
+    puan -= 2;
+  }
+
+  if (istek.hava === 'soguk' && anaMi && p.kumas === 'keten') return null;
   if (istek.hava === 'yagmur' && p.kumas === 'suet') return null;
   if (istek.hava !== 'sicak' && istek.hava !== 'ilik' && ACIK_AYAKKABI.includes(p.altKategori)) return null;
   if (istek.hava !== 'soguk' && (p.altKategori === 'bere' || p.altKategori === 'eldiven')) return null;
@@ -318,14 +328,17 @@ function uygunluk(p: Parca, rol: Rol, hedefResmiyet: number, istek: TarzIstegi, 
   return puan;
 }
 
-/** Gövde + ayakkabı arası fark 1'i ya da dış giyimin onlardan uzaklığı 1'i aşıyor mu? */
-export function resmiyetFarkiAsildi(ogeler: KombinOgesi[]): boolean {
+/** Soğukta kalın mont/kaban: işe de montla gidilir, resmiyetçe bir basamak daha uzaklaşabilir. */
+const kisDisi = (p: Parca, hava?: HavaId) => hava === 'soguk' && p.kategori === 'dis' && p.sicaklik >= 4;
+
+/** Gövde + ayakkabı arası fark 1'i ya da dış giyimin onlardan uzaklığı 1'i (soğukta kalın dış giyimde 2'yi) aşıyor mu? */
+export function resmiyetFarkiAsildi(ogeler: KombinOgesi[], hava?: HavaId): boolean {
   const govde = ogeler.filter((o) => ANA_ROLLER.includes(o.rol) && o.rol !== 'dis').map((o) => etkinResmiyet(o.parca));
   if (govde.length === 0) return false;
   const enAz = Math.min(...govde);
   const enCok = Math.max(...govde);
   if (enCok - enAz > EN_COK_RESMIYET_FARKI) return true;
-  return ogeler.some((o) => o.rol === 'dis' && (etkinResmiyet(o.parca) > enCok + 1 || etkinResmiyet(o.parca) < enAz - 1));
+  return ogeler.some((o) => o.rol === 'dis' && (etkinResmiyet(o.parca) > enCok + 1 || etkinResmiyet(o.parca) < enAz - (kisDisi(o.parca, hava) ? 2 : 1)));
 }
 
 export function vurguRenkleri(ogeler: KombinOgesi[]): string[] {
@@ -341,19 +354,29 @@ export function desenliler(ogeler: KombinOgesi[]): string[] {
   return ogeler.map((o) => o.parca.desen).filter((d): d is string => !!d && d !== 'duz');
 }
 
-/** Renk ve desen kurallarına uyuyorsa uyum puanı, uymuyorsa null. */
-function uyum(ogeler: KombinOgesi[], enCokVurgu = 3): number | null {
-  const v = vurguRenkleri(ogeler).length;
-  if (v > enCokVurgu) return null;
+/** Bir kombinde en çok canlı renk; iş görüşmesinde bir. */
+const EN_COK_VURGU = 2;
+
+/**
+ * Renk, desen ve tür kurallarına uyuyorsa uyum puanı, uymuyorsa null.
+ * gevsek: dolapta kurala uyan hiç kombin yoksa renk kuralları elemez, puan düşürür (tür kuralları hep geçerli).
+ */
+function uyum(ogeler: KombinOgesi[], istek: Pick<TarzIstegi, 'etkinlik' | 'hava'>, gevsek = false, enCok = EN_COK_VURGU): number | null {
+  const etk = etkinlikBul(istek.etkinlik);
+  const renkler = vurguRenkleri(ogeler);
+  const v = renkler.length;
+  const fazla = Math.max(0, v - (etk.sade ? 1 : enCok)) + (renklerKavgali(renkler) ? 1 : 0) + (tekRengeBogulmus(ogeler.map((o) => o.parca), NOTR) ? 1 : 0) + Math.max(0, ogeler.filter((o) => iddiali(o.parca)).length - EN_COK_IDDIALI);
+  if (fazla && (!gevsek || v > 3)) return null;
+  if (turlerCatisir(ogeler, etk, istek.hava)) return null;
   const d = desenliler(ogeler).length;
   if (d > 1) return null;
-  let puan = [0.4, 0.7, 0.2, -0.4][v] + (d === 1 ? 0.3 : 0);
+  let puan = [0.4, 0.7, 0.2, -0.4][v] + (d === 1 ? 0.3 : 0) - fazla;
   const ust = ogeler.find((o) => o.rol === 'ust')?.parca;
   const alt = ogeler.find((o) => o.rol === 'alt')?.parca;
   if (ust?.renk && ust.renk === alt?.renk && !NOTR.has(ust.renk)) puan -= 0.5; // aynı canlı renk baştan aşağı
   // Blazerın altına en çok lacivert kumaş pantolon yakışır (takım görünümü)
   if (alt?.altKategori === 'pantolon' && alt.renk === 'lacivert' && ogeler.some((o) => o.parca.altKategori === 'blazer')) puan += 0.35;
-  if (resmiyetFarkiAsildi(ogeler)) return null;
+  if (resmiyetFarkiAsildi(ogeler, istek.hava)) return null;
   // Takımın kendi ceketi var: üstüne blazer ya da ceket giyilmez
   if (ogeler.some((o) => o.rol === 'takim') && ogeler.some((o) => o.rol === 'dis' && ['blazer', 'ceket'].includes(o.parca.altKategori))) return null;
   return puan;
@@ -364,7 +387,7 @@ function uyum(ogeler: KombinOgesi[], enCokVurgu = 3): number | null {
  * uyanlar: onunla kurallara uyan tam bir kombine girebilen dolap parçaları; secenek: aynı işi şimdiden gören parça sayısı.
  * Parça bu istekte giyilemiyorsa null. enCokVurgu: kombinde kaç canlı renge izin verilir.
  */
-export function adayEtkisi(aday: Parca, parcalar: Parca[], istek: TarzIstegi, enCokVurgu = 3): { uyanlar: string[]; secenek: number; puan: number } | null {
+export function adayEtkisi(aday: Parca, parcalar: Parca[], istek: TarzIstegi, enCokVurgu = EN_COK_VURGU): { uyanlar: string[]; secenek: number; puan: number } | null {
   const etk = etkinlikBul(istek.etkinlik);
   const h = HAVALAR[istek.hava];
   const mevsimi = (p: Parca) => !p.mevsimler.length || p.mevsimler.length === 4 || p.mevsimler.some((m) => h.mevsimler.includes(m));
@@ -393,7 +416,7 @@ export function adayEtkisi(aday: Parca, parcalar: Parca[], istek: TarzIstegi, en
         const ogeler = [...i, ...ek];
         if (ay) ogeler.push({ parca: ay, rol: 'ayakkabi' });
         if (d) ogeler.push({ parca: d, rol: 'dis' });
-        if (uyum(ogeler, etk.sade ? 1 : enCokVurgu) !== null) for (const p of kimler) uyanlar.add(p.id);
+        if (uyum(ogeler, istek, false, enCokVurgu) !== null) for (const p of kimler) uyanlar.add(p.id);
       }
   return { uyanlar: [...uyanlar], secenek, puan };
 }
@@ -416,9 +439,18 @@ export interface TarzSonucu {
   uyarilar: Uyari[];
 }
 
+const RAHATLAR: EtkinlikId[] = ['is', 'aksam', 'kina', 'mezuniyet'];
+
 export function tarzYap(parcalar: Parca[], istek: TarzIstegi): TarzSonucu {
-  // Resmiyet sınırı esnetilmez: uymayan kombin önermektense az kombin önermek iyidir.
-  return dene(parcalar, istek, 1);
+  // Resmiyet farkı esnetilmez: uymayan kombin önermektense az kombin önermek iyidir.
+  const sonuc = dene(parcalar, istek, 1);
+  // Dolapta bu etkinliğe yetecek resmî parça hiç yoksa (genç dolap, "Akşam") bir basamak rahatı, notuyla önerilir
+  if (sonuc.kombinler.length || !RAHATLAR.includes(istek.etkinlik)) return sonuc;
+  if (istek.haric?.size && dene(parcalar, { ...istek, haric: undefined }, 1).kombinler.length) return sonuc; // hepsi gösterildi
+  const rahat = dene(parcalar, istek, 1, 1);
+  if (!rahat.kombinler.length) return sonuc;
+  const kombinler = rahat.kombinler.map((k) => ({ ...k, nedenler: k.nedenler.filter((n) => n.tur !== 'resmiyet') }));
+  return { kombinler, uyarilar: [...rahat.uyarilar, 'gevsetildi'] };
 }
 
 /** Ön eleme: parça bu istekte (etkinlik, hava, ev/spor kuralı, temizleme) kombine girebilir mi? */
@@ -441,15 +473,14 @@ export function kombinKuralHatasi(ogeler: KombinOgesi[], istek: TarzIstegi): str
   if (say('ayakkabi') === 0 && !etk.ev) return 'ayakkabi';
   const h = HAVALAR[istek.hava];
   if (!h.dis && say('dis') > 0 && !etk.ev) return 'dis';
-  if (uyum(ogeler, etk.sade ? 1 : 3) === null) return 'uyum';
+  if (uyum(ogeler, istek) === null) return 'uyum';
   return null;
 }
 
-function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonucu {
+function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number, rahat = 0): TarzSonucu {
   const rastgele = tohumlu(istek.tohum ?? Date.now());
   const etk = etkinlikBul(istek.etkinlik);
-  const hedef = etk.resmiyet;
-  const enCokVurgu = etk.sade ? 1 : 3;
+  const hedef = etk.resmiyet - rahat;
   const h = HAVALAR[istek.hava];
   const uyarilar: Uyari[] = [];
   if (istek.tesettur && !parcalar.some((p) => rolu(p) === 'bas' && ORTULER.includes(p.altKategori))) uyarilar.push('ortuYok');
@@ -469,7 +500,7 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
     liste.push({ parca: p, puan });
     adaylar.set(rol, liste);
   }
-  for (const [rol, liste] of adaylar) adaylar.set(rol, liste.sort((a, b) => b.puan - a.puan).slice(0, AKSESUAR_ROLLERI.includes(rol) ? 20 : 6));
+  for (const [rol, liste] of adaylar) adaylar.set(rol, liste.sort((a, b) => b.puan - a.puan).slice(0, AKSESUAR_ROLLERI.includes(rol) ? 20 : 8));
   const al = (rol: Rol) => adaylar.get(rol) ?? [];
 
   // Gövde iskeleti: (üst + alt) | tek parça | takım
@@ -491,29 +522,40 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
     if (disler[0] === null) uyarilar.push('disYok');
   } else disler = [null, ...al('dis').slice(0, 3)];
 
-  const tumAdaylar: Aday[] = [];
-  for (const i of iskeletler) {
-    for (const ay of ayakkabilar) {
-      for (const d of disler) {
-        const ogeler = [...i.ogeler];
-        let puan = i.puan;
-        if (ay) {
-          ogeler.push({ parca: ay.parca, rol: 'ayakkabi' });
-          puan += ay.puan;
+  let tumAdaylar: Aday[] = [];
+  const topla = (gevsek: boolean, yalnizKalin: boolean) => {
+    tumAdaylar = [];
+    for (const i of iskeletler) {
+      for (const ay of ayakkabilar) {
+        for (const d of disler) {
+          if (yalnizKalin && !(d && d.parca.sicaklik >= 4)) continue;
+          const ogeler = [...i.ogeler];
+          let puan = i.puan;
+          if (ay) {
+            ogeler.push({ parca: ay.parca, rol: 'ayakkabi' });
+            puan += ay.puan;
+          }
+          if (d) {
+            ogeler.unshift({ parca: d.parca, rol: 'dis' });
+            puan += d.puan;
+          }
+          if (sabit && ANA_ROLLER.includes(sabitRol!) && !ogeler.some((o) => o.parca.id === sabit.id)) continue;
+          const u = uyum(ogeler, istek, gevsek);
+          if (u === null) continue;
+          const anahtar = kombinAnahtari(ogeler);
+          if (istek.reddedilen.has(anahtar) || istek.haric?.has(anahtar)) continue;
+          tumAdaylar.push({ ogeler, puan: puan / ogeler.length + u + rastgele() * 0.8, anahtar });
         }
-        if (d) {
-          ogeler.unshift({ parca: d.parca, rol: 'dis' });
-          puan += d.puan;
-        }
-        if (sabit && ANA_ROLLER.includes(sabitRol!) && !ogeler.some((o) => o.parca.id === sabit.id)) continue;
-        const u = uyum(ogeler, enCokVurgu);
-        if (u === null) continue;
-        const anahtar = kombinAnahtari(ogeler);
-        if (istek.reddedilen.has(anahtar) || istek.haric?.has(anahtar)) continue;
-        tumAdaylar.push({ ogeler, puan: puan / ogeler.length + u + rastgele() * 0.8, anahtar });
       }
     }
-  }
+  };
+  // Soğukta kalın dış giyim varken ince ceket önerilmez; ince olan yalnız başka seçenek kalmayınca gelir.
+  const kalinVar = istek.hava === 'soguk' && !etk.ev && sabitRol !== 'dis' && disler.some((d) => d && d.parca.sicaklik >= 4);
+  if (kalinVar) topla(false, true);
+  if (!tumAdaylar.length) topla(false, false);
+  // Kurala uyan hiç kombin yoksa (ör. baştan aşağı canlı renkli dolap) en az göze batanı öner
+  if (!tumAdaylar.length && kalinVar) topla(true, true);
+  if (!tumAdaylar.length) topla(true, false);
   tumAdaylar.sort((a, b) => b.puan - a.puan);
 
   // Birbirinden belirgin farklı olanları seç; yetmezse benzerlik sınırını gevşet
@@ -528,7 +570,7 @@ function dene(parcalar: Parca[], istek: TarzIstegi, tolerans: number): TarzSonuc
 
   const kullanilan = new Set<string>();
   const kombinler = secilen.map((a) => {
-    const ogeler = aksesuarEkle(a.ogeler, adaylar, istek, sabit, sabitRol, rastgele, enCokVurgu, kullanilan);
+    const ogeler = aksesuarEkle(a.ogeler, adaylar, istek, sabit, sabitRol, rastgele, kullanilan);
     return { anahtar: a.anahtar, ogeler: roleGoreSirala(ogeler), nedenler: nedenler(ogeler, h, istek) };
   });
   return { kombinler, uyarilar };
@@ -541,12 +583,11 @@ function aksesuarEkle(
   sabit: Parca | undefined,
   sabitRol: Rol | null,
   rastgele: () => number,
-  enCokVurgu: number,
   kullanilan: Set<string>, // aynı öneride daha önce kullanılan aksesuarlar: çeşit olsun
 ): KombinOgesi[] {
   const ogeler = [...temel];
   if (etkinlikBul(istek.etkinlik).ev) return ogeler;
-  const uyar = (parca: Parca, rol: Rol) => uyum([...ogeler, { parca, rol }], enCokVurgu) !== null;
+  const uyar = (parca: Parca, rol: Rol) => uyum([...ogeler, { parca, rol }], istek) !== null;
   const dene = (parca: Parca, rol: Rol, zorla = false) => {
     if (zorla || uyar(parca, rol)) ogeler.push({ parca, rol });
   };
@@ -582,7 +623,7 @@ function aksesuarEkle(
   }
   if (soguk) sec('atki');
   if (soguk || (e.resmiyet <= 3 && !e.koyu && rastgele() < 0.6)) sec('bas');
-  if (istek.hava === 'sicak') sec('aksesuar', (p) => p.altKategori === 'gozluk');
+  if (istek.hava === 'sicak' && !['aksam', 'dugun', 'nisan', 'kina'].includes(istek.etkinlik)) sec('aksesuar', (p) => p.altKategori === 'gozluk');
   if (istek.etkinlik !== 'spor') sec('canta');
   return ogeler;
 }
@@ -597,7 +638,7 @@ export function aksesuarTamamla(ogeler: KombinOgesi[], parcalar: Parca[], istek:
     const puan = uygunluk(parca, rol, etk.resmiyet, istek, 1);
     if (puan !== null) adaylar.set(rol, [...(adaylar.get(rol) ?? []), { parca, puan }]);
   }
-  return aksesuarEkle(ogeler, adaylar, istek, undefined, null, tohumlu(istek.tohum ?? Date.now()), etk.sade ? 1 : 3, kullanilan);
+  return aksesuarEkle(ogeler, adaylar, istek, undefined, null, tohumlu(istek.tohum ?? Date.now()), kullanilan);
 }
 
 function nedenler(ogeler: KombinOgesi[], h: HavaKurali, istek: TarzIstegi): Neden[] {

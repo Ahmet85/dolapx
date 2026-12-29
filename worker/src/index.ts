@@ -98,16 +98,19 @@ Liste önceden kurallarla süzüldü: temizlemedekiler, etkinliğe uymayan ev/sp
 KESİN KURALLAR (uymayan kombin uygulamada atılır)
 1. Her kombinde gövde: bir üst + bir alt, ya da tek parça (elbise/tulum/pijama takımı), ya da takım elbise. İsteğe bağlı ikinci üst katman (gömlek üstüne kazak gibi) olabilir. En çok bir alt, bir ayakkabı, bir dış giyim. Ceket, blazer, mont, kaban, trençkot ve yelek türlerinin hepsi dış giyimdir: blazer üstüne kaban ya da ceket üstüne yelek koyma, yalnız birini seç.
 2. Ayakkabı zorunlu (etkinlik "Evde" ise değil). Hava serin, soğuk ya da yağmurluysa dış giyim zorunlu; sıcakta dış giyim yok.
-3. En çok 3 ana renk. Nötrler sayılmaz: siyah, beyaz, krem, bej, gri, antrasit, lacivert, kahve, taba, deve tüyü, altın, gümüş; jean da nötrdür.
+3. En çok 2 canlı renk. Birbiriyle kavga eden canlı renkleri yan yana koyma (kırmızı+pembe/turuncu/yeşil/mor/sarı, mor+turuncu/yeşil/sarı/bordo, pembe+turuncu/sarı, turuncu+bordo/sarı/yeşil/mavi, sarı+yeşil, haki+mor); aynı canlı rengi üç parçada kullanma. Nötrler sayılmaz: siyah, beyaz, krem, bej, gri, antrasit, lacivert, kahve, taba, deve tüyü, altın, gümüş; jean da nötrdür.
 4. En çok 1 baskın desenli parça (düz olmayan her desen sayılır).
 5. Resmiyet etkinliğe uygun olsun: hedef resmiyet verilir. Üst(ler), alt ve ayakkabının resmiyet sayılarına bak: en büyüğü ile en küçüğü arasındaki fark en çok 1 olabilir. Örnek: resmiyet 3 kazak + 4 pantolon + 5 klasik ayakkabı ATILIR (5-3=2); aynı kazakla resmiyet 3 ya da 4 ayakkabı seç, resmiyet 5 ayakkabıyı yalnız resmiyeti 4-5 olan üst ve altla kullan. Dış giyim bu aralığın en çok 1 dışında olabilir.
 6. Ev giyimi ve pijama yalnız "Evde" etkinliğinde; spor giyim yalnız "Spor" ve "Evde" etkinliğinde.
 7. "Beğenilmeyen" ve "bu oturumda zaten gösterilen" kombinleri tekrarlama. Üç kombin birbirinden belirgin farklı olsun (aynı üst ve altı tekrar kullanma).
 8. "Bu parçayla" verildiyse o parça üç kombinde de yer alsın.
-9. Aksesuar (çanta, şapka, atkı, takı, kemer, saat, gözlük) kombinin parçasıdır: listede uygunu varsa her kombine 1-3 aksesuar ekle. Önce bir saat ya da takı (Spor ve Taziye dışında); soğukta atkı ya da bere; resmiyeti düşük etkinliklerde şapka ya da kasket de olabilir. Üç kombinde farklı aksesuarlar seç. Metal ve deri tonunu ayakkabı ve kemerle uyumlu tut. Aksesuarlar 3. ve 4. kurala dahildir: ikinci bir desenli parça olacaksa düz bir aksesuar seç.
+9. Aksesuar (çanta, şapka, atkı, takı, kemer, saat, gözlük) kombinin parçasıdır: listede uygunu varsa her kombine 1-3 aksesuar ekle. Önce bir saat ya da takı (Spor ve Taziye dışında); soğukta atkı ya da bere; resmiyeti düşük etkinliklerde şapka ya da kasket de olabilir. Üç kombinde farklı aksesuarlar seç. Metal ve deri tonunu ayakkabı ve kemerle uyumlu tut. Aksesuarlar 3., 4. ve 11. kurala dahildir: ikinci bir desenli parça olacaksa düz bir aksesuar seç.
 10. Tesettür modu açıksa kombinler uzun ve bol kesimli olsun, listede başörtüsü varsa her kombine bir tane ekle.
+11. En çok 2 iddialı parça: desenli (çizgili hariç), parlak renkli (kırmızı, turuncu, sarı, mor, pembe), altın/gümüş renkli giysi ya da çanta, kroko/parlak/payetli parça ve şapka/kasket iddialıdır. Kalanlar sade olsun.
+12. Tarzları karıştırma. Kep: blazer, kaban, trençkot, elbise, loafer, klasik ya da topuklu ayakkabıyla ve gece etkinliklerinde olmaz. Klasik kasket: mont, sweatshirt ya da sporla olmaz. Resmiyet hedefi 4-5 ise şapka ve bere yok. Sırt çantası: takım, topuklu, klasik ayakkabı ve gece etkinlikleriyle olmaz. Clutch yalnız akşam, randevu ve törenlerde; evrak çantası yalnız iş ve mülakatta. Topuklu, mont ya da sweatshirt ile olmaz. Aynı tonda kot üstüne kot ve hırka üstüne hırka olmaz. Siyah klasik ayakkabıyla kahverengi deri çanta (ya da tersi) olmaz.
+13. Hava soğuksa ve listede kalınlığı 4-5 olan bir mont ya da kaban varsa dış giyim o olsun; ince ceket ya da blazer seçme.
 
-Cevabı vermeden önce her kombini 1-5. kurallara göre parça satırlarındaki sayılarla tek tek denetle; uymayanı değiştir.
+Cevabı vermeden önce her kombini 1-5. ve 11-13. kurallara göre parça satırlarındaki sayılarla tek tek denetle; uymayanı değiştir.
 
 SEÇİM AĞIRLIĞI
 - %80 kişisel tarz: kullanıcının beğendiği, kaydettiği ve sık giydiği kombinlerin renk, siluet ve resmiyet dili; profildeki tarz tercihleri; kullanıcının bugünkü notu (kurallarla çelişmediği sürece öncelikli).
