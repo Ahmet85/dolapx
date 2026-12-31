@@ -1,6 +1,7 @@
 // Bakım ürünleri ve alışveriş listesi: ürün türleri ve kurallar (ekrandan bağımsız, saf işlevler).
 // Süre kendiliğinden uydurulmaz: kullanıcı seçer ya da ürün bitince açılış gününden öğrenilir.
 import { adresGuvenli } from './baglanti';
+import { fiyatlarOku, type FiyatKaydi } from './indirim';
 import type { Dil } from '@/i18n';
 import type { Cinsiyet } from './kategoriler';
 
@@ -85,6 +86,7 @@ export interface ListeOgesi {
   ad?: string; // elle yazılan ya da bağlantıdan okunan ürün adı
   adres?: string; // yapıştırılan ürün bağlantısı
   magaza?: string;
+  fiyatlar?: FiyatKaydi[]; // kullanıcının mağazada görüp yazdığı fiyatlar, eskiden yeniye
   foto?: string; // kıyafetin görseli (ekran görüntüsünden kırpılmış); fotoDepo ref, yedekte data: adresi
 }
 
@@ -167,7 +169,7 @@ export function bakimOku(ham: unknown): BakimVerisi {
     (o) => !!o && metin(o.id) && (o.bakimId ? idler.has(o.bakimId) : metin(o.ad) || (!!o.parca && metin(o.parca.altKategori))),
   );
   // Yedekten gelen bağlantı yalnız http(s) olabilir
-  return { urunler, liste: liste.map((o) => (o.adres === undefined || adresGuvenli(o.adres) ? o : { ...o, adres: undefined })) };
+  return { urunler, liste: liste.map((o) => ({ ...o, adres: adresGuvenli(o.adres) ? o.adres : undefined, fiyatlar: fiyatlarOku(o.fiyatlar) })) };
 }
 
 /** Yedekteki kayıtlardan cihazda olmayanlar eklenir. */

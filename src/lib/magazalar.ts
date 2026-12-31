@@ -50,6 +50,9 @@ const ADRESLER: Record<string, (a: Arama) => string> = {
 };
 
 export const MAGAZALAR = Object.keys(ADRESLER);
+/** Mağazanın giriş sayfası; adresi bilinmeyen marka Google'da aranır. */
+export const magazaAnaSayfasi = (ad: string): string =>
+  Object.hasOwn(ADRESLER, ad) ? ADRESLER[ad]({ q: '', sade: '', erkek: false, kadin: false }).match(/^https:\/\/[^/]+/)![0] : `https://www.google.com/search?q=${encodeURIComponent(ad)}`;
 /** Favori seçilmemişken gösterilenler */
 export const ONERI_MAGAZALARI = ['Zara', 'Mango', 'H&M', 'Trendyol'];
 export const BENZER_MAGAZALARI = ['Akakçe', 'Trendyol', 'LCW', 'DeFacto', 'Koton', 'Google'];

@@ -1,0 +1,91 @@
+{
+ "guncel": "2026-12-31",
+ "bakilan": [
+  "Zara",
+  "Mango",
+  "H&M",
+  "Bershka",
+  "Pull&Bear",
+  "Stradivarius",
+  "Massimo Dutti",
+  "Trendyol",
+  "Hepsiburada",
+  "Levi's",
+  "Mavi",
+  "Colin's",
+  "LCW",
+  "DeFacto",
+  "Koton",
+  "GAP",
+  "Tommy Hilfiger",
+  "U.S. Polo Assn.",
+  "Kiğılı",
+  "Network",
+  "İpekyol",
+  "Beymen",
+  "Boyner",
+  "Penti",
+  "Nike",
+  "Adidas",
+  "Puma",
+  "FLO"
+ ],
+ "kampanyalar": [
+  {
+   "magaza": "LCW",
+   "durum": "basladi",
+   "tr": "5 ürün alana %5, 7 ürün alana %10 sepet indirimi. 1 Ocak sabahı bitiyor.",
+   "en": "Extra 5% off for 5 items and 10% off for 7 items in the basket. Ends on the morning of 1 January.",
+   "oran": 10,
+   "baslangic": "2026-10-11",
+   "bitis": "2026-12-31",
+   "kaynak": "https://indigodergisi.com/2026/11/moda-kasim-indirimleri-2026/",
+   "kaynakAd": "İndigo Dergisi"
+  },
+  {
+   "magaza": "Zara",
+   "durum": "bekleniyor",
+   "tr": "Kış indiriminin 1 Ocak’ta internette, 2 Ocak’ta mağazalarda başlaması bekleniyor. Marka henüz duyurmadı.",
+   "en": "The winter sale is expected online on 1 January and in stores on 2 January. Not officially announced yet.",
+   "baslangic": "2027-01-01",
+   "kaynak": "https://www.milligazete.com.tr/zara-indirimi-2027-ne-zaman-hangi-gun-online-ve-magaza-indirimleri-ne-zaman-yuzde-kac-olacak",
+   "kaynakAd": "Milli Gazete"
+  },
+  {
+   "magaza": "Bershka",
+   "durum": "bekleniyor",
+   "tr": "Kış indiriminin ocak ayının ilk günlerinde başlaması bekleniyor. Marka henüz duyurmadı.",
+   "en": "The winter sale is expected in the first days of January. Not officially announced yet.",
+   "baslangic": "2027-01-01",
+   "kaynak": "https://www.milligazete.com.tr/inditex-indirimi-ne-zaman-baslayacak-zara-bershka-ve-pullbear-2027-takvimi",
+   "kaynakAd": "Milli Gazete"
+  },
+  {
+   "magaza": "Pull&Bear",
+   "durum": "bekleniyor",
+   "tr": "Kış indiriminin ocak ayının ilk günlerinde başlaması bekleniyor. Marka henüz duyurmadı.",
+   "en": "The winter sale is expected in the first days of January. Not officially announced yet.",
+   "baslangic": "2027-01-01",
+   "kaynak": "https://www.milligazete.com.tr/inditex-indirimi-ne-zaman-baslayacak-zara-bershka-ve-pullbear-2027-takvimi",
+   "kaynakAd": "Milli Gazete"
+  },
+  {
+   "magaza": "Stradivarius",
+   "durum": "bekleniyor",
+   "tr": "Kış indiriminin ocak ayının ilk günlerinde başlaması bekleniyor. Marka henüz duyurmadı.",
+   "en": "The winter sale is expected in the first days of January. Not officially announced yet.",
+   "baslangic": "2027-01-01",
+   "kaynak": "https://www.milligazete.com.tr/inditex-indirimi-ne-zaman-baslayacak-zara-bershka-ve-pullbear-2027-takvimi",
+   "kaynakAd": "Milli Gazete"
+  },
+  {
+   "magaza": "Massimo Dutti",
+   "durum": "bekleniyor",
+   "tr": "Kış indiriminin ocak ayının ilk günlerinde başlaması bekleniyor. Marka henüz duyurmadı.",
+   "en": "The winter sale is expected in the first days of January. Not officially announced yet.",
+   "baslangic": "2027-01-01",
+   "kaynak": "https://www.milligazete.com.tr/inditex-indirimi-ne-zaman-baslayacak-zara-bershka-ve-pullbear-2027-takvimi",
+   "kaynakAd": "Milli Gazete"
+  }
+ ]
+}

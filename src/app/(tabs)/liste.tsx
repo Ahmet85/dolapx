@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { IndirimKarti } from '@/components/IndirimKarti';
 import { MagazaDugmeleri } from '@/components/MagazaDugmeleri';
 import { Buton, Etiket } from '@/components/Ortak';
 import { Simge } from '@/components/Simge';
@@ -127,6 +128,8 @@ export default function Liste() {
         </View>
 
         <Pressable accessibilityRole="link" onPress={() => router.push('/yakisir')} style={st.bag}><Etiket renk={renk.vurgu}>{`${t.yakisir.bag} ›`}</Etiket></Pressable>
+
+        <IndirimKarti />
 
         {son ? (
           <View style={st.son}>
