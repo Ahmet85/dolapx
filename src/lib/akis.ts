@@ -13,8 +13,13 @@ const UYELIK = 'dolapx.akis';
 const KAYITLI = 'dolapx.akisKayitli';
 const GORULEN = 'dolapx.akisGorulen';
 const DAVET = 'dolapx.akisDavet';
+const HAREKET = 'dolapx.akisHareket'; // son görülen beğeni / yorum zamanı
+const KISI = 'dolapx.akisKisi'; // kişi başına son görülen paylaşım zamanı
 
 export interface AkisUyesi { id: string; ad: string; sahip: boolean; engelli?: boolean }
+/** Kişi şeridi ve kişi sayfası: son paylaşımı yuvarlak resim olur. */
+export interface UyeOzeti extends AkisUyesi { adet: number; begeni: number; son: string | null; sonZaman: number | null }
+export interface AkisHareketi { tur: 'begeni' | 'yorum'; uye: string; uyeAd: string; gonderi: string; ad: string; metin: string; zaman: number }
 export type AkisParcasi = Pick<Parca, 'ad' | 'kategori' | 'altKategori'> & Partial<Pick<Parca, 'renk' | 'desen' | 'kumas'>>;
 export interface Gonderi {
   id: string;
@@ -27,7 +32,9 @@ export interface Gonderi {
   zaman: number;
   begeni: number;
   begendim: boolean;
+  begenenler: string[]; // ben dışında son iki kişi
   yorum: number;
+  sonYorum: { uyeAd: string; metin: string } | null;
   benim: boolean;
   sikayet: number; // yalnız grubun sahibine gelir
 }
@@ -93,7 +100,7 @@ export async function katil(ad: string, davet: string | null): Promise<AkisHatas
 export async function ayril(): Promise<boolean> {
   const r = await akisIste('ayril');
   if (r.hata && r.hata !== 'uye') return false;
-  await Promise.all([UYELIK, KAYITLI, GORULEN].map((a) => AsyncStorage.removeItem(a)));
+  await Promise.all([UYELIK, KAYITLI, GORULEN, HAREKET, KISI].map((a) => AsyncStorage.removeItem(a)));
   return true;
 }
 
@@ -109,13 +116,30 @@ export async function kayitDegis(g: Gonderi): Promise<Gonderi[]> {
   await yaz(KAYITLI, yeni);
   return yeni;
 }
+/** Kaydedilenlerin güncel hâli; silinen ya da artık görünmeyen paylaşım listeden düşer. */
+export async function kayitTazele(): Promise<Gonderi[] | AkisHatasi> {
+  const l = await kayitlilar();
+  if (!l.length) return [];
+  const r = await akisIste<{ gonderiler: Gonderi[] }>('liste', { idler: l.map((g) => g.id) });
+  if (r.hata) return r.hata;
+  const yeni = l.flatMap((g) => r.gonderiler.find((x) => x.id === g.id) ?? []);
+  await yaz(KAYITLI, yeni);
+  return yeni;
+}
+
+export type KisiGorulen = Record<string, number>;
+export const kisiGorulenOku = async () => (await oku<KisiGorulen>(KISI)) ?? {};
+export const kisiGoruldu = async (uye: string, zaman: number) => yaz(KISI, { ...(await kisiGorulenOku()), [uye]: zaman });
 
 export const gorulduYaz = (zaman: number) => yaz(GORULEN, zaman);
-/** Alt menüdeki nokta: görülmemiş paylaşım ya da bekleyen davet. */
-export async function akisYeniVar(): Promise<boolean> {
-  if (!(await uyelikOku())) return !!(await davetOku());
-  const r = await akisIste<{ zaman: number }>('yeni');
-  return !r.hata && r.zaman > ((await oku<number>(GORULEN)) ?? 0);
+export const hareketGoruldu = (zaman: number) => yaz(HAREKET, zaman);
+/** Alt menüdeki nokta (görülmemiş paylaşım, hareket ya da bekleyen davet) ve Akış'taki kalbin noktası. */
+export async function akisYenilikleri(): Promise<{ akis: boolean; hareket: boolean }> {
+  if (!(await uyelikOku())) return { akis: !!(await davetOku()), hareket: false };
+  const r = await akisIste<{ zaman: number; hareket: number }>('yeni');
+  if (r.hata) return { akis: false, hareket: false };
+  const hareket = r.hareket > ((await oku<number>(HAREKET)) ?? 0);
+  return { akis: hareket || r.zaman > ((await oku<number>(GORULEN)) ?? 0), hareket };
 }
 
 const NOTR_MU = (r?: string) => !!r && NOTR_RENKLER.includes(r);

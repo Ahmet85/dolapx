@@ -3,7 +3,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 export type SimgeAdi =
   | 'ara' | 'arti' | 'geri' | 'tik' | 'yildiz' | 'aski' | 'stil' | 'kalp' | 'kisi'
-  | 'kamera' | 'galeri' | 'kapat' | 'cop' | 'damla' | 'kalem' | 'filtre' | 'sepet' | 'yenile' | 'kalpDolu' | 'paylas' | 'etiket' | 'utu' | 'akis' | 'yorum' | 'valiz';
+  | 'kamera' | 'galeri' | 'kapat' | 'cop' | 'damla' | 'kalem' | 'filtre' | 'sepet' | 'yenile' | 'kalpDolu' | 'paylas' | 'etiket' | 'utu' | 'akis' | 'yorum' | 'valiz' | 'yerimi' | 'yerimiDolu' | 'izgara';
 
 export function Simge({ ad, boyut = 22, renk = '#F3EEE6', kalinlik = 1.4 }: {
   ad: SimgeAdi;
@@ -18,6 +18,8 @@ export function Simge({ ad, boyut = 22, renk = '#F3EEE6', kalinlik = 1.4 }: {
       {ad === 'arti' && <Path d="M12 4v16M4 12h16" {...ortak} />}
       {ad === 'akis' && <Path d="M5 4h14v10H5zM5 18h14M5 21h9" {...ortak} />}
       {ad === 'yorum' && <Path d="M12 4c5 0 8.5 3.1 8.5 7.2s-3.5 7.2-8.5 7.2c-1 0-2-.1-2.9-.4L4.5 20l1.2-3.6C4.3 15 3.500 13.200 3.500 11.200 3.500 7.100 7 4 12 4z" {...ortak} />}
+      {(ad === 'yerimi' || ad === 'yerimiDolu') && <Path d="M6 4h12v16l-6-4.5L6 20z" {...ortak} fill={ad === 'yerimiDolu' ? renk : 'none'} />}
+      {ad === 'izgara' && <Path d="M4 4h16v16H4zM9.300 4v16M14.700 4v16M4 9.300h16M4 14.700h16" {...ortak} />}
       {ad === 'geri' && <Path d="M15 5l-7 7 7 7" {...ortak} />}
       {ad === 'tik' && <Path d="M5 12l5 5L20 7" {...ortak} />}
       {ad === 'kapat' && <Path d="M6 6l12 12M18 6L6 18" {...ortak} />}

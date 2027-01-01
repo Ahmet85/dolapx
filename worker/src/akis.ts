@@ -93,30 +93,53 @@ async function katil(db: D1Database, g: Govde, sahipKodu: boolean): Promise<Sonu
   return [{ anahtar: await anahtarVer(db, id), uye: { id, ad, sahip: false } }];
 }
 
-const GORUNMEZ = `g.uye NOT IN (SELECT engellenen FROM engel WHERE uye = ?1) AND g.uye NOT IN (SELECT uye FROM engel WHERE engellenen = ?1)`;
+/** ?1 ile bu üye arasında iki yönde de engel yok. */
+const engelsiz = (uye: string) => `${uye} NOT IN (SELECT engellenen FROM engel WHERE uye = ?1) AND ${uye} NOT IN (SELECT uye FROM engel WHERE engellenen = ?1)`;
+const GORUNUR = engelsiz('g.uye');
 
-async function akisListesi(db: D1Database, ben: Uye, once: number): Promise<Sonuc> {
+interface Suzgec { uye: string; idler: string[] }
+
+/** Akışın bir sayfası; süzgeçle tek kişinin paylaşımları ya da kaydedilenlerin güncel hâli. */
+async function akisListesi(db: D1Database, ben: Uye, once: number, { uye, idler }: Suzgec): Promise<Sonuc> {
+  const sayfa = idler.length || SAYFA;
   const r = await db
     .prepare(
       `SELECT g.id, g.uye, u.ad AS uyeAd, g.ad, g.nota, g.parcalar, g.oran, g.zaman,
-        (SELECT count(*) FROM begeni b WHERE b.gonderi = g.id) AS begeni,
+        (SELECT count(*) FROM begeni b WHERE b.gonderi = g.id AND ${engelsiz('b.uye')}) AS begeni,
         EXISTS (SELECT 1 FROM begeni b WHERE b.gonderi = g.id AND b.uye = ?1) AS begendim,
-        (SELECT count(*) FROM yorum y WHERE y.gonderi = g.id) AS yorum,
+        (SELECT json_group_array(ad) FROM (SELECT k.ad FROM begeni b JOIN uye k ON k.id = b.uye WHERE b.gonderi = g.id AND b.uye <> ?1 AND ${engelsiz('b.uye')} ORDER BY b.zaman DESC LIMIT 2)) AS begenenler,
+        (SELECT count(*) FROM yorum y WHERE y.gonderi = g.id AND ${engelsiz('y.uye')}) AS yorum,
+        (SELECT json_object('uyeAd', k.ad, 'metin', y.metin) FROM yorum y JOIN uye k ON k.id = y.uye WHERE y.gonderi = g.id AND ${engelsiz('y.uye')} ORDER BY y.zaman DESC LIMIT 1) AS sonYorum,
         (SELECT count(*) FROM sikayet s WHERE s.gonderi = g.id) AS sikayet
       FROM gonderi g JOIN uye u ON u.id = g.uye
-      WHERE g.zaman < ?2 AND ${GORUNMEZ} AND NOT EXISTS (SELECT 1 FROM sikayet s WHERE s.gonderi = g.id AND s.uye = ?1)
-      ORDER BY g.zaman DESC LIMIT ${SAYFA + 1}`,
+      WHERE g.zaman < ?2 AND (?3 = '' OR g.uye = ?3) AND (?4 = '[]' OR g.id IN (SELECT value FROM json_each(?4)))
+        AND ${GORUNUR} AND NOT EXISTS (SELECT 1 FROM sikayet s WHERE s.gonderi = g.id AND s.uye = ?1)
+      ORDER BY g.zaman DESC LIMIT ${sayfa + 1}`,
     )
-    .bind(ben.id, once)
-    .all<Record<string, string | number>>();
-  const gonderiler = r.results.slice(0, SAYFA).map((g) => ({
-    ...g, parcalar: JSON.parse(String(g.parcalar)), begendim: !!g.begendim, benim: g.uye === ben.id, sikayet: ben.sahip ? g.sikayet : 0,
+    .bind(ben.id, once, uye, JSON.stringify(idler))
+    .all<Record<string, string | number | null>>();
+  const gonderiler = r.results.slice(0, sayfa).map((g) => ({
+    ...g,
+    parcalar: JSON.parse(String(g.parcalar)),
+    begenenler: JSON.parse(String(g.begenenler)),
+    sonYorum: g.sonYorum ? JSON.parse(String(g.sonYorum)) : null,
+    begendim: !!g.begendim,
+    benim: g.uye === ben.id,
+    sikayet: ben.sahip ? g.sikayet : 0,
   }));
-  return [{ gonderiler, dahaVar: r.results.length > SAYFA, ben: { id: ben.id, ad: ben.ad, sahip: !!ben.sahip } }];
+  return [{ gonderiler, dahaVar: r.results.length > sayfa, ben: { id: ben.id, ad: ben.ad, sahip: !!ben.sahip } }];
 }
 
+/** Benim paylaşımlarıma gelen beğeni ve yorumlar. */
+const HAREKETLER = `
+  SELECT 'begeni' AS tur, b.uye, u.ad AS uyeAd, g.id AS gonderi, g.ad, '' AS metin, b.zaman AS zaman
+    FROM begeni b JOIN gonderi g ON g.id = b.gonderi JOIN uye u ON u.id = b.uye WHERE g.uye = ?1 AND b.uye <> ?1 AND ${engelsiz('b.uye')}
+  UNION ALL
+  SELECT 'yorum', y.uye, u.ad, g.id, g.ad, y.metin, y.zaman
+    FROM yorum y JOIN gonderi g ON g.id = y.gonderi JOIN uye u ON u.id = y.uye WHERE g.uye = ?1 AND y.uye <> ?1 AND ${engelsiz('y.uye')}`;
+
 /** Üyenin görebildiği paylaşım mı (engelleyen ve engellenen birbirine yazamaz). */
-const gorebilir = (db: D1Database, ben: Uye, gonderi: string) => db.prepare(`SELECT g.uye FROM gonderi g WHERE g.id = ?2 AND ${GORUNMEZ}`).bind(ben.id, gonderi).first<{ uye: string }>();
+const gorebilir = (db: D1Database, ben: Uye, gonderi: string) => db.prepare(`SELECT g.uye FROM gonderi g WHERE g.id = ?2 AND ${GORUNUR}`).bind(ben.id, gonderi).first<{ uye: string }>();
 
 export async function akisIstegi(db: D1Database, yol: string, g: Govde, anahtar: string, sahipKodu: boolean): Promise<Sonuc> {
   if (yol === 'katil') return katil(db, g, sahipKodu);
@@ -131,10 +154,18 @@ export async function akisIstegi(db: D1Database, yol: string, g: Govde, anahtar:
 
   switch (yol) {
     case 'liste':
-      return akisListesi(db, ben, typeof g.once === 'number' && g.once > 0 ? g.once : simdi + 1);
+      return akisListesi(db, ben, typeof g.once === 'number' && g.once > 0 ? g.once : simdi + 1, {
+        uye: kimlik(g.uye),
+        idler: Array.isArray(g.idler) ? g.idler.map(kimlik).filter(Boolean).slice(0, 100) : [],
+      });
     case 'yeni': {
-      const r = await db.prepare(`SELECT max(g.zaman) AS z FROM gonderi g WHERE g.uye <> ?1 AND ${GORUNMEZ}`).bind(ben.id).first<{ z: number | null }>();
-      return [{ zaman: r?.z ?? 0 }];
+      const r = await db.prepare(`SELECT max(g.zaman) AS z FROM gonderi g WHERE g.uye <> ?1 AND ${GORUNUR}`).bind(ben.id).first<{ z: number | null }>();
+      const h = await db.prepare(`SELECT max(zaman) AS z FROM (${HAREKETLER})`).bind(ben.id).first<{ z: number | null }>();
+      return [{ zaman: r?.z ?? 0, hareket: h?.z ?? 0 }];
+    }
+    case 'hareketler': {
+      const r = await db.prepare(`${HAREKETLER} ORDER BY zaman DESC LIMIT 60`).bind(ben.id).all();
+      return [{ hareketler: r.results }];
     }
     case 'paylas': {
       const gorsel = gorselOku(g.gorsel);
@@ -156,13 +187,13 @@ export async function akisIstegi(db: D1Database, yol: string, g: Govde, anahtar:
     }
     case 'begen':
       if (!(await gorebilir(db, ben, id))) return [{ hata: 'bulunamadi' }, 404];
-      if (g.acik === true) await calistir('INSERT OR IGNORE INTO begeni (gonderi, uye) VALUES (?, ?)', id, ben.id);
+      if (g.acik === true) await calistir('INSERT OR IGNORE INTO begeni (gonderi, uye, zaman) VALUES (?, ?, ?)', id, ben.id, simdi);
       else await calistir('DELETE FROM begeni WHERE gonderi = ? AND uye = ?', id, ben.id);
       return [{ tamam: true }];
     case 'yorumlar': {
       if (!(await gorebilir(db, ben, id))) return [{ hata: 'bulunamadi' }, 404];
       const r = await db
-        .prepare(`SELECT g.id, g.uye, u.ad AS uyeAd, g.metin, g.zaman FROM yorum g JOIN uye u ON u.id = g.uye WHERE g.gonderi = ?2 AND ${GORUNMEZ} ORDER BY g.zaman LIMIT 200`)
+        .prepare(`SELECT g.id, g.uye, u.ad AS uyeAd, g.metin, g.zaman FROM yorum g JOIN uye u ON u.id = g.uye WHERE g.gonderi = ?2 AND ${GORUNUR} ORDER BY g.zaman LIMIT 200`)
         .bind(ben.id, id)
         .all<{ uye: string }>();
       const sahibi = await db.prepare('SELECT uye FROM gonderi WHERE id = ?').bind(id).first<{ uye: string }>();
@@ -191,8 +222,17 @@ export async function akisIstegi(db: D1Database, yol: string, g: Govde, anahtar:
       else await calistir('INSERT OR IGNORE INTO engel (uye, engellenen) VALUES (?, ?)', ben.id, id);
       return [{ tamam: true }];
     case 'uyeler': {
+      // Son paylaşımı kişi şeridindeki yuvarlak resim olur; engelli kişinin paylaşımları sayılmaz
+      const gorunen = `FROM gonderi g WHERE g.uye = u.id AND ${GORUNUR} AND NOT EXISTS (SELECT 1 FROM sikayet s WHERE s.gonderi = g.id AND s.uye = ?1)`;
       const r = await db
-        .prepare('SELECT u.id, u.ad, u.sahip, EXISTS (SELECT 1 FROM engel e WHERE e.uye = ?1 AND e.engellenen = u.id) AS engelli FROM uye u ORDER BY u.katildi')
+        .prepare(
+          `SELECT u.id, u.ad, u.sahip, EXISTS (SELECT 1 FROM engel e WHERE e.uye = ?1 AND e.engellenen = u.id) AS engelli,
+            (SELECT count(*) ${gorunen}) AS adet,
+            (SELECT g.id ${gorunen} ORDER BY g.zaman DESC LIMIT 1) AS son,
+            (SELECT max(g.zaman) ${gorunen}) AS sonZaman,
+            (SELECT count(*) FROM begeni b JOIN gonderi g ON g.id = b.gonderi WHERE g.uye = u.id AND ${GORUNUR} AND ${engelsiz('b.uye')}) AS begeni
+          FROM uye u ORDER BY u.katildi`,
+        )
         .bind(ben.id)
         .all<{ id: string; ad: string; sahip: number; engelli: number }>();
       return [{ uyeler: r.results.map((u) => ({ ...u, sahip: !!u.sahip, engelli: !!u.engelli })) }];

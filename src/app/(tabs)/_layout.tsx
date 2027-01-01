@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, typ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Simge, type SimgeAdi } from '@/components/Simge';
 import { useDil } from '@/i18n';
-import { AKIS_ACIK, akisYeniVar, davetSakla } from '@/lib/akis';
+import { AKIS_ACIK, akisYenilikleri, davetSakla } from '@/lib/akis';
 import { profilinListesi } from '@/lib/bakim';
 import { useBakim } from '@/lib/bakimDurum';
 import { basaDon } from '@/lib/basaDon';
@@ -37,7 +37,7 @@ function AltCubuk({ state, emitter, navigateToTab }: BottomTabBarProps) {
   }, [acik]);
   useEffect(() => {
     let iptal = false;
-    if (AKIS_ACIK && acik !== 'akis') akisYeniVar().then((v) => !iptal && setYeni(v));
+    if (AKIS_ACIK && acik !== 'akis') akisYenilikleri().then((v) => !iptal && setYeni(v.akis));
     return () => {
       iptal = true;
     };

@@ -24,6 +24,8 @@ export interface Ekler {
   valiz?: object;
   elleSira?: object;
   gunun?: object;
+  akis?: object; // grup üyeliği (cihaz anahtarı)
+  akisKayitli?: object;
 }
 
 const metinler = (x: unknown): x is string[] => Array.isArray(x) && x.every((m) => typeof m === 'string');
@@ -36,6 +38,8 @@ const DUZ = {
   valiz: (x: unknown) => nesneMi(x) && typeof alan(x, 'gun') === 'number' && typeof alan(x, 'hava') === 'string' && metinler(alan(x, 'etkinlikler')) && metinler(alan(x, 'toplanan')),
   elleSira: nesneMi,
   gunun: (x: unknown) => nesneMi(x) && typeof alan(x, 'gun') === 'string' && metinler(alan(x, 'ids')) && metinler(alan(x, 'gosterilen')),
+  akis: (x: unknown) => nesneMi(x) && /^[0-9a-f]{64}$/.test(String(alan(x, 'anahtar'))) && nesneMi(alan(x, 'uye')),
+  akisKayitli: (x: unknown) => Array.isArray(x) && x.every((g) => nesneMi(g) && typeof alan(g, 'id') === 'string'),
 };
 const DUZ_ADLAR = Object.keys(DUZ) as (keyof typeof DUZ)[];
 
